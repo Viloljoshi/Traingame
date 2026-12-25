@@ -1,0 +1,1 @@
+{"name":"mumbai-local-sim","private":true,"version":"1.0.0","type":"module","scripts":{"dev":"vite --port 5230 --strictPort","build":"vite build --base ./","test":"node --test tests/"},"dependencies":{"@fontsource/barlow-condensed":"^5.3.1","@fontsource/mukta":"^5.3.1","three":"^0.188.0"},"devDependencies":{"prettier":"^3.10.3","vite":"^8.4.6"}}

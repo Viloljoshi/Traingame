@@ -1,0 +1,274 @@
+// Interlocking: who may cross from one line to another, and what must stand still while they do.
+import { dueBefore } from './timekeeping.js';
+const TOUCH = 3.95; // metres between track centres below which two trains would hit
+const ROOM = 25; // metres kept beyond a train
+const CLOSE = 1300; // metres from the points at which a train asks for them
+const PATIENCE = 40; // seconds of waiting before other trains are held back for this one
+const FAIR = 100; // seconds after which a waiting train goes before others that came later
+const COURTESY = 240; // seconds a train waits at most for others that are due before it
+const CLEAR = 15; // metres a tail has to be past a crossing before it is free again
+const GIVE_UP = 90; // seconds an unused crossing is kept before the next train gets its turn
+
+/** the parts of every other line that a train moving from A to B passes through or too close to */
+export function fouls(net, { A, sA, B, sB, bl }) {
+  const out = [];
+  const lines = Object.values(net.lines).filter((l) => l !== A && l !== A.twin && l !== B && l !== B.twin && l.sys === A.sys);
+  const seen = new Map();
+  const hints = new Map();
+  const near = (l, p) => {
+    const q = l.project(p.x, p.y, hints.get(l));
+    if (q.d > 120) return null;
+    hints.set(l, q.s);
+    const e = l.at(q.s, {});
+    const side = Math.abs((e.x - p.x) * p.ty - (e.y - p.y) * p.tx);
+    const along = Math.abs((e.x - p.x) * p.tx + (e.y - p.y) * p.ty);
+    return side < TOUCH && along < 12 && Math.abs(e.z - p.z) < 4 ? q.s : null;
+  };
+  for (let d = 0; d <= bl; d += 5) {
+    const a = A.at(sA + d, {});
+    const b = B.at(sB + d, {});
+    const w = (d / bl) ** 2 * (3 - (2 * d) / bl);
+    const p = { x: a.x + (b.x - a.x) * w, y: a.y + (b.y - a.y) * w, z: a.z + (b.z - a.z) * w, tx: a.tx, ty: a.ty };
+    for (const l of B.loop ? lines : [...lines, B]) {
+      const s = near(l, p);
+      if (s === null) continue;
+      const f = seen.get(l) || { line: l, lo: s, hi: s };
+      Object.assign(f, { lo: Math.min(f.lo, s), hi: Math.max(f.hi, s), last: d });
+      seen.set(l, f);
+    }
+  }
+  // the throat between the points and the platform: a long train at a platform next door may stand in it
+  const throat = [];
+  if (B.loop) for (let s = sB + bl; s < B.len; s += 10) throat.push([B, s]);
+  if (A.loop) for (let s = A.st[Object.keys(A.st)[0]]; s < sA; s += 10) throat.push([A, s]);
+  const loops = lines.filter((l) => l.loop);
+  for (const [line, at] of throat)
+    for (const l of loops) {
+      const s = near(l, line.at(at, {}));
+      if (s === null) continue;
+      const f = seen.get(l) || { line: l, lo: s, hi: s };
+      seen.set(l, { ...f, lo: Math.min(f.lo, s), hi: Math.max(f.hi, s), last: bl });
+    }
+  if (B.loop)
+    for (const l of [B, B.twin]) out.push({ line: l, lo: 0, hi: l.len, whole: true }); // one train at a time in a platform loop
+  else if (!seen.has(B)) seen.set(B, { line: B, lo: sB + bl * 0.6, hi: sB + bl, last: bl });
+  // lines that lie along A before the points are A's own neighbours, not crossed
+  for (const f of seen.values()) out.push({ ...f, lo: f.lo - 4, hi: f.hi + 4 });
+  for (const f of out) if (f.line === B) f.last = bl;
+  for (const f of out) f.blk = f.whole ? 0 : f.line.block(f.lo - 1);
+  return out;
+}
+export const APART = 30; // metres between two moves that may be made at the same time
+const overlap = (a, b, gap = 0) => a.line === b.line && a.lo - gap < b.hi && b.lo - gap < a.hi;
+/** the signal that keeps trains out of a foul stretch */
+const guard = (f) => (f.whole ? 0 : (f.line.sig[f.blk - 1]?.s ?? (f.line.loop ? f.lo - 2 : 0)));
+
+/** a train that cannot stop short of the guard signal any more */
+function committed(train, gap) {
+  return train.v > 0.3 && gap < (train.v * train.v) / (train.rake.serviceB ? 0.5 : 1.3) + train.v * 4 + 20;
+}
+export class Interlocking {
+  constructor(sim) {
+    this.sim = sim;
+    for (const j of sim.net.jns.values()) this.free(j);
+  }
+  free(j) {
+    Object.assign(j, { owner: null, want: null, pend: false, futile: false });
+    j.foul.forEach((f) => Object.assign(f, { pend: false, done: false }));
+  }
+  /** the rails that a train on the points has left behind are free for others at once */
+  release(tr, q) {
+    const tail = tr.p - tr.len - q.p;
+    for (const f of q.j.foul) if (!f.whole && !f.done && tail > f.last + CLEAR) f.done = true;
+  }
+  /** a train has left the railway: give back whatever it held */
+  forget(tr) {
+    for (const { j } of tr.path.jn) if (j.owner === tr || j.want === tr) this.free(j);
+  }
+  /** is a block closed because somebody else crosses it, nearer than `upTo` (where this train turns off)? */
+  held(line, blk, tr, upTo = Infinity) {
+    for (const j of this.sim.net.jns.values()) {
+      if (!j.owner || j.owner === tr) continue;
+      for (const f of j.foul) if (f.line === line && f.blk === blk && f.lo < upTo && !f.whole && !f.done) return true;
+    }
+    return false;
+  }
+  /** is a block kept closed for anybody but this train? */
+  keptFrom(line, blk, tr) {
+    for (const j of this.sim.net.jns.values()) {
+      if (!(j.owner && j.owner !== tr) && !(j.pend && j.want !== tr)) continue;
+      for (const f of j.foul) if (f.line === line && f.blk === blk && !f.whole && !f.done && (j.owner || f.pend)) return true;
+    }
+    return false;
+  }
+  /** is a platform track in use, or already promised to a train on its way in? */
+  taken(loop, tr) {
+    const busy = (l) => (l.tr || []).some((s) => s.t !== tr && !s.t.gone);
+    if (busy(loop) || busy(loop.twin)) return true;
+    for (const j of this.sim.net.jns.values()) if (j.owner && j.owner !== tr && (j.B === loop || j.B === loop.twin)) return true;
+    return false;
+  }
+  /** has a train been waiting for this platform track for a while? */
+  wanted(loop, tr) {
+    if (!loop.loop) return false;
+    const { t } = this.sim;
+    for (const j of this.sim.net.jns.values()) if ((j.B === loop || j.B === loop.twin) && j.want && j.want !== tr && t - j.since > 45) return true;
+    return false;
+  }
+  mark() {
+    for (const j of this.sim.net.jns.values()) if (j.owner || j.pend) for (const f of j.foul) if (!f.whole && !f.done && (j.owner || f.pend)) f.line.hold[f.blk] = 1;
+  }
+  /** any train standing or moving inside what a crossing needs */
+  blocked(tr, j) {
+    for (const f of j.foul) for (const s of f.line.tr) if (s.t !== tr && s.b > f.lo - 2 && s.a < f.hi + 2) return true;
+    return false;
+  }
+  /** another train on this train's own road, anywhere between it and distance p: the points are for that one first */
+  somebodyAhead(tr, p) {
+    for (const c of tr.path.pc) {
+      const [from, to] = [Math.max(tr.p, c.p0), Math.min(p, c.p0 + c.s1 - c.s0)];
+      if (to <= from) continue;
+      const [a, b] = [c.s0 + from - c.p0, c.s0 + to - c.p0];
+      if (c.line.tr.some((s) => s.t !== tr && s.b > a + 1 && s.a < b)) return true;
+    }
+    return false;
+  }
+  /** while a train is still on the turnouts: where it really joins the new line. Trains standing short of that are not ahead of it */
+  mergeAt(tr) {
+    const c = tr.path.piece(tr.p);
+    if (!c.bl || tr.p > c.p0 + c.bl) return -Infinity;
+    const q = tr.path.jn.find((x) => x.p === c.p0);
+    return q?.j.foul.find((f) => f.line === c.line && !f.whole)?.lo ?? -Infinity;
+  }
+  /** would the train come to a stand with its tail still across the points? */
+  noRoomBeyond(tr, q) {
+    const { B, sB, bl } = q.j;
+    if (B.loop) return false; // the loop itself has to be empty anyway
+    const from = sB + bl;
+    const need = from + tr.len + ROOM;
+    if (B.tr.some((s) => s.t !== tr && s.b > from && s.a < need && (s.t.v < 6 || s.a + this.runOut(s.t) < need))) return true;
+    const next = tr.path.sig.find((g) => g.p > q.end);
+    return (
+      !!next &&
+      !next.j &&
+      next.p - q.end < tr.len + ROOM &&
+      next.line.tr.some((s) => s.t !== tr && next.line.block(s.a) <= next.g.i + 1 && next.line.block(s.b) >= next.g.i + 1)
+    );
+  }
+  /** how many metres a train still goes before its next stop: a platform or a red signal */
+  runOut(tr) {
+    const g = tr.path.sig[tr.sg];
+    const stops = [tr.next()?.p, g && this.sim.aspect(tr, tr.sg) === 0 ? g.p : undefined].filter((p) => p !== undefined);
+    return Math.min(Infinity, ...stops.map((p) => p - tr.p));
+  }
+  /** let a train ask for, use and give back the crossings on its route */
+  serve(tr) {
+    const { t } = this.sim;
+    for (const q of tr.path.jn) {
+      const { j } = q;
+      if (j.owner === tr) {
+        this.release(tr, q);
+        if (tr.p - tr.len > q.end) this.free(j);
+        else if (this.idle(tr, q)) {
+          this.free(j);
+          tr.standBack = t + 35;
+        }
+        continue;
+      }
+      if (tr.p > q.p + 5) {
+        if (j.want === tr) this.free(j);
+        continue;
+      }
+      const stop = q.sig ? q.sig.p : q.p - 60;
+      if (stop - tr.p > CLOSE || j.owner || tr.standBack > t) return;
+      if (tr.state === 'dwell' && tr.dwellEnd - t > 35) return;
+      if (this.somebodyAhead(tr, stop)) return void (j.want === tr && this.free(j));
+      if (j.want && j.want !== tr && !j.want.gone && j.want.state !== 'gone' && t - j.since < 300 && this.sim.trains.includes(j.want)) return;
+      if (j.want !== tr) {
+        this.free(j);
+        Object.assign(j, { want: tr, since: t });
+      }
+      this.ask(tr, q, t - j.since);
+      return;
+    }
+  }
+  /** given the points but standing still short of them */
+  idle(tr, q) {
+    const stop = q.sig ? q.sig.p : q.p - 60;
+    if (tr.p > stop + 1 || tr.v > 0.1 || tr.state === 'dwell' || tr.player) return (tr.idleSince = 0) || false;
+    tr.idleSince ||= this.sim.t;
+    return this.sim.t - tr.idleSince > GIVE_UP;
+  }
+  /** is somebody else already crossing the same rails? Then wait for them, and hold nobody up meanwhile */
+  clashes(tr, j) {
+    const mine = [...j.foul, j.road];
+    for (const o of this.sim.net.jns.values()) {
+      if (o === j || !o.owner || o.owner === tr) continue;
+      const road = o.road && o.owner.p - o.owner.len < (o.owner.path.jn.find((q) => q.j === o)?.p ?? Infinity) ? [o.road] : [];
+      if ([...o.foul.filter((f) => !f.done), ...road].some((x) => mine.some((f) => overlap(x, f, APART)))) return true;
+    }
+    return false;
+  }
+  /** somebody has waited longer for crossing rails: they go first, unless this train itself stands in their way */
+  mustYield(tr, j, waited) {
+    const mine = [...j.foul, j.road];
+    for (const o of this.sim.net.jns.values()) {
+      if (o === j || o.owner || !o.want || o.want === tr || o.futile || !o.road) continue;
+      const theirs = this.sim.t - o.since;
+      if (theirs < FAIR || theirs <= waited || !this.sim.trains.includes(o.want)) continue;
+      const rails = [...o.foul, o.road];
+      if (rails.some((x) => x.line.tr.some((s) => s.t === tr && s.b > x.lo - 2 && s.a < x.hi + 2))) continue;
+      if (rails.some((x) => mine.some((f) => overlap(x, f, APART)))) return true;
+    }
+    return false;
+  }
+  ask(tr, q, waited) {
+    const { j } = q;
+    j.foul.forEach((f) => (f.pend = false));
+    j.pend = false;
+    const behind = waited < COURTESY && dueBefore(tr, q);
+    const turn = !behind && waited > PATIENCE && Math.floor(waited / 60) % 3 !== 2; // now and then the others are let through
+    j.futile = true;
+    if (this.noRoomBeyond(tr, q)) {
+      // a full road ahead: keep others from filling it up again, so that a gap opens for this train
+      if (turn) for (const f of j.foul) if (f.line === j.B && !f.whole) f.pend = j.pend = true;
+      return;
+    }
+    // the rails between the signal and the points are needed as well
+    j.road = { line: j.A, lo: q.sig && q.sig.line === j.A ? q.sig.g.s : j.sA - 60, hi: j.sA + j.bl * 0.5 };
+    if (this.sim.ontoSingle(j) && this.sim.metOnSingle(tr)) return;
+    if (behind || this.clashes(tr, j) || this.mustYield(tr, j, waited)) return;
+    let ok = true;
+    let futile = false; // somebody stands on the crossing itself: holding back others would not help
+    for (const f of j.foul) {
+      const gs = guard(f);
+      let can = true;
+      for (const s of f.line.tr) {
+        if (s.t === tr) continue;
+        if (s.b > gs && s.a < f.hi + 4) {
+          ok = false;
+          futile ||= s.t.v < 0.1 && (s.t.state === 'run' || f.whole);
+        } else if (s.b <= gs && gs - s.b < 1000 && committed(s.t, gs - s.b)) can = false;
+      }
+      if (!can) ok = false;
+      else if (turn && !f.whole) f.pend = true;
+    }
+    j.futile = futile;
+    if (futile) j.foul.forEach((f) => (f.pend = false));
+    j.pend = j.foul.some((f) => f.pend);
+    if (ok) this.grant(tr, j);
+  }
+  grant(tr, j) {
+    tr.idleSince = 0;
+    if (this.sim.ontoSingle(j)) tr.single = true; // at once: a train at the far end may ask in the same moment
+    j.owner = tr;
+    j.pend = false;
+    for (const f of j.foul) {
+      f.pend = false;
+      if (f.whole) continue;
+      f.line.hold[f.blk] = 1;
+      const g = f.line.sig[f.blk - 1];
+      if (g) g.asp = 0;
+    }
+  }
+}

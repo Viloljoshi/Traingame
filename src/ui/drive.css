@@ -1,0 +1,385 @@
+/* the driving bar: 54 px along the bottom edge, so the rails and the platform stay in view */
+.drv {
+  --cell: 27px;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 54px;
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding: 0 14px;
+  background: rgba(14, 15, 16, 0.84);
+  border-top: 2px solid var(--board);
+  pointer-events: auto;
+  text-shadow: none;
+}
+.drv kbd {
+  padding: 2px 5px;
+  font-size: 13px;
+}
+.hold {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex: none;
+}
+.end {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--dim);
+}
+.lever {
+  display: flex;
+  gap: 2px;
+  height: 34px;
+  touch-action: none;
+  cursor: ew-resize;
+}
+.lever i {
+  width: var(--cell);
+  display: grid;
+  place-content: center;
+  font-style: normal;
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--dim);
+  background: rgba(255, 255, 255, 0.09);
+  transition: background 0.12s;
+}
+.lever .z {
+  background: rgba(255, 255, 255, 0.2);
+  color: var(--paper);
+}
+.lever .p.lit {
+  background: #2f9e5c;
+  color: #fff;
+}
+.lever .b.lit {
+  background: #c2412d;
+  color: #fff;
+}
+.lever .at {
+  box-shadow: 0 0 0 2px #fff;
+  color: #fff;
+  z-index: 1;
+}
+.now {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  height: 100%;
+  flex: none;
+  padding: 0 2px 5px;
+}
+.kmh {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+}
+.kmh b {
+  min-width: 58px;
+  text-align: right;
+  font-size: 44px;
+  line-height: 1;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.kmh span {
+  color: var(--dim);
+  font-size: 16px;
+}
+.lims,
+.does {
+  display: grid;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.lims {
+  width: 92px;
+}
+.does {
+  width: 158px;
+}
+.lims b,
+.does b {
+  font-size: 18px;
+  font-weight: 700;
+}
+.lims span,
+.does span {
+  font-size: 15px;
+  min-height: 17px;
+  color: var(--dim);
+}
+.lims span {
+  color: var(--board);
+}
+.lims .over {
+  color: #ff6a52;
+}
+.does .p {
+  color: #5fdc93;
+}
+.does .b {
+  color: #ff7a63;
+}
+.scale {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 4px;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.16);
+}
+.scale i {
+  position: absolute;
+  inset: 0;
+  background: var(--board);
+  transform-origin: 0 50%;
+}
+.scale u {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 3px;
+  background: #ff5a43;
+}
+.keysrow {
+  margin-left: auto;
+  display: flex;
+  gap: 3px;
+}
+.keysrow button {
+  position: relative;
+  width: 46px;
+  height: 44px;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  background: rgba(255, 255, 255, 0.07);
+  transition:
+    background 0.12s,
+    color 0.12s;
+}
+.keysrow svg {
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.keysrow kbd {
+  background: none;
+  padding: 0;
+  font-size: 13px;
+  color: var(--dim);
+}
+.keysrow button:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+.keysrow button:active {
+  background: var(--board);
+  color: var(--ink);
+}
+.keysrow .on {
+  color: var(--slow);
+  box-shadow: inset 0 -3px var(--slow);
+}
+.keysrow .hornb {
+  width: 58px;
+  background: var(--board);
+  color: var(--ink);
+}
+.keysrow .hornb kbd {
+  color: var(--ink);
+}
+.keysrow .hornb:hover {
+  background: #ffd53d;
+}
+.keysrow .emer {
+  color: #ff7a63;
+}
+.keysrow .emer:hover {
+  background: #a52a1a;
+  color: #fff;
+}
+.keysrow button::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 9px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s;
+}
+.keysrow button:hover::after {
+  opacity: 1;
+}
+.keysrow button:last-child::after {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+.strip {
+  left: 14px;
+  bottom: 66px;
+  width: min(30vw, 430px);
+  height: auto;
+  background: rgba(12, 13, 14, 0.72);
+}
+#hud.bare > :not(.log):not(.aws) {
+  display: none;
+}
+@media (max-width: 1240px) {
+  .drv {
+    gap: 14px;
+  }
+  .end {
+    font-size: 0;
+  }
+  .does {
+    display: none;
+  }
+  .keysrow button {
+    width: 40px;
+  }
+}
+@media (max-width: 960px) {
+  .drv {
+    height: auto;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    padding: 6px 8px;
+  }
+  .now {
+    height: 44px;
+  }
+  .keysrow {
+    margin: 0;
+    width: 100%;
+    overflow-x: auto;
+  }
+  .keysrow button {
+    flex: 1 0 38px;
+  }
+  .keysrow button::after {
+    display: none;
+  }
+  .strip {
+    bottom: 118px;
+    width: min(60vw, 430px);
+  }
+}
+@media (max-width: 480px) {
+  .drv {
+    --cell: 20px;
+  }
+  .kmh b {
+    font-size: 34px;
+    min-width: 44px;
+  }
+  .lims {
+    display: none;
+  }
+}
+
+/* the quiet line over a train that was asked about */
+#tag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  gap: 0.35rem;
+  align-items: baseline;
+  padding: 0.12rem 0.5rem 0.16rem;
+  font-size: 0.85rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: rgb(246 241 228 / 0.86);
+  background: rgb(18 19 20 / 0.42);
+  pointer-events: none;
+}
+#tag[hidden] {
+  display: none;
+}
+#tag .tag-no {
+  color: rgb(246 241 228 / 0.62);
+}
+#tag .tag-to {
+  font-weight: 600;
+  color: #ffe08a;
+}
+
+/* the slanted white route lights, shown on top of the signal head when the train will change track */
+.head {
+  position: relative;
+}
+.head[data-route='left']::before,
+.head[data-route='right']::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: calc(50% - 3px);
+  width: 6px;
+  height: 46px;
+  background: radial-gradient(circle, #f1f6ff 0 2.6px, transparent 3px) 0 0 / 6px 9.2px;
+  transform-origin: 50% 0;
+  filter: drop-shadow(0 0 4px #dbe8ff);
+}
+.head[data-route='left'],
+.head[data-route='right'] {
+  margin-top: 28px; /* room for the slanted lights, which stand above the head */
+}
+.head[data-route='right']::before {
+  transform: rotate(-135deg);
+}
+.head[data-route='left']::before {
+  transform: rotate(135deg);
+}
+
+/* what the driver is told about a change of track, under the signal at the top */
+.sig .way {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 4px;
+  font-weight: 600;
+  color: #f1f6ff;
+}
+.sig .way[hidden] {
+  display: none;
+}
+.sig .way::before {
+  content: '';
+  width: 0;
+  height: 0;
+  border: 7px solid transparent;
+  border-right: 10px solid currentColor;
+  border-left: 0;
+}
+.sig .way[data-side='right']::before {
+  border-right: 0;
+  border-left: 10px solid currentColor;
+}
+.sig .way.set {
+  padding: 2px 10px 2px 8px;
+  border-radius: 4px;
+  background: #f1f6ff;
+  color: #14181d;
+  text-shadow: none;
+}

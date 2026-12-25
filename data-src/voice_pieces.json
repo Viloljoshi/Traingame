@@ -1,0 +1,2246 @@
+{
+ "recordings": {
+  "a": "Central, Western and Harbour line announcement",
+  "b": "Mumbai local train announcement"
+ },
+ "pieces": [
+  {
+   "piece": "arr-2",
+   "lang": "mr",
+   "words": "प्लॅटफॉर्म क्रमांक दोन वर येणारी लोकल",
+   "recording": "a",
+   "from": 173.87,
+   "to": 176.158
+  },
+  {
+   "piece": "arr-3",
+   "lang": "mr",
+   "words": "प्लॅटफॉर्म क्रमांक तीन वर येणारी लोकल",
+   "recording": "a",
+   "from": 137.84,
+   "to": 140.068
+  },
+  {
+   "piece": "std-1",
+   "lang": "mr",
+   "words": "प्लॅटफॉर्म क्रमांक एक वर आलेली लोकल",
+   "recording": "a",
+   "from": 39.194,
+   "to": 42.54
+  },
+  {
+   "piece": "std-2",
+   "lang": "mr",
+   "words": "प्लॅटफॉर्म क्रमांक दोन वर आलेली लोकल",
+   "recording": "a",
+   "from": 0.278,
+   "to": 3.286
+  },
+  {
+   "piece": "std-3",
+   "lang": "mr",
+   "words": "प्लॅटफॉर्म क्रमांक तीन वर आलेली लोकल",
+   "recording": "a",
+   "from": 17.69,
+   "to": 20.814
+  },
+  {
+   "piece": "std-4",
+   "lang": "mr",
+   "words": "प्लॅटफॉर्म क्रमांक चार वर आलेली लोकल",
+   "recording": "b",
+   "from": 15.046,
+   "to": 17.796
+  },
+  {
+   "piece": "hr-12",
+   "lang": "mr",
+   "words": "बारा वाजून",
+   "recording": "a",
+   "from": 20.862,
+   "to": 21.86
+  },
+  {
+   "piece": "w-pfk",
+   "lang": "mr",
+   "words": "प्लॅटफॉर्म क्रमांक",
+   "recording": "a",
+   "from": 17.694,
+   "to": 18.818
+  },
+  {
+   "piece": "w-pfw",
+   "lang": "mr",
+   "words": "प्लॅटफॉर्म क्रमांक",
+   "recording": "a",
+   "from": 137.84,
+   "to": 138.876
+  },
+  {
+   "piece": "w-1",
+   "lang": "mr",
+   "words": "एक",
+   "recording": "a",
+   "from": 40.69,
+   "to": 41.048
+  },
+  {
+   "piece": "w-4",
+   "lang": "mr",
+   "words": "चार",
+   "recording": "b",
+   "from": 16.172,
+   "to": 16.544
+  },
+  {
+   "piece": "w-yen",
+   "lang": "mr",
+   "words": "वर येणारी लोकल",
+   "recording": "a",
+   "from": 139.09,
+   "to": 140.068
+  },
+  {
+   "piece": "w-12",
+   "lang": "mr",
+   "words": "बारा",
+   "recording": "a",
+   "from": 27.274,
+   "to": 27.852
+  },
+  {
+   "piece": "w-var",
+   "lang": "mr",
+   "words": "वर आलेली लोकल",
+   "recording": "a",
+   "from": 19.37,
+   "to": 20.814
+  },
+  {
+   "piece": "hr-1",
+   "lang": "mr",
+   "words": "एक वाजून",
+   "recording": "b",
+   "from": 17.856,
+   "to": 18.674
+  },
+  {
+   "piece": "hr-10",
+   "lang": "mr",
+   "words": "दहा वाजून",
+   "recording": "a",
+   "from": 140.126,
+   "to": 141.018
+  },
+  {
+   "piece": "mn-51",
+   "lang": "mr",
+   "words": "एक्कावन्न मिनिटांची",
+   "recording": "a",
+   "from": 4.304,
+   "to": 5.43
+  },
+  {
+   "piece": "mn-36",
+   "lang": "mr",
+   "words": "छत्तीस मिनिटांची",
+   "recording": "a",
+   "from": 21.86,
+   "to": 23.008
+  },
+  {
+   "piece": "mn-35",
+   "lang": "mr",
+   "words": "पस्तीस मिनिटांची",
+   "recording": "a",
+   "from": 43.448,
+   "to": 44.7
+  },
+  {
+   "piece": "mn-26",
+   "lang": "mr",
+   "words": "सव्वीस मिनिटांची",
+   "recording": "b",
+   "from": 18.87,
+   "to": 19.888
+  },
+  {
+   "piece": "mn-53",
+   "lang": "mr",
+   "words": "त्रेपन्न मिनिटांनी",
+   "recording": "a",
+   "from": 141.018,
+   "to": 142.448
+  },
+  {
+   "piece": "mn-54",
+   "lang": "mr",
+   "words": "चोपन्न मिनिटांनी",
+   "recording": "a",
+   "from": 177.042,
+   "to": 178.408
+  },
+  {
+   "piece": "n-CSMT",
+   "lang": "mr",
+   "words": "छत्रपती शिवाजी महाराज टर्मिनस",
+   "recording": "a",
+   "from": 24.25,
+   "to": 26.668
+  },
+  {
+   "piece": "to-ASO",
+   "lang": "mr",
+   "words": "आसनगावला जाणारी",
+   "recording": "b",
+   "from": 20.08,
+   "to": 21.44
+  },
+  {
+   "piece": "to-VR",
+   "lang": "mr",
+   "words": "विरार करिता",
+   "recording": "a",
+   "from": 142.448,
+   "to": 143.484
+  },
+  {
+   "piece": "to-CCG",
+   "lang": "mr",
+   "words": "चर्चगेट करिता",
+   "recording": "a",
+   "from": 178.408,
+   "to": 179.548
+  },
+  {
+   "piece": "to-KHPI",
+   "lang": "mr",
+   "words": "खोपोली जाणारी",
+   "recording": "a",
+   "from": 118.696,
+   "to": 119.922
+  },
+  {
+   "piece": "w-jaa",
+   "lang": "mr",
+   "words": "जाणारी",
+   "recording": "a",
+   "from": 26.742,
+   "to": 27.258
+  },
+  {
+   "piece": "w-karita",
+   "lang": "mr",
+   "words": "करिता",
+   "recording": "a",
+   "from": 143.062,
+   "to": 143.514
+  },
+  {
+   "piece": "w-karita2",
+   "lang": "mr",
+   "words": "करिता",
+   "recording": "a",
+   "from": 179.002,
+   "to": 179.578
+  },
+  {
+   "piece": "w-c12",
+   "lang": "mr",
+   "words": "बारा डब्यांची",
+   "recording": "a",
+   "from": 27.23,
+   "to": 28.414
+  },
+  {
+   "piece": "w-c12w",
+   "lang": "mr",
+   "words": "बारा डब्यांची",
+   "recording": "a",
+   "from": 143.484,
+   "to": 144.71
+  },
+  {
+   "piece": "w-slow",
+   "lang": "mr",
+   "words": "धीमी लोकल आहे",
+   "recording": "a",
+   "from": 28.464,
+   "to": 29.906
+  },
+  {
+   "piece": "w-slow1",
+   "lang": "mr",
+   "words": "धीमी लोकल आहे",
+   "recording": "a",
+   "from": 8.94,
+   "to": 10.228
+  },
+  {
+   "piece": "w-fast",
+   "lang": "mr",
+   "words": "जलद लोकल आहे",
+   "recording": "b",
+   "from": 21.44,
+   "to": 22.548
+  },
+  {
+   "piece": "c12w-s",
+   "lang": "mr",
+   "words": "बारा डब्यांची धीमी लोकल आहे",
+   "recording": "a",
+   "from": 143.484,
+   "to": 145.936
+  },
+  {
+   "piece": "c12w-f",
+   "lang": "mr",
+   "words": "बारा डब्यांची जलद लोकल आहे",
+   "recording": "a",
+   "from": 179.548,
+   "to": 182.082
+  },
+  {
+   "piece": "all",
+   "lang": "mr",
+   "words": "ही लोकल सर्व स्थानकांवर थांबेल",
+   "recording": "a",
+   "from": 145.936,
+   "to": 148.452
+  },
+  {
+   "piece": "w-hi",
+   "lang": "mr",
+   "words": "ही लोकल",
+   "recording": "b",
+   "from": 22.54,
+   "to": 23.244
+  },
+  {
+   "piece": "w-hiw",
+   "lang": "mr",
+   "words": "ही लोकल",
+   "recording": "a",
+   "from": 182.256,
+   "to": 183.186
+  },
+  {
+   "piece": "n-CLA",
+   "lang": "mr",
+   "words": "कुर्ला",
+   "recording": "b",
+   "from": 23.244,
+   "to": 23.722
+  },
+  {
+   "piece": "n-GC",
+   "lang": "mr",
+   "words": "घाटकोपर",
+   "recording": "b",
+   "from": 23.774,
+   "to": 24.504
+  },
+  {
+   "piece": "n-BND",
+   "lang": "mr",
+   "words": "भांडुप",
+   "recording": "b",
+   "from": 24.504,
+   "to": 25.076
+  },
+  {
+   "piece": "n-TNA",
+   "lang": "mr",
+   "words": "ठाणे",
+   "recording": "b",
+   "from": 25.076,
+   "to": 25.488
+  },
+  {
+   "piece": "n-DI",
+   "lang": "mr",
+   "words": "डोंबिवली",
+   "recording": "b",
+   "from": 25.488,
+   "to": 26.28
+  },
+  {
+   "piece": "n-KYN",
+   "lang": "mr",
+   "words": "कल्याण",
+   "recording": "b",
+   "from": 26.28,
+   "to": 26.832
+  },
+  {
+   "piece": "w-halts",
+   "lang": "mr",
+   "words": "या स्थानकांवर थांबेल",
+   "recording": "b",
+   "from": 26.832,
+   "to": 28.306
+  },
+  {
+   "piece": "then-all",
+   "lang": "mr",
+   "words": "पुढे सर्व स्थानकांवर थांबेल",
+   "recording": "b",
+   "from": 28.306,
+   "to": 30.25
+  },
+  {
+   "piece": "w-KYNupto",
+   "lang": "mr",
+   "words": "कल्याणपर्यंत सर्व स्थानकांवर थांबेल",
+   "recording": "a",
+   "from": 68.212,
+   "to": 70.98
+  },
+  {
+   "piece": "w-upto",
+   "lang": "mr",
+   "words": "पर्यंत सर्व स्थानकांवर थांबेल",
+   "recording": "a",
+   "from": 68.73,
+   "to": 70.98
+  },
+  {
+   "piece": "w-then",
+   "lang": "mr",
+   "words": "पुढे",
+   "recording": "a",
+   "from": 71.034,
+   "to": 71.476
+  },
+  {
+   "piece": "n-VK",
+   "lang": "mr",
+   "words": "विक्रोळी",
+   "recording": "a",
+   "from": 72.7,
+   "to": 73.354
+  },
+  {
+   "piece": "n-DR",
+   "lang": "mr",
+   "words": "दादर",
+   "recording": "a",
+   "from": 74.762,
+   "to": 75.246
+  },
+  {
+   "piece": "n-BY",
+   "lang": "mr",
+   "words": "भायखळा",
+   "recording": "a",
+   "from": 75.246,
+   "to": 75.954
+  },
+  {
+   "piece": "g-BVI-ADH",
+   "lang": "mr",
+   "words": "बोरीवली ते अंधेरी",
+   "recording": "a",
+   "from": 183.16,
+   "to": 184.66
+  },
+  {
+   "piece": "g-ADH-BA",
+   "lang": "mr",
+   "words": "अंधेरी ते वांद्रे",
+   "recording": "a",
+   "from": 184.66,
+   "to": 186.044
+  },
+  {
+   "piece": "g-BA-DDR",
+   "lang": "mr",
+   "words": "वांद्रे ते दादर",
+   "recording": "a",
+   "from": 186.044,
+   "to": 187.27
+  },
+  {
+   "piece": "g-DDR-MMCT",
+   "lang": "mr",
+   "words": "दादर ते मुंबई सेंट्रल",
+   "recording": "a",
+   "from": 187.27,
+   "to": 188.89
+  },
+  {
+   "piece": "f-BVI",
+   "lang": "mr",
+   "words": "बोरीवली ते",
+   "recording": "a",
+   "from": 183.186,
+   "to": 183.98
+  },
+  {
+   "piece": "f-ADH",
+   "lang": "mr",
+   "words": "अंधेरी ते",
+   "recording": "a",
+   "from": 184.66,
+   "to": 185.464
+  },
+  {
+   "piece": "f-BA",
+   "lang": "mr",
+   "words": "वांद्रे ते",
+   "recording": "a",
+   "from": 186.082,
+   "to": 186.708
+  },
+  {
+   "piece": "f-DDR",
+   "lang": "mr",
+   "words": "दादर ते",
+   "recording": "a",
+   "from": 187.274,
+   "to": 188.0
+  },
+  {
+   "piece": "t-ADH",
+   "lang": "mr",
+   "words": "अंधेरी",
+   "recording": "a",
+   "from": 183.98,
+   "to": 184.66
+  },
+  {
+   "piece": "t-BA",
+   "lang": "mr",
+   "words": "वांद्रे",
+   "recording": "a",
+   "from": 185.464,
+   "to": 186.082
+  },
+  {
+   "piece": "t-DDR",
+   "lang": "mr",
+   "words": "दादर",
+   "recording": "a",
+   "from": 186.708,
+   "to": 187.274
+  },
+  {
+   "piece": "w-te",
+   "lang": "mr",
+   "words": "ते",
+   "recording": "a",
+   "from": 187.738,
+   "to": 188.0
+  },
+  {
+   "piece": "n-CCG",
+   "lang": "mr",
+   "words": "चर्चगेट",
+   "recording": "a",
+   "from": 178.408,
+   "to": 179.002
+  },
+  {
+   "piece": "w-nohalt",
+   "lang": "mr",
+   "words": "या स्थानकांदरम्यान कुठल्याही स्थानकांवर थांबणार नाही",
+   "recording": "a",
+   "from": 188.89,
+   "to": 192.574
+  },
+  {
+   "piece": "n-BVI",
+   "lang": "mr",
+   "words": "बोरीवली",
+   "recording": "a",
+   "from": 183.186,
+   "to": 183.786
+  },
+  {
+   "piece": "n-ADH",
+   "lang": "mr",
+   "words": "अंधेरी",
+   "recording": "a",
+   "from": 184.66,
+   "to": 185.232
+  },
+  {
+   "piece": "n-BA",
+   "lang": "mr",
+   "words": "वांद्रे",
+   "recording": "a",
+   "from": 186.082,
+   "to": 186.526
+  },
+  {
+   "piece": "n-DDR",
+   "lang": "mr",
+   "words": "दादर",
+   "recording": "a",
+   "from": 187.274,
+   "to": 187.71
+  },
+  {
+   "piece": "n-MMCT",
+   "lang": "mr",
+   "words": "मुंबई सेंट्रल",
+   "recording": "a",
+   "from": 187.86,
+   "to": 188.89
+  },
+  {
+   "piece": "arr-2",
+   "lang": "hi",
+   "words": "प्लेटफॉर्म क्रमांक दो पर आने वाली लोकल",
+   "recording": "a",
+   "from": 194.192,
+   "to": 197.102
+  },
+  {
+   "piece": "arr-3",
+   "lang": "hi",
+   "words": "प्लेटफॉर्म क्रमांक तीन पर आने वाली लोकल",
+   "recording": "a",
+   "from": 150.218,
+   "to": 153.114
+  },
+  {
+   "piece": "std-1",
+   "lang": "hi",
+   "words": "प्लेटफॉर्म क्रमांक एक की लोकल",
+   "recording": "b",
+   "from": 166.01,
+   "to": 168.41
+  },
+  {
+   "piece": "std-2",
+   "lang": "hi",
+   "words": "प्लेटफॉर्म क्रमांक दो की लोकल",
+   "recording": "a",
+   "from": 10.5,
+   "to": 12.622
+  },
+  {
+   "piece": "std-3",
+   "lang": "hi",
+   "words": "प्लेटफॉर्म क्रमांक तीन की लोकल",
+   "recording": "a",
+   "from": 29.95,
+   "to": 32.012
+  },
+  {
+   "piece": "std-3b",
+   "lang": "hi",
+   "words": "प्लेटफॉर्म क्रमांक तीन पर आई हुई लोकल",
+   "recording": "b",
+   "from": 82.23,
+   "to": 85.268
+  },
+  {
+   "piece": "std-4",
+   "lang": "hi",
+   "words": "प्लेटफॉर्म क्रमांक चार पर आई हुई लोकल",
+   "recording": "b",
+   "from": 30.2,
+   "to": 32.896
+  },
+  {
+   "piece": "hr-1",
+   "lang": "hi",
+   "words": "एक बजकर",
+   "recording": "b",
+   "from": 168.41,
+   "to": 169.378
+  },
+  {
+   "piece": "hr-10",
+   "lang": "hi",
+   "words": "दस बजकर",
+   "recording": "a",
+   "from": 153.114,
+   "to": 154.108
+  },
+  {
+   "piece": "w-baj",
+   "lang": "hi",
+   "words": "बजकर",
+   "recording": "a",
+   "from": 153.446,
+   "to": 154.108
+  },
+  {
+   "piece": "w-pfk",
+   "lang": "hi",
+   "words": "प्लेटफॉर्म क्रमांक",
+   "recording": "a",
+   "from": 29.95,
+   "to": 31.028
+  },
+  {
+   "piece": "w-pfw",
+   "lang": "hi",
+   "words": "प्लेटफॉर्म क्रमांक",
+   "recording": "a",
+   "from": 150.218,
+   "to": 151.19
+  },
+  {
+   "piece": "w-1",
+   "lang": "hi",
+   "words": "एक",
+   "recording": "a",
+   "from": 40.69,
+   "to": 41.048
+  },
+  {
+   "piece": "w-4",
+   "lang": "hi",
+   "words": "चार",
+   "recording": "b",
+   "from": 31.268,
+   "to": 31.66
+  },
+  {
+   "piece": "w-yen",
+   "lang": "hi",
+   "words": "पर आने वाली लोकल",
+   "recording": "a",
+   "from": 151.586,
+   "to": 153.114
+  },
+  {
+   "piece": "w-12",
+   "lang": "hi",
+   "words": "बारह",
+   "recording": "a",
+   "from": 36.284,
+   "to": 36.596
+  },
+  {
+   "piece": "w-ki",
+   "lang": "hi",
+   "words": "की लोकल",
+   "recording": "a",
+   "from": 31.398,
+   "to": 32.062
+  },
+  {
+   "piece": "mn-19",
+   "lang": "hi",
+   "words": "उन्नीस मिनट की",
+   "recording": "b",
+   "from": 86.074,
+   "to": 87.258
+  },
+  {
+   "piece": "mn-26",
+   "lang": "hi",
+   "words": "छब्बीस मिनट की",
+   "recording": "b",
+   "from": 33.76,
+   "to": 34.76
+  },
+  {
+   "piece": "mn-45",
+   "lang": "hi",
+   "words": "पैंतालीस मिनट की",
+   "recording": "b",
+   "from": 169.362,
+   "to": 170.65
+  },
+  {
+   "piece": "mn-53",
+   "lang": "hi",
+   "words": "तिरेपन मिनट की",
+   "recording": "a",
+   "from": 154.108,
+   "to": 155.316
+  },
+  {
+   "piece": "mn-54",
+   "lang": "hi",
+   "words": "चौवन मिनट की",
+   "recording": "a",
+   "from": 198.128,
+   "to": 199.444
+  },
+  {
+   "piece": "n-CSMT",
+   "lang": "hi",
+   "words": "छत्रपति शिवाजी महाराज टर्मिनस",
+   "recording": "a",
+   "from": 33.104,
+   "to": 35.51
+  },
+  {
+   "piece": "to-ASO",
+   "lang": "hi",
+   "words": "आसनगाव जाने वाली",
+   "recording": "b",
+   "from": 170.65,
+   "to": 172.018
+  },
+  {
+   "piece": "to-PR",
+   "lang": "hi",
+   "words": "परेल जाने वाली",
+   "recording": "b",
+   "from": 87.256,
+   "to": 88.65
+  },
+  {
+   "piece": "to-KHPI",
+   "lang": "hi",
+   "words": "खोपोली जाने वाली",
+   "recording": "a",
+   "from": 125.982,
+   "to": 127.25
+  },
+  {
+   "piece": "to-VR",
+   "lang": "hi",
+   "words": "विरार के लिए",
+   "recording": "a",
+   "from": 155.316,
+   "to": 156.37
+  },
+  {
+   "piece": "to-CCG",
+   "lang": "hi",
+   "words": "चर्चगेट के लिए",
+   "recording": "a",
+   "from": 199.444,
+   "to": 200.634
+  },
+  {
+   "piece": "w-jaa",
+   "lang": "hi",
+   "words": "जाने वाली",
+   "recording": "a",
+   "from": 35.56,
+   "to": 36.266
+  },
+  {
+   "piece": "w-liye",
+   "lang": "hi",
+   "words": "के लिए",
+   "recording": "a",
+   "from": 155.842,
+   "to": 156.37
+  },
+  {
+   "piece": "w-c12",
+   "lang": "hi",
+   "words": "बारह डिब्बों की",
+   "recording": "b",
+   "from": 172.018,
+   "to": 173.148
+  },
+  {
+   "piece": "w-slow",
+   "lang": "hi",
+   "words": "धीमी लोकल है",
+   "recording": "b",
+   "from": 173.148,
+   "to": 174.526
+  },
+  {
+   "piece": "w-c12a",
+   "lang": "hi",
+   "words": "बारह डिब्बों की",
+   "recording": "a",
+   "from": 36.25,
+   "to": 37.36
+  },
+  {
+   "piece": "w-slow3",
+   "lang": "hi",
+   "words": "धीमी लोकल है",
+   "recording": "a",
+   "from": 55.33,
+   "to": 56.702
+  },
+  {
+   "piece": "w-fast",
+   "lang": "hi",
+   "words": "तेज लोकल है",
+   "recording": "b",
+   "from": 36.232,
+   "to": 37.398
+  },
+  {
+   "piece": "c12-s",
+   "lang": "hi",
+   "words": "बारह डिब्बों की धीमी लोकल है",
+   "recording": "b",
+   "from": 172.018,
+   "to": 174.526
+  },
+  {
+   "piece": "c12w-s",
+   "lang": "hi",
+   "words": "बारह डिब्बों की धीमी लोकल है",
+   "recording": "a",
+   "from": 156.37,
+   "to": 158.628
+  },
+  {
+   "piece": "c12w-f",
+   "lang": "hi",
+   "words": "बारह डिब्बों की जलद लोकल है",
+   "recording": "a",
+   "from": 200.634,
+   "to": 203.036
+  },
+  {
+   "piece": "all",
+   "lang": "hi",
+   "words": "यह लोकल सभी स्थानकों पर रुकेगी",
+   "recording": "a",
+   "from": 158.628,
+   "to": 161.198
+  },
+  {
+   "piece": "w-ye",
+   "lang": "hi",
+   "words": "यह लोकल",
+   "recording": "b",
+   "from": 37.446,
+   "to": 38.076
+  },
+  {
+   "piece": "w-ye2",
+   "lang": "hi",
+   "words": "यह लोकल",
+   "recording": "a",
+   "from": 87.142,
+   "to": 87.918
+  },
+  {
+   "piece": "w-yew",
+   "lang": "hi",
+   "words": "यह गाड़ी",
+   "recording": "a",
+   "from": 203.036,
+   "to": 203.82
+  },
+  {
+   "piece": "n-CLA",
+   "lang": "hi",
+   "words": "कुर्ला",
+   "recording": "b",
+   "from": 38.076,
+   "to": 38.508
+  },
+  {
+   "piece": "n-GC",
+   "lang": "hi",
+   "words": "घाटकोपर",
+   "recording": "b",
+   "from": 38.508,
+   "to": 39.272
+  },
+  {
+   "piece": "n-BND",
+   "lang": "hi",
+   "words": "भांडुप",
+   "recording": "b",
+   "from": 39.272,
+   "to": 39.862
+  },
+  {
+   "piece": "n-TNA",
+   "lang": "hi",
+   "words": "ठाणे",
+   "recording": "b",
+   "from": 39.866,
+   "to": 40.426
+  },
+  {
+   "piece": "n-DI",
+   "lang": "hi",
+   "words": "डोंबिवली",
+   "recording": "b",
+   "from": 40.426,
+   "to": 41.18
+  },
+  {
+   "piece": "n-KYN",
+   "lang": "hi",
+   "words": "कल्याण",
+   "recording": "b",
+   "from": 41.18,
+   "to": 41.72
+  },
+  {
+   "piece": "w-halts",
+   "lang": "hi",
+   "words": "स्थानकों पर रुकेगी",
+   "recording": "b",
+   "from": 41.72,
+   "to": 43.236
+  },
+  {
+   "piece": "then-all",
+   "lang": "hi",
+   "words": "आगे सभी स्थानकों पर रुकेगी",
+   "recording": "b",
+   "from": 43.236,
+   "to": 45.11
+  },
+  {
+   "piece": "w-KYNupto",
+   "lang": "hi",
+   "words": "कल्याण तक सभी स्थानकों पर रुकेगी",
+   "recording": "a",
+   "from": 87.918,
+   "to": 90.184
+  },
+  {
+   "piece": "w-upto",
+   "lang": "hi",
+   "words": "तक सभी स्थानकों पर रुकेगी",
+   "recording": "a",
+   "from": 88.474,
+   "to": 90.184
+  },
+  {
+   "piece": "w-then",
+   "lang": "hi",
+   "words": "आगे",
+   "recording": "a",
+   "from": 90.146,
+   "to": 90.776
+  },
+  {
+   "piece": "n-DI2",
+   "lang": "hi",
+   "words": "डोंबिवली",
+   "recording": "a",
+   "from": 90.744,
+   "to": 91.5
+  },
+  {
+   "piece": "n-TNA2",
+   "lang": "hi",
+   "words": "ठाणे",
+   "recording": "a",
+   "from": 91.498,
+   "to": 92.014
+  },
+  {
+   "piece": "n-VK",
+   "lang": "hi",
+   "words": "विक्रोली",
+   "recording": "a",
+   "from": 92.014,
+   "to": 92.77
+  },
+  {
+   "piece": "n-GC2",
+   "lang": "hi",
+   "words": "घाटकोपर",
+   "recording": "a",
+   "from": 92.77,
+   "to": 93.612
+  },
+  {
+   "piece": "n-CLA2",
+   "lang": "hi",
+   "words": "कुर्ला",
+   "recording": "a",
+   "from": 93.612,
+   "to": 94.046
+  },
+  {
+   "piece": "n-DR",
+   "lang": "hi",
+   "words": "दादर",
+   "recording": "a",
+   "from": 94.046,
+   "to": 94.638
+  },
+  {
+   "piece": "n-BY",
+   "lang": "hi",
+   "words": "भायखला",
+   "recording": "a",
+   "from": 94.638,
+   "to": 95.312
+  },
+  {
+   "piece": "n-KYN2",
+   "lang": "hi",
+   "words": "कल्याण",
+   "recording": "a",
+   "from": 87.918,
+   "to": 88.474
+  },
+  {
+   "piece": "w-halts2",
+   "lang": "hi",
+   "words": "स्टेशन पर रुकेगी",
+   "recording": "a",
+   "from": 95.43,
+   "to": 96.61
+  },
+  {
+   "piece": "g-BVI-ADH",
+   "lang": "hi",
+   "words": "बोरीवली से अंधेरी",
+   "recording": "a",
+   "from": 203.82,
+   "to": 205.118
+  },
+  {
+   "piece": "g-ADH-BA",
+   "lang": "hi",
+   "words": "अंधेरी से बांद्रा",
+   "recording": "a",
+   "from": 205.118,
+   "to": 206.49
+  },
+  {
+   "piece": "g-BA-DDR",
+   "lang": "hi",
+   "words": "बांद्रा से दादर",
+   "recording": "a",
+   "from": 206.49,
+   "to": 207.698
+  },
+  {
+   "piece": "g-DDR-MMCT",
+   "lang": "hi",
+   "words": "दादर से मुंबई सेंट्रल",
+   "recording": "a",
+   "from": 207.698,
+   "to": 209.208
+  },
+  {
+   "piece": "f-BVI",
+   "lang": "hi",
+   "words": "बोरीवली से",
+   "recording": "a",
+   "from": 203.82,
+   "to": 204.7
+  },
+  {
+   "piece": "f-ADH",
+   "lang": "hi",
+   "words": "अंधेरी से",
+   "recording": "a",
+   "from": 205.118,
+   "to": 205.82
+  },
+  {
+   "piece": "f-BA",
+   "lang": "hi",
+   "words": "बांद्रा से",
+   "recording": "a",
+   "from": 206.518,
+   "to": 207.176
+  },
+  {
+   "piece": "f-DDR",
+   "lang": "hi",
+   "words": "दादर से",
+   "recording": "a",
+   "from": 207.772,
+   "to": 208.426
+  },
+  {
+   "piece": "t-ADH",
+   "lang": "hi",
+   "words": "अंधेरी",
+   "recording": "a",
+   "from": 204.7,
+   "to": 205.118
+  },
+  {
+   "piece": "t-BA",
+   "lang": "hi",
+   "words": "बांद्रा",
+   "recording": "a",
+   "from": 205.82,
+   "to": 206.518
+  },
+  {
+   "piece": "t-DDR",
+   "lang": "hi",
+   "words": "दादर",
+   "recording": "a",
+   "from": 207.176,
+   "to": 207.772
+  },
+  {
+   "piece": "w-te",
+   "lang": "hi",
+   "words": "से",
+   "recording": "a",
+   "from": 208.212,
+   "to": 208.426
+  },
+  {
+   "piece": "n-CCG",
+   "lang": "hi",
+   "words": "चर्चगेट",
+   "recording": "a",
+   "from": 199.444,
+   "to": 200.116
+  },
+  {
+   "piece": "w-nohalt",
+   "lang": "hi",
+   "words": "के बीच किसी भी स्थानक पर नहीं रुकेगी",
+   "recording": "a",
+   "from": 209.208,
+   "to": 212.048
+  },
+  {
+   "piece": "n-BVI",
+   "lang": "hi",
+   "words": "बोरीवली",
+   "recording": "a",
+   "from": 203.82,
+   "to": 204.402
+  },
+  {
+   "piece": "n-ADH",
+   "lang": "hi",
+   "words": "अंधेरी",
+   "recording": "a",
+   "from": 205.118,
+   "to": 205.636
+  },
+  {
+   "piece": "n-BA",
+   "lang": "hi",
+   "words": "बांद्रा",
+   "recording": "a",
+   "from": 206.518,
+   "to": 206.968
+  },
+  {
+   "piece": "n-DDR",
+   "lang": "hi",
+   "words": "दादर",
+   "recording": "a",
+   "from": 207.772,
+   "to": 208.206
+  },
+  {
+   "piece": "n-MMCT",
+   "lang": "hi",
+   "words": "मुंबई सेंट्रल",
+   "recording": "a",
+   "from": 208.308,
+   "to": 209.244
+  },
+  {
+   "piece": "arr-2",
+   "lang": "en",
+   "words": "The train arriving on platform number two",
+   "recording": "a",
+   "from": 213.854,
+   "to": 216.366
+  },
+  {
+   "piece": "arr-3",
+   "lang": "en",
+   "words": "The train arriving on platform number three",
+   "recording": "a",
+   "from": 163.07,
+   "to": 165.538
+  },
+  {
+   "piece": "c12-s",
+   "lang": "en",
+   "words": "is twelve coach slow local for",
+   "recording": "a",
+   "from": 165.538,
+   "to": 167.138
+  },
+  {
+   "piece": "c12-f",
+   "lang": "en",
+   "words": "is twelve coach fast local for",
+   "recording": "a",
+   "from": 216.366,
+   "to": 218.072
+  },
+  {
+   "piece": "n-VR",
+   "lang": "en",
+   "words": "Virar",
+   "recording": "a",
+   "from": 167.152,
+   "to": 167.894
+  },
+  {
+   "piece": "n-CCG",
+   "lang": "en",
+   "words": "Churchgate",
+   "recording": "a",
+   "from": 218.072,
+   "to": 218.902
+  },
+  {
+   "piece": "hr-10",
+   "lang": "en",
+   "words": "leaving at ten hours and",
+   "recording": "a",
+   "from": 167.894,
+   "to": 169.404
+  },
+  {
+   "piece": "mn-53",
+   "lang": "en",
+   "words": "fifty three minutes",
+   "recording": "a",
+   "from": 169.404,
+   "to": 170.484
+  },
+  {
+   "piece": "mn-54",
+   "lang": "en",
+   "words": "fifty four minutes",
+   "recording": "a",
+   "from": 220.384,
+   "to": 221.368
+  },
+  {
+   "piece": "all",
+   "lang": "en",
+   "words": "This local will halt at all stations",
+   "recording": "a",
+   "from": 170.484,
+   "to": 172.532
+  },
+  {
+   "piece": "w-ye",
+   "lang": "en",
+   "words": "This train is fast between",
+   "recording": "a",
+   "from": 221.442,
+   "to": 222.97
+  },
+  {
+   "piece": "g-BVI-ADH",
+   "lang": "en",
+   "words": "Borivali to Andheri",
+   "recording": "a",
+   "from": 222.97,
+   "to": 224.202
+  },
+  {
+   "piece": "g-ADH-BA",
+   "lang": "en",
+   "words": "Andheri to Bandra",
+   "recording": "a",
+   "from": 224.202,
+   "to": 225.36
+  },
+  {
+   "piece": "g-BA-DDR",
+   "lang": "en",
+   "words": "Bandra to Dadar",
+   "recording": "a",
+   "from": 225.36,
+   "to": 226.434
+  },
+  {
+   "piece": "g-DDR-MMCT",
+   "lang": "en",
+   "words": "and Dadar to Mumbai Central",
+   "recording": "a",
+   "from": 226.434,
+   "to": 228.252
+  },
+  {
+   "piece": "f-BVI",
+   "lang": "en",
+   "words": "Borivali to",
+   "recording": "a",
+   "from": 222.97,
+   "to": 223.818
+  },
+  {
+   "piece": "f-ADH",
+   "lang": "en",
+   "words": "Andheri to",
+   "recording": "a",
+   "from": 224.202,
+   "to": 224.972
+  },
+  {
+   "piece": "f-BA",
+   "lang": "en",
+   "words": "Bandra to",
+   "recording": "a",
+   "from": 225.36,
+   "to": 226.108
+  },
+  {
+   "piece": "f-DDR",
+   "lang": "en",
+   "words": "Dadar to",
+   "recording": "a",
+   "from": 226.674,
+   "to": 227.46
+  },
+  {
+   "piece": "t-ADH",
+   "lang": "en",
+   "words": "Andheri",
+   "recording": "a",
+   "from": 223.818,
+   "to": 224.202
+  },
+  {
+   "piece": "t-BA",
+   "lang": "en",
+   "words": "Bandra",
+   "recording": "a",
+   "from": 224.972,
+   "to": 225.36
+  },
+  {
+   "piece": "t-DDR",
+   "lang": "en",
+   "words": "Dadar",
+   "recording": "a",
+   "from": 226.108,
+   "to": 226.434
+  },
+  {
+   "piece": "n-MMCT",
+   "lang": "en",
+   "words": "Mumbai Central",
+   "recording": "a",
+   "from": 227.46,
+   "to": 228.252
+  },
+  {
+   "piece": "w-te",
+   "lang": "en",
+   "words": "to",
+   "recording": "a",
+   "from": 227.082,
+   "to": 227.46
+  },
+  {
+   "piece": "n-BVI",
+   "lang": "en",
+   "words": "Borivali",
+   "recording": "a",
+   "from": 222.97,
+   "to": 223.504
+  },
+  {
+   "piece": "n-ADH",
+   "lang": "en",
+   "words": "Andheri",
+   "recording": "a",
+   "from": 224.202,
+   "to": 224.778
+  },
+  {
+   "piece": "n-BA",
+   "lang": "en",
+   "words": "Bandra",
+   "recording": "a",
+   "from": 225.36,
+   "to": 225.896
+  }
+ ],
+ "clips": {
+  "arr-2-mr": [
+   "arr-2"
+  ],
+  "arr-3-mr": [
+   "arr-3"
+  ],
+  "std-1-mr": [
+   "std-1"
+  ],
+  "std-2-mr": [
+   "std-2"
+  ],
+  "std-3-mr": [
+   "std-3"
+  ],
+  "std-4-mr": [
+   "std-4"
+  ],
+  "hr-12-mr": [
+   "hr-12"
+  ],
+  "hr-1-mr": [
+   "hr-1"
+  ],
+  "hr-10-mr": [
+   "hr-10"
+  ],
+  "mn-51-mr": [
+   "mn-51"
+  ],
+  "mn-36-mr": [
+   "mn-36"
+  ],
+  "mn-35-mr": [
+   "mn-35"
+  ],
+  "mn-26-mr": [
+   "mn-26"
+  ],
+  "mn-53-mr": [
+   "mn-53"
+  ],
+  "mn-54-mr": [
+   "mn-54"
+  ],
+  "n-CSMT-mr": [
+   "n-CSMT"
+  ],
+  "to-ASO-mr": [
+   "to-ASO"
+  ],
+  "to-VR-mr": [
+   "to-VR"
+  ],
+  "to-CCG-mr": [
+   "to-CCG"
+  ],
+  "to-KHPI-mr": [
+   "to-KHPI"
+  ],
+  "c12w-s-mr": [
+   "c12w-s"
+  ],
+  "c12w-f-mr": [
+   "c12w-f"
+  ],
+  "all-mr": [
+   "all"
+  ],
+  "n-CLA-mr": [
+   "n-CLA"
+  ],
+  "n-GC-mr": [
+   "n-GC"
+  ],
+  "n-BND-mr": [
+   "n-BND"
+  ],
+  "n-TNA-mr": [
+   "n-TNA"
+  ],
+  "n-DI-mr": [
+   "n-DI"
+  ],
+  "n-KYN-mr": [
+   "n-KYN"
+  ],
+  "then-all-mr": [
+   "then-all"
+  ],
+  "n-VK-mr": [
+   "n-VK"
+  ],
+  "n-DR-mr": [
+   "n-DR"
+  ],
+  "n-BY-mr": [
+   "n-BY"
+  ],
+  "g-BVI-ADH-mr": [
+   "g-BVI-ADH"
+  ],
+  "g-ADH-BA-mr": [
+   "g-ADH-BA"
+  ],
+  "g-BA-DDR-mr": [
+   "g-BA-DDR"
+  ],
+  "g-DDR-MMCT-mr": [
+   "g-DDR-MMCT"
+  ],
+  "n-CCG-mr": [
+   "n-CCG"
+  ],
+  "n-BVI-mr": [
+   "n-BVI"
+  ],
+  "n-ADH-mr": [
+   "n-ADH"
+  ],
+  "n-BA-mr": [
+   "n-BA"
+  ],
+  "n-DDR-mr": [
+   "n-DDR"
+  ],
+  "n-MMCT-mr": [
+   "n-MMCT"
+  ],
+  "arr-2-hi": [
+   "arr-2"
+  ],
+  "arr-3-hi": [
+   "arr-3"
+  ],
+  "std-1-hi": [
+   "std-1"
+  ],
+  "std-2-hi": [
+   "std-2"
+  ],
+  "std-3-hi": [
+   "std-3"
+  ],
+  "std-4-hi": [
+   "std-4"
+  ],
+  "hr-1-hi": [
+   "hr-1"
+  ],
+  "hr-10-hi": [
+   "hr-10"
+  ],
+  "mn-19-hi": [
+   "mn-19"
+  ],
+  "mn-26-hi": [
+   "mn-26"
+  ],
+  "mn-45-hi": [
+   "mn-45"
+  ],
+  "mn-53-hi": [
+   "mn-53"
+  ],
+  "mn-54-hi": [
+   "mn-54"
+  ],
+  "n-CSMT-hi": [
+   "n-CSMT"
+  ],
+  "to-ASO-hi": [
+   "to-ASO"
+  ],
+  "to-PR-hi": [
+   "to-PR"
+  ],
+  "to-KHPI-hi": [
+   "to-KHPI"
+  ],
+  "to-VR-hi": [
+   "to-VR"
+  ],
+  "to-CCG-hi": [
+   "to-CCG"
+  ],
+  "c12-s-hi": [
+   "c12-s"
+  ],
+  "c12w-s-hi": [
+   "c12w-s"
+  ],
+  "c12w-f-hi": [
+   "c12w-f"
+  ],
+  "all-hi": [
+   "all"
+  ],
+  "n-CLA-hi": [
+   "n-CLA"
+  ],
+  "n-GC-hi": [
+   "n-GC"
+  ],
+  "n-BND-hi": [
+   "n-BND"
+  ],
+  "n-TNA-hi": [
+   "n-TNA"
+  ],
+  "n-DI-hi": [
+   "n-DI"
+  ],
+  "n-KYN-hi": [
+   "n-KYN"
+  ],
+  "then-all-hi": [
+   "then-all"
+  ],
+  "n-VK-hi": [
+   "n-VK"
+  ],
+  "n-DR-hi": [
+   "n-DR"
+  ],
+  "n-BY-hi": [
+   "n-BY"
+  ],
+  "g-BVI-ADH-hi": [
+   "g-BVI-ADH"
+  ],
+  "g-ADH-BA-hi": [
+   "g-ADH-BA"
+  ],
+  "g-BA-DDR-hi": [
+   "g-BA-DDR"
+  ],
+  "g-DDR-MMCT-hi": [
+   "g-DDR-MMCT"
+  ],
+  "n-CCG-hi": [
+   "n-CCG"
+  ],
+  "n-BVI-hi": [
+   "n-BVI"
+  ],
+  "n-ADH-hi": [
+   "n-ADH"
+  ],
+  "n-BA-hi": [
+   "n-BA"
+  ],
+  "n-DDR-hi": [
+   "n-DDR"
+  ],
+  "n-MMCT-hi": [
+   "n-MMCT"
+  ],
+  "arr-2-en": [
+   "arr-2"
+  ],
+  "arr-3-en": [
+   "arr-3"
+  ],
+  "c12-s-en": [
+   "c12-s"
+  ],
+  "c12-f-en": [
+   "c12-f"
+  ],
+  "n-VR-en": [
+   "n-VR"
+  ],
+  "n-CCG-en": [
+   "n-CCG"
+  ],
+  "hr-10-en": [
+   "hr-10"
+  ],
+  "mn-53-en": [
+   "mn-53"
+  ],
+  "mn-54-en": [
+   "mn-54"
+  ],
+  "all-en": [
+   "all"
+  ],
+  "g-BVI-ADH-en": [
+   "g-BVI-ADH"
+  ],
+  "g-ADH-BA-en": [
+   "g-ADH-BA"
+  ],
+  "g-BA-DDR-en": [
+   "g-BA-DDR"
+  ],
+  "g-DDR-MMCT-en": [
+   "g-DDR-MMCT"
+  ],
+  "n-MMCT-en": [
+   "n-MMCT"
+  ],
+  "n-BVI-en": [
+   "n-BVI"
+  ],
+  "n-ADH-en": [
+   "n-ADH"
+  ],
+  "n-BA-en": [
+   "n-BA"
+  ],
+  "to-KYN-mr": [
+   "n-KYN",
+   "w-jaa"
+  ],
+  "to-TNA-mr": [
+   "n-TNA",
+   "w-jaa"
+  ],
+  "to-CLA-mr": [
+   "n-CLA",
+   "w-jaa"
+  ],
+  "to-GC-mr": [
+   "n-GC",
+   "w-jaa"
+  ],
+  "to-DI-mr": [
+   "n-DI",
+   "w-jaa"
+  ],
+  "to-DR-mr": [
+   "n-DR",
+   "w-jaa"
+  ],
+  "to-CSMT-mr": [
+   "n-CSMT",
+   "w-jaa"
+  ],
+  "to-BVI-mr": [
+   "n-BVI",
+   "w-karita2"
+  ],
+  "to-ADH-mr": [
+   "n-ADH",
+   "w-karita2"
+  ],
+  "to-BA-mr": [
+   "n-BA",
+   "w-karita2"
+  ],
+  "to-DDR-mr": [
+   "n-DDR",
+   "w-karita2"
+  ],
+  "to-MMCT-mr": [
+   "n-MMCT",
+   "w-karita2"
+  ],
+  "halts-mr": [
+   "w-halts"
+  ],
+  "then-mr": [
+   "w-then"
+  ],
+  "upto-KYN-mr": [
+   "w-KYNupto"
+  ],
+  "upto-BY-mr": [
+   "n-BY",
+   "w-upto"
+  ],
+  "upto-DR-mr": [
+   "n-DR",
+   "w-upto"
+  ],
+  "upto-CLA-mr": [
+   "n-CLA",
+   "w-upto"
+  ],
+  "upto-GC-mr": [
+   "n-GC",
+   "w-upto"
+  ],
+  "upto-VK-mr": [
+   "n-VK",
+   "w-upto"
+  ],
+  "upto-BND-mr": [
+   "n-BND",
+   "w-upto"
+  ],
+  "upto-TNA-mr": [
+   "n-TNA",
+   "w-upto"
+  ],
+  "upto-DI-mr": [
+   "n-DI",
+   "w-upto"
+  ],
+  "g-CSMT-DR-mr": [
+   "n-CSMT",
+   "w-te",
+   "n-DR"
+  ],
+  "g-BY-CSMT-mr": [
+   "n-BY",
+   "w-te",
+   "n-CSMT"
+  ],
+  "g-BY-DR-mr": [
+   "n-BY",
+   "w-te",
+   "n-DR"
+  ],
+  "g-DR-BY-mr": [
+   "n-DR",
+   "w-te",
+   "n-BY"
+  ],
+  "g-DR-VK-mr": [
+   "n-DR",
+   "w-te",
+   "n-VK"
+  ],
+  "g-DR-TNA-mr": [
+   "n-DR",
+   "w-te",
+   "n-TNA"
+  ],
+  "g-CLA-DR-mr": [
+   "n-CLA",
+   "w-te",
+   "n-DR"
+  ],
+  "g-CLA-BND-mr": [
+   "n-CLA",
+   "w-te",
+   "n-BND"
+  ],
+  "g-GC-TNA-mr": [
+   "n-GC",
+   "w-te",
+   "n-TNA"
+  ],
+  "g-VK-TNA-mr": [
+   "n-VK",
+   "w-te",
+   "n-TNA"
+  ],
+  "g-TNA-GC-mr": [
+   "n-TNA",
+   "w-te",
+   "n-GC"
+  ],
+  "g-TNA-VK-mr": [
+   "n-TNA",
+   "w-te",
+   "n-VK"
+  ],
+  "g-TNA-DI-mr": [
+   "n-TNA",
+   "w-te",
+   "n-DI"
+  ],
+  "g-DI-TNA-mr": [
+   "n-DI",
+   "w-te",
+   "n-TNA"
+  ],
+  "g-DI-KYN-mr": [
+   "n-DI",
+   "w-te",
+   "n-KYN"
+  ],
+  "nohalt-mr": [
+   "w-nohalt"
+  ],
+  "arr-1-mr": [
+   "w-pfw",
+   "w-1",
+   "w-yen"
+  ],
+  "arr-4-mr": [
+   "w-pfw",
+   "w-4",
+   "w-yen"
+  ],
+  "to-KYN-hi": [
+   "n-KYN",
+   "w-jaa"
+  ],
+  "to-TNA-hi": [
+   "n-TNA",
+   "w-jaa"
+  ],
+  "to-CLA-hi": [
+   "n-CLA",
+   "w-jaa"
+  ],
+  "to-GC-hi": [
+   "n-GC",
+   "w-jaa"
+  ],
+  "to-DI-hi": [
+   "n-DI",
+   "w-jaa"
+  ],
+  "to-DR-hi": [
+   "n-DR",
+   "w-jaa"
+  ],
+  "to-CSMT-hi": [
+   "n-CSMT",
+   "w-jaa"
+  ],
+  "to-BVI-hi": [
+   "n-BVI",
+   "w-liye"
+  ],
+  "to-ADH-hi": [
+   "n-ADH",
+   "w-liye"
+  ],
+  "to-BA-hi": [
+   "n-BA",
+   "w-liye"
+  ],
+  "to-DDR-hi": [
+   "n-DDR",
+   "w-liye"
+  ],
+  "to-MMCT-hi": [
+   "n-MMCT",
+   "w-liye"
+  ],
+  "halts-hi": [
+   "w-halts"
+  ],
+  "then-hi": [
+   "w-then"
+  ],
+  "upto-KYN-hi": [
+   "w-KYNupto"
+  ],
+  "upto-BY-hi": [
+   "n-BY",
+   "w-upto"
+  ],
+  "upto-DR-hi": [
+   "n-DR",
+   "w-upto"
+  ],
+  "upto-CLA-hi": [
+   "n-CLA",
+   "w-upto"
+  ],
+  "upto-GC-hi": [
+   "n-GC",
+   "w-upto"
+  ],
+  "upto-VK-hi": [
+   "n-VK",
+   "w-upto"
+  ],
+  "upto-BND-hi": [
+   "n-BND",
+   "w-upto"
+  ],
+  "upto-TNA-hi": [
+   "n-TNA",
+   "w-upto"
+  ],
+  "upto-DI-hi": [
+   "n-DI",
+   "w-upto"
+  ],
+  "g-CSMT-DR-hi": [
+   "n-CSMT",
+   "w-te",
+   "n-DR"
+  ],
+  "g-BY-CSMT-hi": [
+   "n-BY",
+   "w-te",
+   "n-CSMT"
+  ],
+  "g-BY-DR-hi": [
+   "n-BY",
+   "w-te",
+   "n-DR"
+  ],
+  "g-DR-BY-hi": [
+   "n-DR",
+   "w-te",
+   "n-BY"
+  ],
+  "g-DR-VK-hi": [
+   "n-DR",
+   "w-te",
+   "n-VK"
+  ],
+  "g-DR-TNA-hi": [
+   "n-DR",
+   "w-te",
+   "n-TNA"
+  ],
+  "g-CLA-DR-hi": [
+   "n-CLA",
+   "w-te",
+   "n-DR"
+  ],
+  "g-CLA-BND-hi": [
+   "n-CLA",
+   "w-te",
+   "n-BND"
+  ],
+  "g-GC-TNA-hi": [
+   "n-GC",
+   "w-te",
+   "n-TNA"
+  ],
+  "g-VK-TNA-hi": [
+   "n-VK",
+   "w-te",
+   "n-TNA"
+  ],
+  "g-TNA-GC-hi": [
+   "n-TNA",
+   "w-te",
+   "n-GC"
+  ],
+  "g-TNA-VK-hi": [
+   "n-TNA",
+   "w-te",
+   "n-VK"
+  ],
+  "g-TNA-DI-hi": [
+   "n-TNA",
+   "w-te",
+   "n-DI"
+  ],
+  "g-DI-TNA-hi": [
+   "n-DI",
+   "w-te",
+   "n-TNA"
+  ],
+  "g-DI-KYN-hi": [
+   "n-DI",
+   "w-te",
+   "n-KYN"
+  ],
+  "nohalt-hi": [
+   "w-nohalt"
+  ],
+  "arr-1-hi": [
+   "w-pfw",
+   "w-1",
+   "w-yen"
+  ],
+  "arr-4-hi": [
+   "w-pfw",
+   "w-4",
+   "w-yen"
+  ],
+  "c12-s-mr": [
+   "w-c12",
+   "w-slow"
+  ],
+  "c12-f-mr": [
+   "w-c12",
+   "w-fast"
+  ],
+  "std-12-mr": [
+   "w-pfk",
+   "w-12",
+   "w-var"
+  ],
+  "std-12-hi": [
+   "w-pfk",
+   "w-12",
+   "w-ki"
+  ],
+  "hr-12-hi": [
+   "w-12",
+   "w-baj"
+  ],
+  "loc-mr": [
+   "w-hi"
+  ],
+  "locw-mr": [
+   "w-hiw"
+  ],
+  "c12-f-hi": [
+   "w-c12a",
+   "w-fast"
+  ],
+  "loc-hi": [
+   "w-ye"
+  ],
+  "locw-hi": [
+   "w-yew"
+  ],
+  "locw-en": [
+   "w-ye"
+  ],
+  "g-DDR-BA-mr": [
+   "f-DDR",
+   "t-BA"
+  ],
+  "g-BA-ADH-mr": [
+   "f-BA",
+   "t-ADH"
+  ],
+  "g-ADH-BVI-mr": [
+   "f-ADH",
+   "n-BVI"
+  ],
+  "g-MMCT-DDR-mr": [
+   "n-MMCT",
+   "w-te",
+   "t-DDR"
+  ],
+  "g-CCG-MMCT-mr": [
+   "n-CCG",
+   "w-te",
+   "n-MMCT"
+  ],
+  "g-MMCT-CCG-mr": [
+   "n-MMCT",
+   "w-te",
+   "n-CCG"
+  ],
+  "g-DDR-BA-hi": [
+   "f-DDR",
+   "t-BA"
+  ],
+  "g-BA-ADH-hi": [
+   "f-BA",
+   "t-ADH"
+  ],
+  "g-ADH-BVI-hi": [
+   "f-ADH",
+   "n-BVI"
+  ],
+  "g-MMCT-DDR-hi": [
+   "n-MMCT",
+   "w-te",
+   "t-DDR"
+  ],
+  "g-CCG-MMCT-hi": [
+   "n-CCG",
+   "w-te",
+   "n-MMCT"
+  ],
+  "g-MMCT-CCG-hi": [
+   "n-MMCT",
+   "w-te",
+   "n-CCG"
+  ],
+  "g-DDR-BA-en": [
+   "f-DDR",
+   "t-BA"
+  ],
+  "g-BA-ADH-en": [
+   "f-BA",
+   "t-ADH"
+  ],
+  "g-ADH-BVI-en": [
+   "f-ADH",
+   "n-BVI"
+  ],
+  "g-MMCT-DDR-en": [
+   "n-MMCT",
+   "w-te",
+   "t-DDR"
+  ],
+  "g-CCG-MMCT-en": [
+   "n-CCG",
+   "w-te",
+   "n-MMCT"
+  ],
+  "g-MMCT-CCG-en": [
+   "n-MMCT",
+   "w-te",
+   "n-CCG"
+  ]
+ }
+}
