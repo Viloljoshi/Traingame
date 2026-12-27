@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { contacts, net as makeNet, trips } from './helpers.js';
 import { Sim } from '../src/sim/traffic.js';
 import { expressFirst, hadEnough, hasPriority, keptWaiting, tell } from '../src/sim/precedence.js';
+import { Player } from '../src/game/player.js';
 import { describe } from '../src/game/trainTag.js';
 
 const net = makeNet();
@@ -141,4 +142,21 @@ test('nobody crosses out of a line while another train is let onto it just beyon
   sim.points.free(joins);
   leaves.owner = two;
   assert.ok(sim.points.clashes(one, joins));
+});
+
+test('a train that joins a line beyond a crossing does not have to wait for it', () => {
+  const sim = new Sim(net, trips, { sys: 'CR', day: 0, t0: 1200, chaos: 0, seed: 5 });
+  const [enters, crosses] = ['C_US>C_UF@1336', 'C_D_KYN7>C_DF@14'].map((key) => net.jns.get(key) || [...net.jns.values()].find((j) => j.key === key));
+  for (const j of net.jns.values()) sim.points.free(j);
+  for (const j of [enters, crosses]) j.road = { line: j.A, lo: j.sA - 60, hi: j.sA + j.bl * 0.5 };
+  crosses.owner = { path: { jn: [] }, p: 0, len: 250 };
+  assert.equal(sim.points.clashes({ id: '96106' }, enters), false);
+});
+test('a train of the player is never put down in front of points that are set for another', () => {
+  const trip = trips.find((t) => t.n === '92048' && t.sys === 'WR');
+  const day = [0, 1, 2, 3, 4, 5, 6].find((d) => (trip.d >> d) & 1);
+  const sim = new Sim(net, trips, { sys: 'WR', day, t0: trip.s[0][1] - 6, chaos: 1, skip: trip.n, seed: 5 });
+  for (let i = 0; i < 600; i++) sim.step(0.5);
+  const { t } = new Player(sim, trip, { rake: trip.r, cars: trip.c, auto: true, startStop: 0 });
+  assert.deepEqual(sim.points.crossedAhead(t, t.span([])), []);
 });

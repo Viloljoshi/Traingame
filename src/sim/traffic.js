@@ -307,6 +307,7 @@ export class Sim {
   clear(tr, gap) {
     const s = tr.span([]);
     if (s.some((r) => r.line.loop && this.points.taken(r.line, tr))) return false;
+    if (this.points.crossedAhead(tr, s).length) return false;
     for (const o of this.trains) {
       if (o === tr || o.sys !== tr.sys) continue;
       for (const q of o.span([]))

@@ -72,15 +72,25 @@ export class Player {
   /** nobody else may be standing where the player starts, or already be on the way into that platform */
   clearSpot() {
     const s = this.t.span([]);
+    const { points } = this.sim;
+    const across = points.crossedAhead(this.t, s);
+    for (const j of across) if (j.owner.v < 0.1 && !this.onPoints(j)) points.free(j); // still before its signal: it asks again and waits
+    const crossing = new Set(across.map((j) => j.owner).filter(Boolean));
     const loops = s.map((a) => a.line).filter((l) => l.loop);
     const mine = (l) => loops.some((x) => x === l || x.twin === l);
     const inTheWay = (o) => {
+      if (crossing.has(o)) return true;
       if (o.path.jn.some((j) => j.j.owner === o && mine(j.j.B))) return true;
       return o.span([]).some((a) => mine(a.line) || s.some((b) => a.line === b.line && a.a - 260 < b.b && b.a - 120 < a.b));
     };
     const gone = new Set(this.sim.trains.filter(inTheWay));
     for (const o of gone) this.sim.points.forget(o);
     this.sim.trains = this.sim.trains.filter((o) => !gone.has(o));
+  }
+  /** has the train that the points are set for reached them? */
+  onPoints(j) {
+    const q = j.owner.path.jn.find((x) => x.j === j);
+    return !q || j.owner.p > (q.sig ? q.sig.p : q.p - 60) + 1;
   }
   bufferAt() {
     const c = this.t.stops.at(-1).c;

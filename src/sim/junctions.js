@@ -67,13 +67,17 @@ const overlap = (a, b, gap = 0) => a.line === b.line && a.lo - gap < b.hi && b.l
 const guard = (f) => (f.whole ? 0 : (f.line.sig[f.blk - 1]?.s ?? (f.line.loop ? f.lo - 2 : 0)));
 
 /** do these points lead onto a line between a crossing there and the signal that guards it? Then no signal keeps the two apart */
-const slipsPast = (j, f) => !f.whole && j.B === f.line && j.sB + j.bl > guard(f) && j.sB < f.hi;
+const slipsPast = (j, f) => !f.whole && j.B === f.line && j.sB + j.bl > guard(f) && j.sB + j.bl <= f.hi;
 
 /** does a train on points `o` come onto the line that a train on points `j` is just leaving? Its lamp would drop back to red */
 const joinsAhead = (o, j) => o.B === j.A && o.sB + o.bl > j.road.lo && o.sB < j.sA + j.bl + LEAVES;
 
 /** the last signal before the points on the line that is joined; it may stand one before the guard, and drops to red as the train comes in */
 const entry = (j, f) => (f.line === j.B && !f.whole ? (j.B.sig[j.B.block(j.sB + 1) - 1]?.s ?? -Infinity) : -Infinity);
+
+/** two moves that no signal keeps apart although their rails do not touch */
+const tooClose = (o, j) =>
+  o.foul.some((f) => !f.done && slipsPast(j, f)) || j.foul.some((f) => slipsPast(o, f)) || (!!j.road && joinsAhead(o, j)) || (!!o.road && joinsAhead(j, o));
 
 /** a train that cannot stop short of the guard signal any more */
 function committed(train, gap) {
@@ -139,6 +143,14 @@ export class Interlocking {
   }
   mark() {
     for (const j of this.sim.net.jns.values()) if (j.owner || j.pend) for (const f of j.foul) if (!f.whole && !f.done && (j.owner || f.pend)) f.line.hold[f.blk] = 1;
+  }
+  /** the points set for others across the rails between a train and its next signal: nothing there would tell it to wait */
+  crossedAhead(tr, spans) {
+    const head = spans.find((s) => s.line === tr.path.piece(tr.p).line);
+    if (!head) return [];
+    const until = head.line.sig.find((g) => g.s > head.b)?.s ?? head.line.len;
+    const across = (f) => f.line === head.line && !f.whole && !f.done && f.hi > head.b && f.lo < until;
+    return [...this.sim.net.jns.values()].filter((j) => j.owner && j.owner !== tr && j.foul.some(across));
   }
   /** any train standing or moving inside what a crossing needs */
   blocked(tr, j) {
@@ -231,8 +243,7 @@ export class Interlocking {
     const mine = [...j.foul, j.road];
     for (const o of this.sim.net.jns.values()) {
       if (o === j || !o.owner || o.owner === tr) continue;
-      if (o.foul.some((f) => !f.done && slipsPast(j, f)) || j.foul.some((f) => slipsPast(o, f))) return true;
-      if (joinsAhead(o, j) || (o.road && joinsAhead(j, o))) return true;
+      if (tooClose(o, j)) return true;
       const road = o.road && o.owner.p - o.owner.len < (o.owner.path.jn.find((q) => q.j === o)?.p ?? Infinity) ? [o.road] : [];
       if ([...o.foul.filter((f) => !f.done), ...road].some((x) => mine.some((f) => overlap(x, f, APART)))) return true;
     }
@@ -248,7 +259,7 @@ export class Interlocking {
       if (hasPriority(this.sim, tr) && !o.want.express && theirs < COURTESY) continue;
       const rails = [...o.foul, o.road];
       if (rails.some((x) => x.line.tr.some((s) => s.t === tr && s.b > x.lo - 2 && s.a < x.hi + 2))) continue;
-      if (rails.some((x) => mine.some((f) => overlap(x, f, APART)))) return true;
+      if (tooClose(o, j) || rails.some((x) => mine.some((f) => overlap(x, f, APART)))) return true;
     }
     return false;
   }
