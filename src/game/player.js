@@ -411,7 +411,8 @@ export class Player {
   contact() {
     const t = this.t,
       sim = this.sim,
-      hit = t.v > 0.02 || sim.trains.some((o) => o !== t && o.v > 0.1) ? findContact(t, sim.trains) : null;
+      trains = sim.beside ? [...sim.trains, ...sim.beside()] : sim.trains, // a train of another railway is as hard as one of the own
+      hit = t.v > 0.02 || trains.some((o) => o !== t && o.v > 0.1) ? findContact(t, trains) : null;
     if (hit && !(this.lastHit === hit.other && t.v < 0.4 && hit.other.v < 0.4)) {
       const r = impact(t, hit);
       if (r.closing < 1.5) {

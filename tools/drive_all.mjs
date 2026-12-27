@@ -1,6 +1,7 @@
-// Drives the player's train on autopilot over real services from end to end and reports errors, collisions and long unexplained stops.
+// Drives the player's train on autopilot over real services from end to end, with the other railways running beside it, and reports errors, collisions and long unexplained stops.
 // usage: node tools/drive_all.mjs CR|WR part parts [filter]
 import { net as makeNet, trips } from '../tests/helpers.js';
+import { Neighbours } from '../src/sim/neighbours.js';
 import { Sim } from '../src/sim/traffic.js';
 import { Player } from '../src/game/player.js';
 
@@ -20,14 +21,21 @@ for (const trip of list) {
   const start = trip.s[0][1];
   let where = '';
   try {
-    const sim = new Sim(net, trips, { sys, day, t0: start - 6, chaos: 1, skip: trip.n, seed: 5 });
-    for (let i = 0; i < 600; i++) sim.step(0.5);
+    const o = { sys, day, t0: start - 6, chaos: 1, skip: trip.n, seed: 5 };
+    const neighbours = sys === 'CR' ? null : new Neighbours(net, trips, o); // Central shares no rails with the others: they could not change anything
+    const sim = new Sim(net, trips, { ...o, joined: !!neighbours });
+    for (let i = 0; i < 600; i++) {
+      sim.step(0.5);
+      neighbours?.step(0.5, false);
+    }
     const p = new Player(sim, trip, { rake: trip.r, cars: trip.c, auto: true, startStop: 0, aws: false });
+    neighbours?.makeRoom(p.t);
     let still = 0;
     let worst = 0;
     let t = 0;
     for (; t < 4 * 3600 && !p.finished && !p.crashed; t += dt) {
       sim.step(dt);
+      neighbours?.step(dt, false);
       p.update(dt, {});
       where = `${p.next?.c} p=${p.t.p.toFixed(0)}`;
       if (!Number.isFinite(p.t.p + p.t.v)) throw new Error('position is not a number');

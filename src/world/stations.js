@@ -38,14 +38,17 @@ class Panels {
 }
 
 export class Stations {
-  constructor(scene, net, lines, people, sim, index = null) {
-    Object.assign(this, { net, lines, people, sim, index });
+  /** @param {import('../sim/neighbours.js').Neighbours} [neighbours] whose trains stop at the other platforms */
+  constructor(scene, net, lines, people, sim, index = null, neighbours = null) {
+    Object.assign(this, { net, lines, people, sim, index, neighbours });
     this.group = new THREE.Group();
     scene.add(this.group);
     /** finished stations by code; `sides` are the platform edges where trains stop */
     this.live = new Map();
+    /** and those of other railways only, by the name of their looks */
+    this.guests = new Map();
     this.clock = 0;
-    this.crowd = new Crowd(people, sim);
+    this.crowd = new Crowd(people, sim, (line) => this.simOf(line));
     this.sys = lines[0].sys;
     this.codes = [...new Set(lines.flatMap((l) => Object.keys(l.st)))];
     this.job = null;
@@ -63,6 +66,15 @@ export class Stations {
       this.places = [];
       this.ready = true;
     }
+  }
+  /** the traffic on a line */
+  simOf(line) {
+    return this.neighbours?.of(line) ?? this.sim;
+  }
+  /** every finished station with people on it */
+  *busy() {
+    yield* this.live.values();
+    yield* this.guests.values();
   }
   /** own stations, and those of the other railway that stand beside them */
   around() {
@@ -92,8 +104,8 @@ export class Stations {
     this.clock -= dt;
     const tick = this.clock < 0;
     if (tick) this.clock = 2;
-    for (const st of this.live.values()) {
-      if (tick && st.dist < 700) st.sides.forEach((side, i) => st.panels.show(i, this.sim.nextAt(side.line, st.code)));
+    for (const st of this.busy()) {
+      if (tick && st.dist < 700) st.sides.forEach((side, i) => st.panels.show(i, this.simOf(side.line).nextAt(side.line, st.code)));
       if (st.dist < 650) this.crowd.update(st, dt, x, y);
     }
   }
@@ -117,10 +129,10 @@ export class Stations {
   *build(place) {
     const { code, name, own, s } = place;
     const look = this.looks[name];
-    const lines = own
-      ? this.lines
-      : Object.values(this.net.lines).filter((l) => (l.st[code] !== undefined || l.loop?.code === code) && (l.sys === 'HB') === !!look.harbour);
-    const { kits, islands, sides } = yield* raise(this.net, lines, code, look, { busy: own, index: this.index });
+    const calling = Object.values(this.net.lines).filter((l) => l.st[code] !== undefined);
+    const lines = own ? this.lines : calling.filter((l) => (l.sys === 'HB') === !!look.harbour);
+    const guests = this.neighbours && own ? calling.filter((l) => l.sys !== this.sys) : [];
+    const { kits, islands, sides } = yield* raise(this.net, lines, code, look, { busy: own || !!this.neighbours, index: this.index, guests });
     const group = new THREE.Group();
     const small = new THREE.Group();
     const panels = new Panels(sides.length);
@@ -143,12 +155,14 @@ export class Stations {
     st.dist = Infinity;
     place.st = st;
     if (own) this.live.set(code, st);
+    else if (sides.length) this.guests.set(name, st);
   }
   drop(place) {
-    const { st, code } = place;
+    const { st, code, own, name } = place;
     this.group.remove(st.group);
     dispose(st.group);
-    this.live.delete(code);
+    if (own) this.live.delete(code);
+    else this.guests.delete(name);
     place.st = null;
   }
 }

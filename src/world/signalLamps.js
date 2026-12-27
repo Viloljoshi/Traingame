@@ -81,12 +81,13 @@ export class SignalLamps {
    * @param {number} x @param {number} y where the camera is
    * @param {Map<object, {asp: number, side: number}>} shown signals that show one train something of its own
    * @param {number} h height of the picture in dots
+   * @param {object[]} [more] lines of other railways whose signals are in view
    */
-  update(x, y, shown, h) {
+  update(x, y, shown, h, more = []) {
     this.pts.material.uniforms.uH.value = h;
     if (this.t++ % EVERY) return;
     this.n = 0;
-    for (const l of this.lines)
+    for (const l of more.length ? [...this.lines, ...more] : this.lines)
       for (const s of l.sig) {
         const w = (s.w ||= placeOf(this.index, l, s));
         if (Math.abs(w.x - x) > REACH || Math.abs(w.y - y) > REACH) continue;

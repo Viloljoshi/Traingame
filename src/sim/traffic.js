@@ -1,4 +1,6 @@
 // Whole-railway simulation. SI units; time in seconds of the day.
+import { partRailways } from './shared.js';
+import { touchesNeighbour } from './throat.js';
 import { endOf, survey } from './survey.js';
 import { RAKE_1010, workedBy1010 } from './rake1010.js';
 import { APART, Interlocking, LEAVES } from './junctions.js';
@@ -9,7 +11,6 @@ import { Demand } from './pax.js';
 import { rng } from './random.js';
 import { holdFor, nodesOf } from './nodes.js';
 import { dawdle, makesWay, runTime } from './timekeeping.js';
-import { wavedIn } from './precedence.js';
 export { rng };
 const TERM = new Set(['CSMT', 'CCG', 'KHPI', 'KSRA', 'VR', 'PNVL']); // elsewhere, starting and terminating rakes use bays/sidings and only call briefly at the running platform
 const V = (k) => k / 3.6;
@@ -141,9 +142,10 @@ export class Sim {
     this.msgs = [];
     this.pathCache = new Map();
     this.stats = { done: 0, cancelled: 0, delaySum: 0, stops: 0, onTime: 0, maxDelay: 0 };
+    if (!o.joined) partRailways(net);
     survey(net, trips, o.sys);
     this.lines = Object.values(net.lines).filter((l) => l.sys === o.sys);
-    for (const l of Object.values(net.lines)) {
+    for (const l of this.lines) {
       l.occ.fill(0);
       l.hold.fill(0);
       l.sig.forEach((g) => {
@@ -254,7 +256,7 @@ export class Sim {
     for (const tr of L) {
       let ok = false;
       for (let k = 0; k < 9 && !ok; k++) {
-        ok = this.clear(tr, 230) && !this.midJunction(tr);
+        ok = this.clear(tr, 230) && !this.midJunction(tr) && !touchesNeighbour(tr, this.trains);
         if (!ok) {
           tr.p -= 170;
           if (tr.p < 0) break;
@@ -417,7 +419,7 @@ export class Sim {
     if (!q || q.g.kind !== 'H' || !nodesOf(tr.sys)[q.g.name] || q.seen || q.p - tr.p > 900) return;
     q.seen = true;
     if (q.p - tr.p < HOLDING[0] + tr.v ** 2 / (2 * HOLDING[1])) return;
-    if (q.g.apr > this.t - 240 || wavedIn(this, tr)) return;
+    if (q.g.apr > this.t - 240) return;
     const w = holdFor(q.g.name, this.rand, inPeak(this.t / 60), this.o.chaos, tr.delay, tr.sys);
     if (w) {
       q.g.apr = this.t + 25 + w;
@@ -561,7 +563,7 @@ export class Sim {
       if (tr.state === 'dwell') {
         // a local ahead of its time makes way for whoever waits behind it
         if (!tr.express && tr.si && tr.dwellEnd > tr.minDwell && !(tr.faultUntil > this.t)) {
-          const early = makesWay(tr, this.net.jns.values(), this.t);
+          const early = makesWay(tr, this.points.crossings, this.t);
           if (early) tr.dwellEnd = Math.min(tr.dwellEnd, Math.max(tr.minDwell, tr.stops[tr.si].d - early));
         }
         if (this.t >= tr.dwellEnd) {
@@ -631,7 +633,7 @@ export class Sim {
         tr.v = 8;
         tr.si = 0;
       }
-      if (!this.clear(tr, 40)) continue;
+      if (!this.clear(tr, 40) || touchesNeighbour(tr, this.trains)) continue;
       tr.sync();
       this.preload(tr);
       if (tr.state === 'dwell') {

@@ -1,45 +1,46 @@
-// Express before local on the Central line: sometimes, not for long, and nowhere else.
+// First come, first served at the junctions of the Central line: neither express nor local is favoured, and nobody waits for long.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { contacts, net as makeNet, trips } from './helpers.js';
 import { Sim } from '../src/sim/traffic.js';
-import { expressFirst, hadEnough, hasPriority, keptWaiting, tell } from '../src/sim/precedence.js';
+import { cameFirst, hadEnough, inOrder, keptWaiting, tell } from '../src/sim/precedence.js';
 import { Player } from '../src/game/player.js';
 import { describe } from '../src/game/trainTag.js';
 
 const net = makeNet();
-/** seconds each local stands at a red for an express, and what its driver is told */
+/** seconds each train stands at a red for one that came before it, which sort waited for which, and what the drivers are told */
 function morning(sys, chaos, minutes = 70) {
   const sim = new Sim(net, trips, { sys, day: 0, t0: 420, chaos, seed: 5 });
   const waits = new Map();
   const words = new Set();
+  const pairs = new Set();
   let touched = 0;
   for (let i = 0; i < minutes * 120; i++) {
     sim.step(0.5);
     if (i % 60 === 0) touched += contacts(sim).size;
     for (const t of sim.trains) {
-      if (!t.heldFor?.express || t.heldFor.until <= sim.t || t.v >= 1 || t.state !== 'run') continue;
-      assert.ok(!t.express, `${t.id} is an express itself`);
+      if (!t.heldFor?.first || t.heldFor.until <= sim.t || t.v >= 1 || t.state !== 'run') continue;
+      const first = sim.trains.find((x) => x.id === t.heldFor.first);
+      if (first) pairs.add(`${t.express ? 'express' : 'local'} for ${first.express ? 'express' : 'local'}`);
       waits.set(t.id, (waits.get(t.id) || 0) + 0.5);
       words.add(describe(t, net, sim.t).now);
     }
   }
-  return { waits, words, touched };
+  return { waits, words, pairs, touched };
 }
-test('Central locals sometimes wait for an express, never for long, and no trains touch', () => {
-  const { waits, words, touched } = morning('CR', 1);
-  assert.ok(waits.size > 3 && waits.size < 60, `${waits.size} locals held`);
-  assert.ok(Math.max(...waits.values()) < 480, `${Math.max(...waits.values())} s`);
+test('on Central locals wait for expresses and expresses for locals, never for long, and no trains touch', () => {
+  const { waits, words, pairs, touched } = morning('CR', 1);
+  assert.ok(pairs.has('local for express') && pairs.has('express for local'), [...pairs].join());
+  assert.ok(Math.max(...waits.values()) < 600, `${Math.max(...waits.values())} s`);
   assert.equal(touched, 0);
-  for (const w of words) assert.match(w, /^Waiting: .*\d{5}.* goes first$/);
+  for (const w of words) assert.match(w, /^Waiting: \d{5}.* goes first$/);
 });
-test('the Western and Harbour lines know no such rule', () => {
+test('the Western and Harbour lines name nobody', () => {
   for (const sys of ['WR', 'HB']) {
     assert.equal(morning(sys, 1, 30).waits.size, 0, sys);
-    assert.equal(hasPriority({ sys }, { express: true }), false);
+    assert.equal(inOrder({ sys }), false);
   }
-  assert.equal(hasPriority({ sys: 'CR' }, { express: true }), true);
-  assert.equal(hasPriority({ sys: 'CR' }, { express: false }), false);
+  assert.equal(inOrder({ sys: 'CR' }), true);
 });
 test('two moves that no signal keeps apart are never made at once: platform 7 at Kalyan and the crossing beyond it', () => {
   const sim = new Sim(net, trips, { sys: 'CR', day: 0, t0: 1200, chaos: 1, seed: 5 });
@@ -58,73 +59,127 @@ test('two moves that no signal keeps apart are never made at once: platform 7 at
   assert.ok(sim.points.clashes(local, out));
 });
 
-/** a local at the points J and an express `far` metres short of the rails it needs, on a made-up piece of railway */
-function meeting({ sys = 'CR', far = 1500, v = 25, chaos = 1, ahead = false, on = null, seed = 7 } = {}) {
+/** one train `mine` metres short of its points and another `far` metres short of the rails both need, on a made-up piece of railway */
+function meeting({ sys = 'CR', mine = 0, far = 1500, v = 25, my = 0, ahead = false, on = null, seed = 7, express = false, state = 'run' } = {}) {
   const [A, B] = [{ id: 'A' }, { id: 'B' }];
-  const J = { A, B, sA: 5000, sB: 5000, bl: 200, foul: [{ line: B, lo: 5100, hi: 5200 }] };
-  const local = {
+  const j = { A, B, sA: 5000, sB: 5000, bl: 200, foul: [{ line: B, lo: 5100, hi: 5200 }] };
+  const train = {
     id: '95001',
-    express: false,
-    v: 0,
+    express,
+    trip: { f: 0 },
+    v: my,
+    p: 5000 - mine,
+    len: 250,
     state: 'run',
-    delay: 0,
     dwellEnd: 0,
-    spans: on ? [{ line: B, a: on, b: on + 250 }] : [{ line: A, a: 4700, b: 4950 }],
+    path: { pc: [{ line: A, s0: 0, s1: 20000, p0: 0 }] },
+    spans: on ? [{ line: B, a: on, b: on + 250 }] : [{ line: A, a: 4700 - mine, b: 4950 - mine }],
   };
-  const express = {
+  const other = {
     id: '12137',
-    express: true,
+    express: !express,
     v,
     p: 5100 - far,
     len: 500,
-    state: 'run',
-    trip: { nm: 'Punjab Mail' },
+    state,
+    dwellEnd: 0,
+    trip: { nm: 'Punjab Mail', f: 1 },
     path: { pc: [{ line: B, s0: 0, s1: 20000, p0: 0 }] },
+    spans: [{ line: B, a: 4600 - far, b: 5100 - far }],
   };
-  const sim = { sys, t: 1000, o: { chaos, seed }, trains: [local, express], points: { somebodyAhead: () => ahead } };
-  return { sim, local, express, J };
+  const sim = { sys, t: 1000, o: { seed }, trains: [train, other], points: { somebodyAhead: () => ahead } };
+  return { sim, train, other, q: { j, p: 5000 } };
 }
-/** out of a hundred days, how many does the local wait? */
-const days = (o) => Array.from({ length: 100 }, (_, seed) => meeting({ ...o, seed })).filter(({ sim, local, J }) => expressFirst(sim, local, J)).length;
+const ask = ({ sim, train, q }) => cameFirst(sim, train, q);
+/** out of a hundred days, how many does the train that asks let the other go first? */
+const days = (o) => Array.from({ length: 100 }, (_, seed) => ask(meeting({ ...o, seed }))).filter(Boolean).length;
 
-test('the controller mostly, but not always, lets an express close by go first', () => {
-  const n = days({});
-  assert.ok(n > 55 && n < 92, `${n} days in a hundred`);
-  assert.equal(days({ far: 6000 }), 0, 'too far away');
-  assert.equal(days({ far: 4000, v: 14 }), 0, 'too long to wait for');
-  assert.equal(days({ ahead: true }), 0, 'the express is behind another train');
-  assert.equal(days({ on: 4000 }), 0, 'the local stands in its way: it has to go');
-  assert.equal(days({ chaos: 0 }), 0, 'a day without incidents');
-  for (const sys of ['WR', 'HB']) assert.equal(days({ sys }), 0, sys);
+test('whoever reaches the rails first goes first, express or local', () => {
+  for (const express of [false, true]) {
+    assert.equal(days({ express, far: 1500 }), 0, 'the train at the points was there a minute before the other');
+    assert.equal(days({ express, mine: 1200, my: 15, far: 500 }), 100, 'the other is there a minute earlier');
+    const n = days({ express, mine: 1000, my: 25, far: 1000 });
+    assert.ok(n > 25 && n < 75, `${n} days in a hundred when they come together`);
+  }
 });
-test('a local is not kept for ever: three minutes at one place, two places, four minutes in all, never when late', () => {
-  const held = Array.from({ length: 20 }, (_, seed) => meeting({ seed })).find(({ sim, local, J }) => expressFirst(sim, local, J));
-  const { sim, local, J } = held;
+test('a train that stands waiting does not lose its turn to one that comes later, but keeps to the one it has let go first', () => {
+  assert.equal(days({ far: 350 }), 0, 'the newcomer is fourteen seconds away');
+  for (let seed = 0; seed < 20; seed++) {
+    const { sim, train, other, q } = meeting({ mine: 1000, my: 25, far: 700, seed });
+    if (!cameFirst(sim, train, q)) continue;
+    Object.assign(train, { p: 4990, v: 0 }); // it has reached its signal, the other is still on its way
+    other.p = 4800;
+    assert.equal(cameFirst(sim, train, q)?.id, other.id);
+  }
+});
+test('when two come together, exactly one of them gives way', () => {
+  for (let seed = 0; seed < 40; seed++) {
+    const { sim, train, other, q } = meeting({ mine: 1000, my: 25, far: 1000, seed });
+    const mirrored = { A: q.j.B, B: q.j.A, sA: 5100, sB: 5000, bl: 0, foul: [{ line: q.j.A, lo: 5000, hi: 5100 }] };
+    assert.notEqual(!!cameFirst(sim, train, q), !!cameFirst(sim, other, { j: mirrored, p: 5100 }), `day ${seed}`);
+  }
+});
+test('nobody waits for a train that is far away, stuck, held up behind another, or kept back by them', () => {
+  const late = { mine: 6000, my: 14 };
+  assert.equal(days({ ...late, far: 4000, v: 25 }), 100);
+  assert.equal(days({ ...late, far: 4700, v: 40 }), 0, 'too far away');
+  assert.equal(days({ ...late, far: 4000, v: 14 }), 0, 'too long to wait for');
+  assert.equal(days({ ...late, far: 1000, v: 0 }), 0, 'standing at a signal of its own');
+  assert.equal(days({ ...late, far: 1000, ahead: true }), 0, 'behind another train');
+  assert.equal(days({ ...late, far: 1500, on: 4000 }), 0, 'the one that asks stands in its way: it has to go');
+  for (const sys of ['WR', 'HB']) assert.equal(days({ ...late, far: 1000, sys }), 0, sys);
+});
+test('nobody is kept for ever: three minutes at one place, two places, four minutes in all', () => {
+  const { sim, train, q } = meeting({ mine: 400, far: 100 });
+  const again = (o = {}, j = q.j) => cameFirst(sim, { ...train, ...o }, { ...q, j });
+  train.gaveWay = new Map();
+  assert.ok(again());
   sim.t += 170;
-  assert.ok(expressFirst(sim, local, J), 'still within three minutes');
+  assert.ok(again(), 'still within three minutes');
   sim.t += 20;
-  assert.equal(expressFirst(sim, local, J), null, 'three minutes are over');
-  assert.ok(expressFirst(sim, local, { ...J }), 'a second place');
-  assert.equal(expressFirst(sim, local, { ...J }), null, 'not a third');
-  const fresh = (o) => expressFirst(sim, { ...local, gaveWay: undefined, gaveTime: 0, ...o }, J);
-  assert.ok(fresh({}));
-  assert.equal(fresh({ delay: 700 }), null, 'late already');
-  assert.equal(fresh({ gaveTime: 250 }), null, 'has given way enough');
+  assert.equal(again(), null, 'three minutes are over');
+  assert.ok(again({}, { ...q.j }), 'a second place');
+  assert.equal(again({}, { ...q.j }), null, 'not a third');
+  assert.equal(again({ gaveWay: undefined, gaveTime: 250 }), null, 'has given way enough');
 });
 test('only time lost at a signal counts as waiting, not a stop for passengers', () => {
-  const { sim, local, express } = meeting();
+  const { sim, train, other } = meeting();
   const stand = (seconds) => {
-    for (let i = 0; i < seconds; i++, sim.t++) tell(sim, local, express);
+    for (let i = 0; i < seconds; i++, sim.t++) tell(sim, train, other);
   };
-  Object.assign(local, { state: 'dwell', dwellEnd: 5000 });
+  Object.assign(train, { state: 'dwell', dwellEnd: 5000 });
   stand(300);
-  assert.ok(!hadEnough(local));
-  assert.equal(keptWaiting(local, sim.t), false);
-  local.state = 'run';
+  assert.ok(!hadEnough(train));
+  assert.equal(keptWaiting(train, sim.t), false);
+  train.state = 'run';
   stand(300);
-  assert.ok(hadEnough(local));
-  assert.equal(keptWaiting(local, sim.t), true);
-  assert.equal(local.heldFor.why, '12137 Punjab Mail goes first');
+  assert.ok(hadEnough(train));
+  assert.equal(keptWaiting(train, sim.t), true);
+  assert.equal(train.heldFor.why, '12137 Punjab Mail goes first');
+  tell(sim, other, train);
+  assert.equal(other.heldFor.why, '95001 slow local goes first');
+});
+test('two rakes at platforms whose tracks run together are never put down side by side: Dadar 13 and 14', () => {
+  const sim = new Sim(net, trips, { sys: 'CR', day: 1, t0: 840, chaos: 0, seed: 5 });
+  for (let i = 0; i < 2400; i++) {
+    sim.step(0.5);
+    if (i % 60 === 0) assert.equal(contacts(sim).size, 0, [...contacts(sim)].join());
+  }
+});
+test('while another train only just crosses, those that come later let the one that waits go next', () => {
+  const sim = new Sim(net, trips, { sys: 'CR', day: 0, t0: 1200, chaos: 0, seed: 5 });
+  const find = (a, b) => [...net.jns.values()].find((j) => j.A.id === a && j.B.id === b);
+  const [mine, across] = [find('C_U_KYN7', 'C_UF'), find('C_D5', 'C_DF')];
+  for (const j of net.jns.values()) sim.points.free(j);
+  across.road = { line: across.A, lo: across.sA - 60, hi: across.sA };
+  const waiting = { id: '95312', path: { jn: [], pc: [], sig: [] }, p: 0, len: 250, stops: [{ p: 0, d: 0 }], gaveTime: 999 };
+  const ask = (v) => {
+    across.owner = { path: { jn: [] }, p: 0, len: 480, v };
+    sim.points.ask(waiting, { j: mine, p: 0, end: 200, sig: null }, 200);
+    return mine.futile;
+  };
+  assert.equal(ask(9), false, 'soon gone');
+  assert.equal(ask(0), true, 'standing there: holding back others would not help');
 });
 test('nobody crosses out of a line while another train is let onto it just beyond', () => {
   const sim = new Sim(net, trips, { sys: 'CR', day: 0, t0: 1200, chaos: 0, seed: 5 });

@@ -80,6 +80,7 @@ export class Track {
     this.group = new THREE.Group();
     scene.add(this.group);
     this.net = net;
+    this.railways = new Set(lines.map((l) => l.sys));
     this.lines = lines.filter((l) => !(l.loop && l.dir < 0)); // the two ways of looking at a platform loop are one track
     this.tiles = tiles;
     this.live = new Map();
@@ -388,7 +389,7 @@ export class Track {
   }
   junctions(x, y) {
     for (const [key, j] of this.net.jns) {
-      if (j.A.sys !== this.lines[0].sys) continue;
+      if (!this.railways.has(j.A.sys)) continue;
       const id = 'J' + key,
         p = j.B.at(j.sB, {}),
         near = Math.hypot(p.x - x, p.y - y) < 900;

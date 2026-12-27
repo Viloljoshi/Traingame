@@ -30,7 +30,7 @@ export function describe(train, net, now = 0) {
     left: hm(trip.s[0][1]),
     due: hm(trip.s.at(-1)[1]),
     now:
-      train.heldFor?.express && train.heldFor.until > now && keptWaiting(train, now)
+      train.heldFor?.first && train.heldFor.until > now && keptWaiting(train, now)
         ? `Waiting: ${train.heldFor.why}`
         : `${next ? `Next ${name(next.c)}, ` : ''}${late > 0 ? `${late} min late` : 'on time'}`,
   };
@@ -50,10 +50,10 @@ export class TrainTag {
   }
   /** the train under a place on the screen, with the number of the coach */
   find(x, y) {
-    const { cam, sim } = this.g;
+    const { cam, traffic } = this.g;
     ray.setFromCamera(new THREE.Vector2((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2), cam);
     let best = null;
-    for (const t of sim.trains) {
+    for (const t of traffic) {
       const head = t.path.at(t.p, {});
       if (Math.hypot(head.x - cam.position.x, head.y + cam.position.z) > REACH + t.len) continue;
       const L = t.rake.carLen;
@@ -87,9 +87,9 @@ export class TrainTag {
   }
   /** the train whose nearest coach is seen closest to the middle of the picture */
   middle() {
-    const { cam, sim } = this.g;
+    const { cam, traffic } = this.g;
     let best = null;
-    for (const t of sim.trains) {
+    for (const t of traffic) {
       const L = t.rake.carLen;
       for (let car = 0; car < Math.ceil(t.len / L); car++) {
         const f = carFrame(t, (car + 0.5) * L, L, false, {});
@@ -122,7 +122,7 @@ export class TrainTag {
     if (!this.on) return;
     const { t, car } = this.on;
     this.left -= dt;
-    if (this.left < 0 || t.gone || this.g.cams.inside) return this.hide();
+    if (this.left < 0 || t.gone || this.g.cams.inside || !this.g.traffic.includes(t)) return this.hide();
     const L = t.rake.carLen;
     const f = carFrame(t, (car + 0.5) * L, L, false, (this.f ||= {}));
     spot.set(f.x, f.z + 5.4, -f.y).project(this.g.cam);

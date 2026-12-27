@@ -59,7 +59,7 @@ export function eachLamp(side, put) {
  */
 export function routesSet(sim) {
   const out = new Map();
-  for (const j of sim.net.jns.values()) {
+  for (const j of sim.points.crossings) {
     const tr = j.owner;
     const i = tr ? tr.path.sig.findIndex((q) => q.j?.j === j) : -1;
     if (i < tr?.sg || i < 0) continue;

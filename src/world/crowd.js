@@ -23,9 +23,11 @@ const at = {};
 const file = (f, up, who) => f.half * (f.half < 1 ? (up ? 0.5 : -0.5) : up ? (who & 1 ? 0.7 : 0.12) : -0.55);
 
 export class Crowd {
-  constructor(people, sim) {
+  /** @param {(line: object) => object} [simOf] the traffic on a line, where more than one railway stops at a station */
+  constructor(people, sim, simOf = () => sim) {
     this.people = people;
     this.sim = sim;
+    this.simOf = simOf;
     this.last = null;
   }
   /** move and draw everybody on one station's platforms */
@@ -50,7 +52,7 @@ export class Crowd {
       sd.people = [];
       sd.t = 0;
       sd.spots = ground.spots[sd.far ? 1 : 0] || ground.spots[0];
-      sd.dock = new Dock(sd, ground, near, st.code, this.sim);
+      sd.dock = new Dock(sd, ground, near, st.code, this.simOf(sd.line));
     });
     return { ground, near, faces, new: true };
   }
@@ -107,7 +109,7 @@ export class Crowd {
     f.t -= dt;
     if (f.t < 0) {
       f.t = 0.7;
-      const w = this.sim.demand.waiting(f.line.sys, st.code, this.heading(f), this.sim.t / 60);
+      const w = this.simOf(f.line).demand.waiting(f.line.sys, st.code, this.heading(f), this.sim.t / 60);
       const served = f.line.pf.has(st.code) ? 1 : 0.15;
       f.want = Math.round(Math.min(this.room(f), 5 + w * SHOWN * served) * Math.min(1, f.w / 5 + 0.25));
       f.want = Math.min(f.want, Math.floor(f.spots.length * 0.6));

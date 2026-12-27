@@ -79,7 +79,7 @@ export class Cameras {
     const g = this.g,
       t = g.p.t,
       a = t.path.at(t.p, {}),
-      L = g.sim.trains
+      L = g.traffic
         .filter((o) => o !== t)
         .map((o) => {
           const b = o.path.at(o.p, {});
@@ -151,7 +151,7 @@ export class Cameras {
     c.near = this.inside || v === 'door' ? 0.08 : 0.3;
     const eye = g.cab.eye,
       head = this.car(t, 0),
-      other = v.startsWith('other') ? (g.sim.trains.includes(this.target) ? this.target : (this.follow(0), this.target)) : null;
+      other = v.startsWith('other') ? (g.traffic.includes(this.target) ? this.target : (this.follow(0), this.target)) : null;
     if (v === 'cab') {
       this.ride(head, eye.x, -eye.z, eye.y, 0, -0.045);
       fov *= Math.min(1.25, Math.max(0.35, this.zoom));

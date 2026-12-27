@@ -98,6 +98,9 @@ export function carFrame(t, off, len, flip, out = {}) {
 /** what a car is doing, for the shader: headlight (or pantograph), marker (+) or tail (-) lamps, flasher, wear */
 const state = [0, 0, 0, 0];
 
+/** Central and Harbour rakes are painted alike, Western ones have a paint of their own */
+const paint = (sys) => (sys === 'WR' ? 'WR' : 'CR');
+
 export class Trains {
   constructor(scene, sys, people, stations) {
     this.group = new THREE.Group();
@@ -110,18 +113,18 @@ export class Trains {
     this.glows = new Glows(scene);
     this.still = []; // vehicles standing in the yards near the camera, see yards/stabled.js
   }
-  kind(id, r, part) {
-    const k = id + part;
+  kind(id, r, part, sys = this.sys) {
+    const k = `${id}|${part}|${paint(sys)}`;
     let q = this.kinds.get(k);
-    if (!q) this.kinds.set(k, (q = new Kind(this.group, r, id, part, this.sys)));
+    if (!q) this.kinds.set(k, (q = new Kind(this.group, r, id, part, sys)));
     return q;
   }
-  /** build every rake that will be met, before the run starts rather than when it first comes into view */
+  /** build every rake that will be met, [id, rake, railway], before the run starts rather than when it first comes into view */
   async warm(list) {
-    for (const [id, r] of list) {
+    for (const [id, r, sys] of list) {
       if (r.kind === 'loco') this.loco(r, id);
       for (const part of new Set(formation(id, r, 12))) {
-        this.kind(id, r, part);
+        this.kind(id, r, part, sys);
         await new Promise((done) => setTimeout(done, 0));
       }
     }
@@ -187,7 +190,7 @@ export class Trains {
       state[1] = front ? 1 : rear ? -1 : 0;
       state[2] = front && flash ? 1 : 0;
       state[3] = (st.wear ?? 0.5) * (0.88 + 0.24 * (((t.unit * 7 + i * 13) % 17) / 17));
-      const K = this.kind(t.rakeId, r, part);
+      const K = this.kind(t.rakeId, r, part, t.sys);
       K.put(f.m, d2, state, r.kind === 'loco' && t.unit !== undefined ? t.unit + i : t.unit);
       if (r.kind !== 'emu' || t.rakeId === 'vande') continue;
       if (part === 'cab' && d2 < BOARDS2) this.boards.put(f.m, t.rakeId, K.H, r.width, halfW, t.trip);

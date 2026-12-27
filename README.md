@@ -47,9 +47,13 @@ In the outside views, `I` (or a click on a train) shows one quiet line over it: 
 
 Trains fill up from the traffic itself: each station has a daily number of passengers, spread over the hours and directions, and the people for a far station crowd into the few trains that go there. That is why Badlapur and Karjat trains leave Thane packed in the evening. The numbers follow press reports of station footfall.
 
-### Expresses before locals
+### First come, first served
 
-On the Central line an express goes first at points. A local that would get in its way within the next three minutes is sometimes (three times in four) kept at its signal, at most three minutes at one place and at two places on one run; the display names the train it waits for. A local that is ten minutes late, or has given way for four minutes, is let go. These limits are for the controller's choice; a local also waits, as for any train, while points are already set for an express. Expresses also mostly get their platform at once. The rules are in `src/sim/precedence.js`; how often the real controllers decide so is not published, so the numbers are modelled. The Western and Harbour lines keep to first come, first served.
+At the junctions of the Central line neither locals nor expresses are favoured: the train that would reach the rails first goes first, reckoned from where it is, how fast it runs and how long it still stands at its platform. When two would be there within twenty seconds of each other, chance decides, differently every day. A train is kept for others at most three minutes at one place, at two places and for four minutes in all on one run; after that it goes. The display names the train that goes first, for example "Waiting: 95323 fast local goes first". Between two trains of the same kind that join one line, the timetable still settles who leads. The rules are in `src/sim/precedence.js`; how the real controllers decide is not published, so the numbers are modelled. The Western and Harbour lines have no such rule of their own: there a train gets the points in the order it asks for them.
+
+### The other railways
+
+Whichever railway you drive on, the other two run beside it by their own timetables: Central trains beside the Harbour line at CSMT, Kurla and Thane, Western ones at Dadar and from Mahim to Goregaon. They have their own signals, crowds, indicators, horns and announcements. Each is a simulation of its own (`src/sim/neighbours.js`), run in small steps where its tracks are in view and in half-second steps elsewhere. At Goregaon, where Harbour platform 2 and Western platform 1 are the same rails, the points of both take account of each other (`src/sim/shared.js`), and the timetable planner gives Harbour trains platform 1 whenever a Western one stands there.
 
 ### Harbour and Trans-Harbour
 

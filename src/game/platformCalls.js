@@ -228,6 +228,8 @@ export class StationDesk {
 
 const SOFT = { near: 0.36, far: 0.12 }; // a little below the train's own announcer, never above the train
 const WALLS = { ac: { level: 0.5, muffle: 2600 }, open: { level: 0.85, muffle: 7000 }, none: { level: 1, muffle: 14000 } }; // closed doors, open doors and windows, on the platform
+const AWAY = 0.62; // how loud a call for a train at another platform is
+const ASIDE = 14; // seconds at least between two calls from the other railway's platforms
 const ACROSS = 13; // metres: further than this the train is at another platform
 
 export class PlatformCalls {
@@ -236,11 +238,13 @@ export class PlatformCalls {
     this.desks = new Map();
     this.tick = 3;
     this.rest = 5;
+    this.pause = 9; // seconds until the platforms of the other railway may be heard
     this.at = {};
     game.ann.rider = { train: () => this.ownTrain(), next: (code) => this.ownStop(code) };
   }
   update(dt, pos) {
     this.rest -= dt;
+    this.pause -= dt;
     this.tick -= dt;
     if (this.tick > 0) return;
     this.tick = 0.5;
@@ -259,6 +263,7 @@ export class PlatformCalls {
     const near = ann.left('near');
     if (!near && this.rest <= 0) this.speak(st, pos, 'near');
     else if (near > 6 && near < 50 && !ann.left('far') && voiceOf(st.code) > 1) this.speak(st, pos, 'far');
+    else if (!near && this.pause <= 0 && !ann.left('far')) this.across(st);
   }
   /** the station the player's train is drawing into or standing at. Those it runs through, and the one it has just left, keep silent. */
   ownStation() {
@@ -275,9 +280,24 @@ export class PlatformCalls {
     this.rest = Math.min(this.rest, 1.5);
     this.g.ann.layout(((code.charCodeAt(0) * 17 + code.charCodeAt(1) * 5) % 100) / 100);
   }
-  desk(code) {
-    if (!this.desks.has(code)) this.desks.set(code, new StationDesk(this.g.sim, code, this.g.sim.o.seed));
-    return this.desks.get(code);
+  desk(code, sim = this.g.sim) {
+    const key = `${sim.sys} ${code}`;
+    if (!this.desks.has(key)) this.desks.set(key, new StationDesk(sim, code, sim.o.seed));
+    return this.desks.get(key);
+  }
+  /** a call from the platforms of the other railway at this station, heard from over there between the calls on this side */
+  across(st) {
+    for (const sim of this.g.neighbours?.sims.values() ?? []) {
+      const desk = this.desk(st.code, sim);
+      const c = desk.poll((x) => x.urgent === 2);
+      if (!c) continue;
+      desk.done(c);
+      this.pause = ASIDE + desk.breath();
+      this.at.far = AWAY;
+      this.g.ann.say(c.call, { on: 'far', ...this.loudness(st, 'far') });
+      return;
+    }
+    this.pause = 2;
   }
   speak(st, pos, on) {
     const desk = this.desk(st.code);
@@ -286,7 +306,7 @@ export class PlatformCalls {
     if (!c) return;
     desk.done(c);
     if (on === 'near') this.rest = 3 + desk.breath();
-    this.at[on] = c.call.pf && this.aside(st, c.call.pf, pos) > ACROSS ? 0.62 : 1;
+    this.at[on] = c.call.pf && this.aside(st, c.call.pf, pos) > ACROSS ? AWAY : 1;
     const { level, muffle } = this.loudness(st, on);
     this.g.ann.say(c.call, { on, level, muffle });
   }

@@ -195,10 +195,10 @@ const out = routed.map(({ start, end, ...t }) => {
   if (start) legs = [[start, from], [legs[0][0], from, 1], ...legs.slice(1)];
   return { ...t, l: legs };
 });
-const harbour = harbourTrips();
 // The Western table also lists the few Harbour trains it runs to Goregaon, as if they started at Prabhadevi or went to Mumbai Central.
-const onHarbour = new Set(harbour.trips.map((t) => t.n));
+const onHarbour = new Set(harbourTrips().trips.map((t) => t.n));
 const own = out.filter((t) => t.sys !== 'WR' || t.k !== 'L' || !onHarbour.has(t.n));
+const harbour = harbourTrips(own);
 fs.writeFileSync(`${ROOT}/public/data/trips.json`, JSON.stringify([...own, ...harbour.trips]));
 process.stdout.write(`Harbour trains: ${harbour.trips.length}, that find their platform taken: ${harbour.crowded.length} ${harbour.crowded.join(', ')}\n`);
 process.stdout.write(`long-distance trains that find the throat of their platform shut: ${crowded.length} ${crowded.join(', ')}\n`);

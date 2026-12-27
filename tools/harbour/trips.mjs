@@ -15,6 +15,9 @@ const TURN = {
   BEPR: ['2'],
   VDLR: ['3'],
 };
+/** platforms that share their rails with one of another railway: Harbour 2 at Goregaon is Western 1 */
+export const SHARED = { GMN2: 'W_[DU]_GMN1' };
+const APART = 3; // minutes between two trains of different railways on the same rails
 const THROUGH = 'VDLR'; // where trains between Goregaon and Panvel change direction
 const SOONEST = 3; // least and most minutes between the arrival of a rake and its next departure
 const LATEST = { PNVL: 13, TNA: 12, GMN: 14, VSH: 12 };
@@ -120,8 +123,8 @@ function stays(trips) {
   }
   return out.sort((a, b) => a.from - b.from || a.to - b.to);
 }
-/** gives every stay a platform @returns {string[]} those that find none free */
-function platforms(trips) {
+/** gives every stay a platform; busy: when others stand at a platform, as [from, to] @returns {string[]} those that find none free */
+function platforms(trips, busy) {
   const free = new Map();
   const crowded = [];
   const list = stays(trips);
@@ -129,7 +132,8 @@ function platforms(trips) {
   for (const q of list) {
     if (!q.end && !q.start) continue;
     const at = (no) => free.get(q.key + no) ?? -Infinity;
-    const clear = (no) => at(no) <= q.from && !(q.key === THROUGH && passing.some((x) => x.from < q.to && q.from < x.to));
+    const others = (no) => (busy[q.key + no] || []).some(([from, to]) => from - APART < q.to && q.from < to + APART);
+    const clear = (no) => !others(no) && at(no) <= q.from && !(q.key === THROUGH && passing.some((x) => x.from < q.to && q.from < x.to));
     const names = TURN[q.key];
     const open = names.filter(clear);
     if (!open.length && q.key === THROUGH && !q.end?.at) {
@@ -162,11 +166,26 @@ function legs(t) {
   return out;
 }
 
-/** @returns {{ trips: object[], crowded: string[] }} every Harbour and Trans-Harbour service in the form of public/data/trips.json, and the trains whose platform is still taken when they come */
-export function harbourTrips() {
+/** when the trains of the other railways stand at the platforms they share with the Harbour line @param {object[]} trips */
+export function sharedStays(trips) {
+  const byNumber = new Map(trips.map((t) => [t.n, t]));
+  const formed = new Set(trips.map((t) => t.nx).filter(Boolean));
+  return Object.fromEntries(
+    Object.entries(SHARED).map(([key, line]) => {
+      const is = (leg) => new RegExp(`^${line}$`).test(leg?.[0]);
+      const arrive = trips.filter((t) => is(t.l.at(-1))).map((t) => [t.s.at(-1)[1] - 1, byNumber.has(t.nx) ? byNumber.get(t.nx).s[0][1] + 1 : t.s.at(-1)[1] + AFTER]);
+      const leave = trips.filter((t) => is(t.l[0]) && !formed.has(t.n)).map((t) => [t.s[0][1] - BEFORE, t.s[0][1] + 1]);
+      return [key, [...arrive, ...leave]];
+    }),
+  );
+}
+
+/** @param {object[]} [others] the trains of the other railways, which share some platforms
+ * @returns {{ trips: object[], crowded: string[] }} every Harbour and Trans-Harbour service in the form of public/data/trips.json, and the trains whose platform is still taken when they come */
+export function harbourTrips(others = []) {
   const list = read();
   link(list);
-  const crowded = platforms(list);
+  const crowded = platforms(list, sharedStays(others));
   rakes(list);
   const trips = list.map((t) => ({
     n: t.n,

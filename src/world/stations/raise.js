@@ -11,6 +11,7 @@ import { Island, slab, walls } from './platforms.js';
 import { roof } from './roofs.js';
 import { mix } from './paint.js';
 import { panelUv } from './signs.js';
+import { reachTracks, sidesOf } from './otherSides.js';
 import { lift, stair } from './stairs.js';
 
 const PLAIN = {
@@ -36,15 +37,36 @@ function otherShape({ d, r, a, f }) {
   for (let i = 0; i < r.length; i += 4) rows.push({ d: d + (i / 4) * STEP, x: r[i], y: r[i + 1], z: r[i + 2], w: r[i + 3], rx: a[0], ry: a[1], tx: a[2], ty: a[3] });
   return { rows, from: rows[0].d, to: rows.at(-1).d, two: !!(f[0] && f[1]), up: false, faces: [] };
 }
-function islandsOf(net, lines, code, look) {
+/** the platforms of a station, and its looks with everything in the right place on them; guests: lines of other railways that stop at the `others` */
+function islandsOf(net, lines, code, look, guests) {
   const own = platformsOf(net, code, !!look.harbour).map((def, i) => {
     const s = platformShape(net, lines, def);
     if (!s) return null;
     const nums = s.faces.map((f) => String(f.line.no ?? net.pf[code]?.[f.line.id] ?? ''));
     return new Island(s, i, { edges: [true, s.two], nums, upper: !!look.high });
   });
-  const more = look.others.map((o, j) => new Island(otherShape(o), own.length + j, { edges: o.f.map(Boolean), nums: o.n }));
-  return [...own, ...more];
+  const aside = new Map(); // how far the edge a platform is measured from had to move
+  const more = look.others.map((o, j) => {
+    const i = own.length + j;
+    const edges = o.f.map(Boolean);
+    const shape = otherShape(o);
+    const { rows, moved } = reachTracks(shape.rows, edges, guests);
+    if (moved) aside.set(i, moved);
+    const isl = new Island({ ...shape, rows }, i, { edges, nums: o.n });
+    isl.faces = sidesOf(isl, guests);
+    return isl;
+  });
+  return { all: [...own, ...more], look: aside.size ? shifted(look, aside) : look };
+}
+/** the looks with what stands on a platform told from its moved edge */
+function shifted(look, aside) {
+  const by = (q, d) => aside.get(q.i)?.(d) ?? 0;
+  return {
+    ...look,
+    stairs: look.stairs.map((s) => (aside.has(s.i) ? { ...s, o: s.o + by(s, s.lo) } : s)),
+    lifts: look.lifts.map((l) => (aside.has(l.i) ? { ...l, o: l.o + by(l, l.d) } : l)),
+    roofs: look.roofs.map((r) => (r.o && aside.has(r.i) ? { ...r, o: r.o.map((o) => o + by(r, (r.a + r.b) / 2)) } : r)),
+  };
 }
 /** the place of a map point on a platform, or null when it is beside it */
 export function locate(isl, x, y, slack = 0) {
@@ -184,15 +206,16 @@ function viaduct(k, isl, legs = [], info) {
  * @param {object[]} lines the lines of the railway the station belongs to
  * @param {string} code
  * @param {object} look its entry in public/data/station_looks.json
- * @param {{busy?: boolean, index?: import('../trackIndex.js').TrackIndex}} [o] busy: trains stop here, so there are indicators and people
+ * @param {{busy?: boolean, index?: import('../trackIndex.js').TrackIndex, guests?: object[]}} [o] busy: trains stop here, so there are indicators and people;
+ * guests: the lines of other railways that stop at platforms of their own here
  * @returns {Generator<void, {kits: Kits, islands: object[], sides: object[]}>}
  */
-export function* raise(net, lines, code, look, { busy = true, index = null } = {}) {
+export function* raise(net, lines, code, asMeasured, { busy = true, index = null, guests = [] } = {}) {
   const s = net.stations[code];
   const k = new Kits(s.x, s.y);
+  const { all, look } = islandsOf(net, lines, code, asMeasured, guests);
   const style = { ...PLAIN, ...look.look };
   style.col = mix(style.col, '#7d8284', 0.25); // paint that has stood in the sun
-  const all = islandsOf(net, lines, code, look);
   const islands = all.filter(Boolean);
   const info = surroundings(islands, look.at[2], index);
   reserve(all, look);

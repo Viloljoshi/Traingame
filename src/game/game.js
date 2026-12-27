@@ -1,5 +1,6 @@
 // One run: owns the simulation, the world and the cameras, and moves them forward together.
 import * as THREE from 'three';
+import { Neighbours } from '../sim/neighbours.js';
 import { Sim } from '../sim/traffic.js';
 import { Env, U } from '../world/env.js';
 import { Tiles } from '../world/tiles.js';
@@ -29,6 +30,7 @@ import { PlatformCalls } from './platformCalls.js';
 import { Pace } from './pace.js';
 
 const WARM = 300;
+const BESIDE = 1.5; // hours of the other railways' rakes that are made ready
 const HABITS = [[0.22], [0.2, 0.25], [0.9], [0.18, 0.7], [1.5], [0.3, 0.2, 0.2]]; // how different motormen use the horn: seconds per blast
 export class Game {
   constructor({ renderer, net, netData, trips, hud, sound, options: o }) {
@@ -43,10 +45,18 @@ export class Game {
         if (!seen.has(k)) seen.add(k);
       }
     const at = o.trip.s[o.startStop][1] * 60 - 50;
-    this.sim = new Sim(net, trips, { sys: o.trip.sys, day: o.day, t0: (at - WARM) / 60, chaos: o.chaos, wet: o.wet, skip: o.trip.n, seed: (Date.now() % 1e6) | 0 });
+    const day = { sys: o.trip.sys, day: o.day, t0: (at - WARM) / 60, chaos: o.chaos, wet: o.wet, skip: o.trip.n, seed: (Date.now() % 1e6) | 0 };
+    this.neighbours = new Neighbours(net, trips, day);
+    this.sim = new Sim(net, trips, { ...day, joined: true });
     this.sim.keep = (t) => this.visible(t);
-    for (let i = 0; i < WARM * 2; i++) this.sim.step(0.5);
+    this.neighbours.keepWhile(this.sim.keep);
+    this.sim.beside = () => this.neighbours.trains;
+    for (let i = 0; i < WARM * 2; i++) {
+      this.sim.step(0.5);
+      this.neighbours.step(0.5, false);
+    }
     this.p = new Player(this.sim, o.trip, o);
+    this.neighbours.makeRoom(this.p.t);
     this.scene = new THREE.Scene();
     this.cam = new THREE.PerspectiveCamera(62, 1, 0.12, 16000);
     this.env = new Env(this.scene, { wet: o.wet, shadows: o.quality !== 'low', renderer });
@@ -60,7 +70,7 @@ export class Game {
     this.yards = new Yards(this.scene, index, this.track);
     this.lamps = new SignalLamps(this.scene, this.lines, index);
     this.people = new People(this.scene, o.quality === 'low' ? 0.4 : 1);
-    this.stations = new Stations(this.scene, net, this.lines, this.people, this.sim, index);
+    this.stations = new Stations(this.scene, net, this.lines, this.people, this.sim, index, this.neighbours);
     this.trains = new Trains(this.scene, o.trip.sys, this.people, this.net.stations);
     this.cab = new Cab(this.scene, this.p.t.rake, this.p.t.rakeId);
     this.spot = new THREE.SpotLight('#fff0cc', 0, 260, 0.2, 0.7, 1.1);
@@ -83,6 +93,10 @@ export class Game {
     this.calls = new PlatformCalls(this);
     this.route = callingPoints(this.p.t);
     this.hud.route(this.route, net);
+  }
+  /** every train that can be seen or heard from here: those of the own railway, and of the others where their tracks are near */
+  get traffic() {
+    return [...this.sim.trains, ...this.neighbours.trains];
   }
   visible(t) {
     const a = t.path.at(t.p, {}),
@@ -229,7 +243,7 @@ export class Game {
       await new Promise((r) => setTimeout(r, 25));
     }
     status('Bringing out the rakes');
-    await this.trains.warm(this.sim.kinds());
+    await this.trains.warm([...this.sim.kinds(), ...this.neighbours.kinds(BESIDE)]);
     this.yards.stock(this.trains, this.sim.kinds());
     this.yards.update(a.x, a.y);
     await this.renderer.compileAsync(this.scene, this.cam);
@@ -308,6 +322,7 @@ export class Game {
         this.sim.step(d);
         p.update(d, this.keys);
       }
+      this.neighbours.step(n * d, this.beside.shown);
       U.uTime.value = (U.uTime.value + dt) % 3600;
       this.events();
       if (p.crashed) {
@@ -346,17 +361,19 @@ export class Game {
     this.tunnels.update(x, y);
     this.tunnels.light(this.env.open, this.under, p.lights / 2);
     this.foliage.update(x, y);
-    const shown = routesSet(this.sim);
+    const near = this.beside.shown;
+    this.neighbours.gather(x, y, dt, near);
+    const shown = new Map([this.sim, ...(near ? this.neighbours.sims.values() : [])].flatMap((sim) => [...routesSet(sim)]));
     for (let i = t.sg; i < Math.min(t.sg + 4, t.path.sig.length); i++) {
       const { g, j } = t.path.sig[i];
       shown.set(g, { asp: this.sim.aspect(t, i), side: j ? leadsTo(j.j) : 0 });
     }
-    this.lamps.update(x, y, shown, this.H);
+    this.lamps.update(x, y, shown, this.H, near ? this.neighbours.lines : []);
     const hide = C.inCab;
     this.people.begin(x, y, pos.y, look);
     this.stations.update(x, y, dt);
     this.trains.riders.begin(this.sim.t);
-    this.trains.update(this.sim.trains, pos, look, t, hide, this.H);
+    this.trains.update(this.traffic, pos, look, t, hide, this.H);
     this.people.end();
     this.cab.g.visible = hide >= 0;
     if (hide >= 0 || p.wiper) this.cab.update(dt, p, hide > 0 ? C.gf : f, this.net);
@@ -378,9 +395,9 @@ export class Game {
   }
   audio(dt, t, flag, pos) {
     const pass = this.passing(dt, t, pos);
-    for (const o of this.sim.trains) if (o !== t && o.frames && o.v >= 1) this.otherHorn(o, pos, t);
+    for (const o of this.traffic) if (o !== t && o.frames && o.v >= 1) this.otherHorn(o, pos, t);
     let crowd = 0;
-    for (const s of this.stations.live.values())
+    for (const s of this.stations.busy())
       if (s.dist < 260) crowd = Math.max(crowd, Math.min(1, s.sides.reduce((a, b) => a + b.people.length, 0) / 260) * (1 - s.dist / 280));
     const th = this.cab.thunk;
     this.cab.thunk = false;
@@ -409,7 +426,7 @@ export class Game {
     was.vy += (speed(-pos.z, was.y) - was.vy) * k;
     Object.assign(was, { x: pos.x, y: -pos.z });
     let best = null;
-    for (const o of this.sim.trains) {
+    for (const o of this.traffic) {
       if (o === t || !(o.frames?.[0]?.d2 < 640000)) continue;
       const m = meet(o, was);
       const loud = m.loud * (o === this.meeting ? 1.6 : 1);
@@ -427,7 +444,7 @@ export class Game {
     if (ahead < 60 || d > 380) return;
     o.honked = true;
     const facing = o.dir !== t.dir;
-    const through = [...this.stations.live.values()].some((s) => s.dist < 200) && !o.next()?.p;
+    const through = [...this.stations.busy()].some((s) => s.dist < 200) && !o.next()?.p;
     if (Math.random() > (o.express ? 0.6 : facing ? 0.34 : 0.12) + (through ? 0.25 : 0)) return;
     const habit = (parseInt(o.id, 10) || 0) * 0.618;
     this.sound.farHorn(1 - d / 480, {

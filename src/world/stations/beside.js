@@ -1,4 +1,4 @@
-// The tracks of the other railways where they run beside or across the player's own, as at Dadar, or the Harbour line from Mahim to Goregaon. No trains run on them.
+// The tracks of the other railways where they run beside or across the player's own, as at Dadar, or the Harbour line from Mahim to Goregaon. The trains on them are in src/sim/neighbours.js.
 import { Track } from '../track.js';
 
 const TOUCH = 650; // stations closer than this stand side by side
@@ -35,6 +35,10 @@ export class Beside {
     this.places = [...codes(other).filter((s) => mine.some((q) => Math.hypot(s.x - q.x, s.y - q.y) < TOUCH)), ...meetings(lines, other)];
     this.make = () => new Track(scene, net, other, parts);
     this.track = null;
+  }
+  /** are those tracks, and so the trains on them, in view? */
+  get shown() {
+    return !!this.track?.group.visible;
   }
   update(x, y) {
     let d = Infinity;
