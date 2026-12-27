@@ -1,20 +1,9 @@
 // The departures board: pick a line, a service from the real timetable, a rake and the conditions.
 import { h, hm } from './dom.js';
 import { RAKES, PLAYABLE } from '../sim/rakes.js';
+import { PICKS, ROUTES, routeOf } from './routes.js';
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const ROUTES = {
-  SE: { sys: 'CR', name: 'Central: CSMT to Karjat and Khopoli', short: 'CSMT – Khopoli', far: ['KHPI', 'KJT', 'BUD', 'ABH', 'VGI', 'NRL', 'BVS'] },
-  NE: { sys: 'CR', name: 'Central: CSMT to Kasara', short: 'CSMT – Kasara', far: ['KSRA', 'ASO', 'TLA', 'ABY'] },
-  WR: { sys: 'WR', name: 'Western: Churchgate to Virar', short: 'Churchgate – Virar', far: [] },
-};
-const PICKS = [
-  ['The Khopoli run', 'End to end, 115 km, down the Bhor Ghat foothills', (t) => t.sys === 'CR' && t.s[0][0] === 'CSMT' && t.to === 'KHPI', 960],
-  ['Morning crush to CSMT', 'Fast up from Karjat side into the peak', (t) => t.sys === 'CR' && t.to === 'CSMT' && t.f && t.s[0][0] === 'KJT', 460],
-  ['Evening on yellows', 'Slow down local, trains stacked signal to signal', (t) => t.sys === 'CR' && t.s[0][0] === 'CSMT' && !t.f && t.to === 'KYN', 1110],
-  ['Virar fast', 'The most crowded train in the city', (t) => t.sys === 'WR' && t.s[0][0] === 'CCG' && t.to === 'VR' && t.f, 1125],
-  ['Churchgate, all stations', 'Up slow from Borivali, morning', (t) => t.sys === 'WR' && t.to === 'CCG' && !t.f && t.s[0][0] === 'BVI', 510],
-];
 /** the maps are free to use as long as they are credited where people see it */
 const credit = () =>
   h(
@@ -56,23 +45,15 @@ export class Menu {
   name(c) {
     return this.net.stations[c]?.n || c;
   }
-  routeOf(t) {
-    return t.sys === 'WR'
-      ? 'WR'
-      : t.l.some((l) => /C_(DS|US)/.test(l[0])) && t.s.some(([c]) => ['SHAD', 'ABY', 'TLA', 'KSRA', 'ASO', 'KDV', 'VSD', 'ATG', 'THS', 'KE', 'OMB'].includes(c))
-        ? 'NE'
-        : 'SE';
-  }
   list() {
     const s = this.st;
     return this.trips
       .filter(
         (t) =>
-          ROUTES[s.route].sys === t.sys &&
+          routeOf(t) === s.route &&
           t.dir === s.dir &&
           (t.d >> s.day) & 1 &&
           t.s[0][1] >= s.from &&
-          (s.route === 'WR' || this.routeOf(t) === s.route) &&
           (s.kind === 'all' || (s.kind === 'fast' ? t.f : s.kind === 'slow' ? !t.f : s.kind === 'ac' ? RAKES[t.r].ac : t.c === 15)),
       )
       .sort((a, b) => a.s[0][1] - b.s[0][1]);
@@ -93,7 +74,7 @@ export class Menu {
       this.trips.filter(p[2]).sort((a, b) => Math.abs(a.s[0][1] - p[3]) - Math.abs(b.s[0][1] - p[3]))[0];
     if (!c) return;
     if (!((c.d >> this.st.day) & 1)) this.st.day = [0, 1, 2, 3, 4, 5, 6].find((d) => (c.d >> d) & 1);
-    Object.assign(this.st, { route: this.routeOf(c), dir: c.dir, from: Math.max(0, c.s[0][1] - 10), kind: 'all' });
+    Object.assign(this.st, { route: routeOf(c), dir: c.dir, from: Math.max(0, c.s[0][1] - 10), kind: 'all' });
     this.choose(c);
   }
   draw() {
@@ -127,15 +108,10 @@ export class Menu {
         {},
         seg(
           'Direction',
-          s.route === 'WR'
-            ? [
-                [1, 'From Churchgate'],
-                [-1, 'To Churchgate'],
-              ]
-            : [
-                [1, 'From CSMT'],
-                [-1, 'To CSMT'],
-              ],
+          [
+            [1, `From ${ROUTES[s.route].home}`],
+            [-1, `To ${ROUTES[s.route].home}`],
+          ],
           s.dir,
           (dir) => this.set({ dir }),
         ),
@@ -205,7 +181,7 @@ export class Menu {
           'div.svc',
           {},
           h('p.big', {}, `${hm(t.s[s.startStop][1])} ${this.name(t.to)}`),
-          h('p', {}, `${t.n}, ${t.f ? 'fast' : 'slow'}, ${t.s.length} stops, arrives ${hm(t.s.at(-1)[1])}`),
+          h('p', {}, `${t.n}, ${t.f ? 'fast' : 'slow'}, ${t.s.length} stops, ${t.at ? `changes direction at ${this.name(t.at)}` : 'arrives'} ${hm(t.s.at(-1)[1])}`),
           h(
             'label.time',
             {},

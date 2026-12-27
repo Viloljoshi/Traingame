@@ -5,7 +5,7 @@ import { Sim } from '../src/sim/traffic.js';
 import { changeAhead, fitRouteLights, lampAt, leadsTo, routesSet } from '../src/world/routeLights.js';
 
 const N = net();
-for (const sys of ['CR', 'WR']) new Sim(N, trips, { sys, day: 0, t0: 500, chaos: 0, seed: 1 });
+for (const sys of ['CR', 'WR', 'HB']) new Sim(N, trips, { sys, day: 0, t0: 500, chaos: 0, seed: 1 });
 fitRouteLights(N);
 
 test('every track change has route lights on the signal before it', () => {
@@ -29,18 +29,19 @@ test('the lamps lean to the side the train goes', () => {
     assert.equal(lampAt(leadsTo(j), 4)[0] > 0, right);
   }
 });
-test('a train given a crossing sees its route lit, and straight trains do not', () => {
-  const sim = new Sim(N, trips, { sys: 'CR', day: 0, t0: 500, chaos: 0, seed: 1 });
-  let lit = 0;
-  for (let i = 0; i < 1800; i++) {
-    sim.step(0.5);
-    if (i % 20) continue;
-    const set = routesSet(sim);
-    lit += set.size;
-    for (const g of set.keys()) assert.ok([...N.jns.values()].some((j) => j.owner?.path.sig.some((q) => q.g === g && q.j?.j === j)));
-  }
-  assert.ok(lit > 10);
-});
+for (const sys of ['CR', 'HB'])
+  test(`${sys}: a train given a crossing sees its route lit, and straight trains do not`, () => {
+    const sim = new Sim(N, trips, { sys, day: 0, t0: 500, chaos: 0, seed: 1 });
+    let lit = 0;
+    for (let i = 0; i < 1800; i++) {
+      sim.step(0.5);
+      if (i % 20) continue;
+      const set = routesSet(sim);
+      lit += set.size;
+      for (const g of set.keys()) assert.ok([...N.jns.values()].some((j) => j.owner?.path.sig.some((q) => q.g === g && q.j?.j === j)));
+    }
+    assert.ok(lit > 10, `${lit}`);
+  });
 test('the driver is told of a change of track before it, with its side and the track it leads to', () => {
   const sim = new Sim(N, trips, { sys: 'CR', day: 0, t0: 500, chaos: 0, seed: 1 });
   sim.step(0.5);

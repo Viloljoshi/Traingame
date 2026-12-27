@@ -6,21 +6,24 @@ import fs from 'node:fs';
 import { ROOT, src } from './lib.mjs';
 import { Network, platHalf } from '../src/sim/network.js';
 import { clearPlatforms } from './clear_platforms.mjs';
-import { Tracer } from './trace_rails.mjs';
-import { endFifthAndSixth, detour } from './reroute_lines.mjs';
+import { Tracer, smooth } from './trace_rails.mjs';
+import { endFifthAndSixth, endAtPlatforms, detour } from './reroute_lines.mjs';
+import { readLevel } from './harbour/read_level.mjs';
+import { ENDS, LEVEL_WITH } from './harbour/stations.mjs';
+import { SYSTEMS } from './systems.mjs';
 import { easeCorners, evenOut } from './profile.mjs';
 import { mapped, numbers, platforms, placeStops } from './platform_rows.mjs';
 import { SHARED, TRACED, BENT, LONG, MAIL_ENDS, DETOUR, SNAP, FIFTH_ENDS, BAY, NOT_A_LOOP, UNMAPPED } from './station_config.mjs';
 
 const JOIN = 700; // metres around a station in which a line laid on another rail joins its old course
-const read = () => JSON.parse(fs.readFileSync(src('net_level.json')));
 const FACES = JSON.parse(fs.readFileSync(src('platform_faces.json')));
-const raw = read();
+const raw = readLevel();
 delete raw.loops;
 delete raw.pf;
-const map = new Network(read());
+const map = new Network(readLevel());
 
 endFifthAndSixth(raw, map, FIFTH_ENDS);
+for (const [code, how] of Object.entries(ENDS)) endAtPlatforms(raw, code, how);
 for (const [code, { line, seed }] of Object.entries(DETOUR)) {
   const slip = detour(raw, line, new Tracer(map, map).trace(code, ['-', ...seed]));
   process.stdout.write(`${code}: ${line} goes round by the other platform, ${slip.toFixed(1)} m longer\n`);
@@ -42,6 +45,7 @@ for (const [code, list] of Object.entries(UNMAPPED))
 const net = new Network(raw);
 const tracer = new Tracer(map, net);
 
+const SAME = 2.2; // metres within which a track and a running line are taken for the same rails
 const APART = 4.35; // metres between the centres of a loop and the line beside it
 /** beside its platform a loop keeps its distance from the running lines */
 function giveRoom(t) {
@@ -50,7 +54,7 @@ function giveRoom(t) {
   const push = t.P.map((q, i) => {
     if (Math.abs(i * 20 - t.s) > half) return [0, 0];
     for (const l of Object.values(net.lines)) {
-      if (l.id[0] !== t.sys) continue;
+      if (l.id[0] !== t.sys && t.sys !== 'H') continue; // a Harbour track also keeps clear of the older lines beside it
       const r = l.project(q[0], q[1]);
       const m = l.at(r.s, {});
       const d = Math.hypot(q[0] - m.x, q[1] - m.y);
@@ -64,6 +68,24 @@ function giveRoom(t) {
     return [q[0] + dx, q[1] + dy, ...q.slice(2)];
   });
 }
+/** where a platform track of a terminus runs on as the running line, the two are the same rails */
+function settle(t) {
+  const lines = ENDS[t.code]?.lines.filter((id) => id[0] === t.sys).map((id) => net.lines[id]) || [];
+  const pull = t.P.map(([x, y]) => {
+    for (const l of lines) {
+      const q = l.project(x, y);
+      if (q.d > SAME || q.s <= 0 || q.s >= l.len) continue;
+      const m = l.at(q.s, {});
+      return [m.x - x, m.y - y];
+    }
+    return null;
+  });
+  t.P = t.P.map((q, i) => {
+    if (pull[i]) return [q[0] + pull[i][0], q[1] + pull[i][1], ...q.slice(2)];
+    const near = [i - 1, i + 1].map((k) => pull[k]).find(Boolean);
+    return near ? [q[0] + near[0] / 2, q[1] + near[1] / 2, ...q.slice(2)] : q;
+  });
+}
 function encode(points, ref) {
   let hint;
   return points.flatMap(([x, y]) => {
@@ -71,6 +93,30 @@ function encode(points, ref) {
     hint = q.s;
     return [Math.round(x * 100), Math.round(y * 100), Math.round(ref.at(q.s, {}).z * 100)];
   });
+}
+
+/** the same for a Harbour track, whose neighbours do not all lie at one height: each point takes that of the running line nearest to it, evened out */
+function encodeLevel({ P: points, code, s: stop }) {
+  const lines = Object.values(net.lines).filter((l) => l.sys === SYSTEMS.H && !l.loop);
+  const heights = points.map(([x, y]) => {
+    const [, z] = lines.reduce(
+      (best, l) => {
+        const q = l.project(x, y);
+        return q.d < best[0] && q.s > 0 && q.s < l.len ? [q.d, l.at(q.s, {}).z] : best;
+      },
+      [60, null],
+    );
+    return z;
+  });
+  const beside = net.lines[LEVEL_WITH[code]];
+  if (beside)
+    points.forEach(([x, y], i) => {
+      const own = Math.max(0, Math.min(1, (i * 20 - stop - platHalf(code)) / 120)); // back to its own height on the way out
+      heights[i] = (heights[i] ?? 0) * own + beside.at(beside.project(x, y).s, {}).z * (1 - own);
+    });
+  const known = heights.filter((z) => z !== null);
+  const filled = heights.map((z, i) => z ?? heights.slice(i).find((v) => v !== null) ?? known.at(-1));
+  return smooth(filled, 2).flatMap((z, i) => [points[i][0], points[i][1], z].map((v) => Math.round(v * 100)));
 }
 
 const loops = [
@@ -81,8 +127,12 @@ const loops = [
   .filter((t) => !NOT_A_LOOP.has(t.code + t.no))
   .map((t) => ({ ...t, bay: BAY[t.code + t.no] ?? t.bay }));
 loops.filter((t) => t.own).forEach(giveRoom);
+loops.filter((t) => t.own).forEach(settle);
 
-const outlines = mapped(net, tracer, FACES, loops);
+/** an island between the two Harbour tracks does not serve the line of another railway that runs close behind it */
+const harbourOnly = (r, all) =>
+  r.sys !== 'H' && !(r.left && r.right) && all.some((h) => h.sys === 'H' && h.code === r.code && h.left && h.right && h.refs.join() === r.refs.join());
+const outlines = mapped(net, tracer, FACES, loops).map((r, _, all) => (harbourOnly(r, all) ? { ...r, left: null, right: null } : r));
 const { pf, guess } = numbers(net, tracer, outlines);
 const { rows, kept } = platforms(net, outlines, raw.plats);
 const moved = placeStops(raw, net, loops, rows, pf);
@@ -93,7 +143,7 @@ raw.others = outlines.filter((r) => !r.left && !r.right && !drawn(r)).map(({ cod
 raw.loops = loops.map((t) => ({
   code: t.code,
   no: t.no,
-  sys: t.sys === 'W' ? 'WR' : 'CR',
+  sys: SYSTEMS[t.sys],
   own: t.own,
   on: t.on,
   bay: t.bay,
@@ -101,7 +151,7 @@ raw.loops = loops.map((t) => ({
   ends: t.ends || MAIL_ENDS[t.code + t.no],
   lead: LONG[t.code + t.no] || (BENT[t.code]?.[t.no] && [0, 1e4]),
   n: t.P.length,
-  pts: encode(t.P, t.ref),
+  pts: t.sys === 'H' ? encodeLevel(t) : encode(t.P, t.ref),
 }));
 raw.plats = clearPlatforms(raw, (text) => process.stdout.write(`trimmed ${text}\n`));
 fs.writeFileSync(process.env.DRAFT || `${ROOT}/public/data/net.json`, JSON.stringify(raw));

@@ -27,8 +27,8 @@ const PLAIN = {
   hut: '#c8b48c',
 };
 
-/** rows of net.plats that belong to a station, in the order the looks count them */
-export const platformsOf = (net, code) => net.plats.filter((p) => p[0] === code && (p[1] || p[2]));
+/** rows of net.plats that belong to a station of one railway, in the order the looks count them; harbour: the platforms of the Harbour line, else those of the others */
+export const platformsOf = (net, code, harbour = false) => net.plats.filter((p) => p[0] === code && (p[1] || p[2]) && ((p[1] || p[2])[0] === 'H') === harbour);
 
 /** platform of another railway, or one the running lines do not touch, from its row of numbers in the looks */
 function otherShape({ d, r, a, f }) {
@@ -37,13 +37,13 @@ function otherShape({ d, r, a, f }) {
   return { rows, from: rows[0].d, to: rows.at(-1).d, two: !!(f[0] && f[1]), up: false, faces: [] };
 }
 function islandsOf(net, lines, code, look) {
-  const own = platformsOf(net, code).map((def, i) => {
+  const own = platformsOf(net, code, !!look.harbour).map((def, i) => {
     const s = platformShape(net, lines, def);
     if (!s) return null;
     const nums = s.faces.map((f) => String(f.line.no ?? net.pf[code]?.[f.line.id] ?? ''));
-    return new Island(s, i, { edges: [true, s.two], nums });
+    return new Island(s, i, { edges: [true, s.two], nums, upper: !!look.high });
   });
-  const more = look.others.map((o, j) => new Island(otherShape(o), own.length + j, { edges: o.f.map(Boolean), nums: o.n, upper: !!o.up }));
+  const more = look.others.map((o, j) => new Island(otherShape(o), own.length + j, { edges: o.f.map(Boolean), nums: o.n }));
   return [...own, ...more];
 }
 /** the place of a map point on a platform, or null when it is beside it */
@@ -148,7 +148,7 @@ function covers(islands, look) {
 }
 /** openings in the walls behind the platforms: at stairs and at the doors of buildings */
 const gatesOf = (look) => [
-  ...look.stairs.filter((s) => s.g).flatMap((s) => [[s.g[2], s.g[3], 4]]),
+  ...look.stairs.filter((s) => s.g).map((s) => (look.high ? [s.g[0], s.g[1], 3] : [s.g[2], s.g[3], 4])), // from a platform on a viaduct the stair is entered at its top
   ...look.builds.filter((b) => /booking|entrance|heritage/.test(b.k) && !b.p).map((b) => [b.x, b.y, Math.max(6, b.l / 2 + 1)]),
 ];
 
@@ -205,7 +205,7 @@ export function* raise(net, lines, code, look, { busy = true, index = null } = {
   for (const isl of islands) {
     yield* slab(k, isl, style);
     yield* walls(k, isl, style, gates, info.free);
-    if (isl.upper) viaduct(k, isl, look.others[isl.i - (all.length - look.others.length)]?.p, info);
+    if (isl.upper) viaduct(k, isl, look.high[isl.i], info);
   }
   for (const r of look.roofs) if (all[r.i]) yield* roof(k, all[r.i], r, style);
   for (const h of look.halls) yield* hall(k, h, style, info);

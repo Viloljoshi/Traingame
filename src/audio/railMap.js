@@ -1,5 +1,5 @@
 // Everything the wheels meet along one train's route: joints, points, crossings, tired welds, and what the rail is like in between.
-import { NODES } from '../sim/nodes.js';
+import { nodesOf } from '../sim/nodes.js';
 import { platEnds } from '../sim/network.js';
 import { BRIDGE, SURFACES, chance, sections, seedOf } from './railSurface.js';
 
@@ -44,7 +44,7 @@ function signalJoints(piece, add) {
 }
 function throats(piece, add) {
   for (const [code, s] of piece.line.stations) {
-    if (!NODES[code]) continue;
+    if (!nodesOf(piece.line.sys)[code]) continue;
     const spots = YARDS.has(code) ? THROAT : CROSSOVER;
     for (const [k, d] of spots.entries())
       for (const side of [-1, 1]) {

@@ -1,7 +1,7 @@
 // Lines, geometry sampling, signals, speed limits, train paths
 import { curveLimit } from './physics.js';
 import { fouls } from './junctions.js';
-import { NODES } from './nodes.js';
+import { nodesOf } from './nodes.js';
 export const HALF12 = 140,
   HALF15 = 168;
 const BIG = new Set(
@@ -11,6 +11,9 @@ const BIG = new Set(
 export const platHalf = (c) => (BIG.has(c) ? HALF15 : HALF12);
 /** metres of platform behind and ahead of the place where a train of this line stops, as measured on the map */
 export const platEnds = (c, line) => line?.ends[c] ?? [platHalf(c), platHalf(c)];
+// km/h on the Harbour lines; beyond Tilak Nagar it was raised in June 2024
+const HARBOUR_SPEED = 80;
+const HARBOUR_FAST = 95;
 const LEAD = 130; // metres of a platform loop kept beyond each end of its platform; the turnouts do the rest
 /** a platform track of its own, as seen by trains running in direction dir */
 function loopData(loop, dir) {
@@ -92,6 +95,8 @@ export class Line {
     this.len = (d.n - 1) * 20;
     this.st = d.st;
     this.ends = d.ends || {}; // how far each platform reaches behind and ahead of the stopping place, where the map shows it
+    this.from = d.from; // the line it branches off at its beginning, and the one it runs into at its end
+    this.into = d.into;
     this.long = !!d.long; // a platform loop that can be entered and left at more than one place
     this.pf = new Set(d.pf || []);
     this.before = beyond(d.before);
@@ -219,7 +224,7 @@ export class Line {
       this.vseg = 1e6;
       return;
     }
-    const base = /[DU][56]$/.test(this.id) ? 110 : /F$/.test(this.id) ? 100 : 80;
+    const base = this.sys === 'HB' ? HARBOUR_SPEED : /[DU][56]$/.test(this.id) ? 110 : /F$/.test(this.id) ? 100 : 80;
     const seg = 200,
       N = Math.ceil(this.len / seg) + 1;
     const v = new Float32Array(N).fill(base);
@@ -237,13 +242,15 @@ export class Line {
         if (d < 450) v[j] = Math.min(v[j], 30);
         else if (d < 1400) v[j] = Math.min(v[j], 50);
       }
+      if (this.st.TKNG !== undefined && this.dir * (s - this.st.TKNG) > 0) v[j] = Math.min(v[j] === HARBOUR_SPEED ? HARBOUR_FAST : v[j], HARBOUR_FAST);
       if (this.sys === 'CR' && this.st.KYN !== undefined && this.dir * (s - this.st.KYN) > 600) v[j] = Math.min(this.dir * 0 + v[j] === 80 ? 95 : v[j], 100);
     }
     if (this.sys === 'CR' && this.st.KJT !== undefined) for (let j = 0; j < N; j++) if (this.dir * (j * seg - this.st.KJT) > 300) v[j] = Math.min(v[j], 60); // Khopoli branch
+    const nodes = nodesOf(this.sys);
     for (const [c, s] of Object.entries(this.st))
-      if (NODES[c] && !/[56]$/.test(this.id)) {
+      if (nodes[c] && !/[56]$/.test(this.id)) {
         // straight over the points either side of a big station; whoever turns off there is held to 30 by its own path
-        const { throat } = NODES[c];
+        const { throat } = nodes[c];
         const ends = Math.min(s, this.len - s) < TERMINUS;
         const slow = ends ? Math.max(throat, 30) : throat + STRAIGHT;
         for (let j = 0; j < N; j++) {
@@ -274,6 +281,7 @@ export class Line {
       if (s > 30 && s < this.len - 5) S.push({ s, kind, name, asp: 3, fail: false });
     };
     const spacing = (s) => {
+      if (this.sys === 'HB') return this.st.TNA !== undefined ? 1000 : this.st.VSH !== undefined && this.dir * (s - this.st.VSH) > 300 ? 900 : 620;
       const kj = this.st.KJT,
         ky = this.st.KYN,
         bv = this.st.BVI;
@@ -385,6 +393,11 @@ export class Path {
     const [back, front] = platEnds(code, line);
     const clear = front + 20;
     let s1;
+    if (line.into === next.id) return Math.max(line.len - 1, from + 1);
+    if (next.from === line.id) {
+      const p = next.at(0, tmpA);
+      return Math.max(line.project(p.x, p.y).s, from + 1);
+    }
     if (next.loop && !line.loop) {
       const p = next.at(next.long ? this.entry(line, next, code) : 4, tmpA);
       s1 = line.project(p.x, p.y).s;

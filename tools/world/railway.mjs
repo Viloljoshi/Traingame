@@ -22,7 +22,7 @@ export function railway() {
   const data = J('net.json');
   const net = new Network(data);
   const trips = J('trips.json');
-  for (const sys of ['CR', 'WR']) survey(net, trips, sys);
+  for (const sys of ['CR', 'WR', 'HB']) survey(net, trips, sys);
   const lines = Object.values(net.lines).filter((l) => !(l.loop && l.dir < 0));
   return { net, data, lines, index: new TrackIndex(lines, [...net.jns.values()]), platforms: platformsOf(net) };
 }

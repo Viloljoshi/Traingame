@@ -31,6 +31,14 @@ seg(
   L.C_DS.pts.filter((p, i, a) => i > a.length * 0.6 && i < a.length * 0.82),
   1,
 );
+const HARBOUR = src('harbour_lines.json'); // from tools/harbour/trace.mjs
+if (fs.existsSync(HARBOUR)) {
+  const H = JSON.parse(fs.readFileSync(HARBOUR));
+  seg('hb_main', H.H_DM, 8);
+  seg('hb_west', H.H_DA.slice(0, Math.floor(H.H_DA.length * 0.45)), 2); // beyond Mahim the Western line has its surroundings already
+  seg('hb_thane', H.H_DT.slice(0, Math.floor(H.H_DT.length * 0.85)), 3);
+  seg('hb_vashi', H.H_DV, 1);
+}
 const hosts = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
 const want = process.argv[2];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

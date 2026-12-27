@@ -9,6 +9,28 @@ const SAME = 2.2; // closer than this it is the running line itself
 const LEAD = 170; // the longest set of points, metres
 const SHORT = 45; // tracks shorter than this are not worth laying
 
+const FAR = 700; // metres from a flyover within which the lines on the ground are looked for
+const OVERHEAD = 4.5; // metres above the rails below: a train standing there passes under it
+
+/**
+ * The running lines without the flyovers of the Harbour line, which sidings on the ground pass under.
+ * `low` is for the heights of sidings only: it leaves out the banks that lead up to the flyovers as well.
+ */
+export function onTheGround(index) {
+  const known = new Map();
+  const high = (z, q) => {
+    if (q.line?.id[0] !== 'H') return false;
+    const key = `${q.line.id} ${q.ax} ${q.ay}`;
+    if (!known.has(key)) {
+      let low = z;
+      index.near(q.ax, q.ay, FAR, (_, h, o) => (low = o.flag ? low : Math.min(low, h)));
+      known.set(key, z - low > OVERHEAD);
+    }
+    return known.get(key);
+  };
+  const without = (skip) => ({ near: (x, y, r, visit) => index.near(x, y, r, (d, z, q) => (skip(z, q) ? undefined : visit(d, z, q))) });
+  return { ...without((z, q) => q.flag === 1 && high(z, q)), low: without(high) };
+}
 /** nearest running track: {d, z, x, y (its nearest point), tx, ty} or null */
 export function nearest(index, x, y, r = 30) {
   let best = null;
@@ -113,20 +135,29 @@ function sound(index, t) {
   }
   return out.filter((q) => q.b - q.a > 1);
 }
+const STEEPEST = 0.042; // more than any siding climbs
+/** eased heights; a link that comes down from a viaduct is eased for longer, until an engine could work it */
+function gentle(Z) {
+  const climb = (z) => z.reduce((m, v, i) => (i < 8 ? m : Math.max(m, Math.abs(v - z[i - 8]) / (8 * STEP))), 0);
+  let [by, soft] = [5, ease(Z, 5)];
+  while (climb(soft) > STEEPEST && by < 80) soft = ease(Z, (by *= 2));
+  return soft;
+}
 /** rail heights: level with the lines beside it, eased, and exactly theirs at the points */
 export function heights(index, t) {
-  const Z = t.P.map(([x, y]) => {
+  const level = (x, y, r) => {
     let [w, z] = [0, 0];
-    index.near(x, y, 170, (d, h, { flag }) => {
+    index.low.near(x, y, r, (d, h, { flag }) => {
       if (flag === 2) return;
       const k = 1 / (d ** 3 + 60);
       w += k;
       z += k * h;
     });
     return w ? z / w : null;
-  });
+  };
+  const Z = t.P.map(([x, y]) => level(x, y, 170) ?? level(x, y, FAR));
   if (Z.includes(null)) return null;
-  const soft = ease(Z, 5);
+  const soft = gentle(Z);
   const pin = (i) => nearest(index, t.P[i][0], t.P[i][1], 3)?.z;
   const ends = [t.from === 'join' ? pin(0) : null, t.to === 'join' ? pin(t.P.length - 1) : null];
   const n = t.P.length - 1;

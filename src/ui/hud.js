@@ -348,10 +348,7 @@ export class Hud {
         this.row('Distance', `${r.km.toFixed(1)} km`),
         ...this.after(p.t, p.sim, net),
       ],
-      [
-        ['Drive another', 'menu'],
-        ['Again', 'restart'],
-      ],
+      [...(p.t.trip.at ? [['Change ends and go on', 'onward']] : []), ['Drive another', 'menu'], ['Again', 'restart']],
     );
   }
   crash(c, p) {

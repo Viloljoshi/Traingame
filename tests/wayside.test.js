@@ -8,7 +8,7 @@ import { bores, insideBore, WALL } from '../src/world/bores.js';
 import { portal, postOffset, BODY } from '../src/world/wayside.js';
 
 const N = net();
-for (const sys of ['CR', 'WR']) survey(N, trips, sys);
+for (const sys of ['CR', 'WR', 'HB']) survey(N, trips, sys);
 const all = Object.values(N.lines);
 const index = new TrackIndex(all, [...N.jns.values()]);
 const tunnels = bores(all);

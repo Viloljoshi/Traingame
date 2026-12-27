@@ -18,10 +18,16 @@ export const NAMES = {
   KYN: 'Kalyan yard',
   KJT: 'Karjat yard',
   VGI: 'Vangani sidings',
+  SNCR: 'Sanpada car shed',
+  JNJ: 'Sanpada car shed, Juinagar end',
+  VDLR: 'Wadala yard',
+  RRD: 'Reay Road dock sidings',
+  PNVL: 'Panvel yard',
+  MNKD: 'Mankhurd sidings',
 };
 const HOME = {
-  emu: 'KLVA CLA VR KILE BVI MMCT GTR BUD ABH ADH BA CCG MEL TNA DI KYN MDD GMN BYR JOS',
-  coaches: 'SNRD PL PBHD MTN MX CSMT DR DDR BND VVH PR KHAR STC MM RMAR DIVA',
+  emu: 'KLVA CLA VR KILE BVI MMCT GTR BUD ABH ADH BA CCG MEL TNA DI KYN MDD GMN BYR JOS SNCR JNJ VSH MNKD BEPR NEU',
+  coaches: 'SNRD PL PBHD MTN MX CSMT DR DDR BND VVH PR KHAR STC MM RMAR DIVA PNVL',
   engines: 'KJT',
 };
 const usual = Object.fromEntries(Object.entries(HOME).flatMap(([k, v]) => v.split(' ').map((c) => [c, k])));

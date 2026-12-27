@@ -1,7 +1,8 @@
 // Platforms from the mapped outlines: which tracks they serve, their numbers, and how far they reach along the line.
 import { platHalf } from '../src/sim/network.js';
 import { along, offsetAt } from './trace_rails.mjs';
-import { SHARED, KNOWN, NO_PLATFORM, TERMINI, UNMAPPED, ISLAND, AS_MAPPED } from './station_config.mjs';
+import { SYSTEMS, leaderOf } from './systems.mjs';
+import { SHARED, TRACED, KNOWN, NO_PLATFORM, TERMINI, UNMAPPED, ISLAND, AS_MAPPED } from './station_config.mjs';
 
 const EDGE = 1.9; // metres from the centre of a track to the platform edge
 const REACH = 5.5; // a track further from the platform edge than this has another track in between
@@ -40,7 +41,7 @@ export function numbers(net, tracer, rows) {
     }
   for (const [code, row] of Object.entries(KNOWN)) for (const [id, no] of Object.entries(row)) if (net.lines[id].pf.has(code)) (pf[code] ||= {})[id] = no;
   for (const [code, m] of Object.entries(SHARED)) for (const [no, id] of Object.entries(m)) (pf[code] ||= {})[id] = no;
-  for (const sys of ['C', 'W']) for (const code of net.order[sys === 'C' ? 'CR' : 'WR']) guess.push(...fillIn(net, tracer, (pf[code] ||= {}), code, sys));
+  for (const [sys, name] of Object.entries(SYSTEMS)) for (const code of net.order[name]) guess.push(...fillIn(net, tracer, (pf[code] ||= {}), code, sys));
   return { pf, guess };
 }
 /** gives the lines without a number the next one after their neighbour's */
@@ -125,9 +126,9 @@ function merge(code, list) {
 export function mapped(net, tracer, faces, loops) {
   const rows = [];
   for (const code of new Set([...Object.keys(faces), ...Object.keys(UNMAPPED)]))
-    for (const sys of ['C', 'W']) {
+    for (const sys of Object.keys(SYSTEMS)) {
       const own = (faces[code] || []).filter((f) => f.sys === sys);
-      const extra = tracer.systemOf(code) === sys ? UNMAPPED[code] || [] : [];
+      const extra = (UNMAPPED[code] || []).filter((e) => (e.left || e.right)[0] === sys);
       if (!own.length && !extra.length) continue;
       const frame = tracer.frame(code, sys);
       const mine = loops.filter((t) => t.own && t.code === code && t.sys === sys);
@@ -167,12 +168,24 @@ function measure(f, { code, sys, frame, tracksAt, ordinary }) {
   const widths = whole && single && !(left && right) ? profile(f, u, frame, (at) => tracksAt(at).find((q) => q[1] === (left || right))?.[0], !!right) : null;
   return { widths, code, sys, refs: f.refs, left, right, gap: [a?.gap ?? 9, b?.gap ?? 9], w: tenth(w), x: tenth(x), y: tenth(y), reach, outline: f.outline };
 }
+/** does a line count its way against that of the station's leading line? So the Vashi line of Thane's trains, which comes back towards Mumbai */
+function turned(net, code, id) {
+  const [, , no] = id.match(/^(.)_[DU]_\D+(\d.*)$/) || [];
+  const l = net.lines[id] || net.lines[TRACED[code]?.find((t) => t[0] === no)?.[3]]; // a separate track counts the way of the line it is measured from
+  const lead = leaderOf(net.lines, code, id[0]);
+  if (!l || !lead || l === lead) return false;
+  const p = lead.at(lead.st[code], {});
+  const q = l.at(l.project(p.x, p.y).s, {});
+  return (p.tx * q.tx + p.ty * q.ty) * lead.dir * l.dir < 0;
+}
 /** a platform as it stands in net.json: [station, track on the left, track on the right, width, side, x and y of the stopping place, reach towards Mumbai, reach away from it] */
 function pack(net, r) {
   const id = r.left || r.right;
-  const up = net.lines[id]?.dir < 0 ? -1 : 1;
+  const back = turned(net, r.code, id);
+  const up = net.lines[id]?.dir < 0 !== back ? -1 : 1;
+  const reach = back ? [...r.reach].reverse() : r.reach;
   const side = r.left && r.right ? 0 : (r.left ? 1 : -1) * up;
-  return [r.code, r.left, r.right, r.w, side, ...(TERMINI.has(r.code) ? [] : [r.x, r.y, ...r.reach, ...(r.widths ? [r.widths] : [])])];
+  return [r.code, r.left, r.right, r.w, side, ...(TERMINI.has(r.code) ? [] : [r.x, r.y, ...reach, ...(r.widths ? [r.widths] : [])])];
 }
 /** the mapped platforms, and those of running lines the map leaves out; loops replace the running line's platform where trains call on the loop */
 export function platforms(net, mappedRows, old) {
@@ -190,6 +203,13 @@ export function platforms(net, mappedRows, old) {
 }
 /** how much of a platform before and after the stopping place counts for trains and signals */
 const used = (row) => row.slice(7, 9).map((v) => Math.min(LONGEST, v));
+const NEARER = 20; // metres from the middle of the platform towards the buffers
+/** at a Harbour bay the rails can run on well beyond the platform: the train stops at the platform, not at the buffers */
+function stopAtPlatform(t, row) {
+  if (!row) return;
+  const middle = along(t.P, [row[5], row[6]]);
+  if ((t.s - middle) * t.bay > 60) t.s = middle + t.bay * NEARER;
+}
 /** moves the stopping place of every track to where its real platform is, and notes how far that reaches */
 export function placeStops(raw, net, loops, rows, pf) {
   const moved = [];
@@ -204,10 +224,11 @@ export function placeStops(raw, net, loops, rows, pf) {
       const s = tenth(l.project(mean(same.map((r) => r[5])), mean(same.map((r) => r[6]))).s);
       if (Math.abs(s - l.st[code]) > 60) moved.push(`${code} ${id.slice(2)} ${pf[code]?.[id] || ''}: ${Math.round((s - l.st[code]) * l.dir)} m`);
       raw.lines[id].st[code] = s;
-      if (own) (raw.lines[id].ends ||= {})[code] = l.dir > 0 ? used(own) : used(own).reverse();
+      if (own) (raw.lines[id].ends ||= {})[code] = l.dir > 0 === (turned(net, code, own[1] || own[2]) === turned(net, code, id)) ? used(own) : used(own).reverse();
     }
   for (const t of loops) {
     const own = t.own && !t.bay && at(t.code, loopId(t));
+    if (t.bay && t.sys === 'H') stopAtPlatform(t, at(t.code, loopId(t)));
     if (!own) continue;
     t.s = along(t.P, [own[5], own[6]]);
     const long = (t.P.length - 1) * 20;

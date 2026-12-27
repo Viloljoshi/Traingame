@@ -1,6 +1,7 @@
 // Roofs that span platforms and tracks together: train sheds, station decks with halls on top, wide canopies.
 import { chance, frame, mix, plate, shade } from './paint.js';
 import { own, uv } from './signs.js';
+import { span, spanKinds } from './spans.js';
 import { gable, vault } from './walls.js';
 
 const OVER = 8.35; // underside of anything over the wires
@@ -12,6 +13,7 @@ export function* hall(k, h, style, info) {
   k.light(0.4);
   pillars(k, h, f, low, style, info);
   yield;
+  if (span(k, h, f, low, style)) return;
   if (deck) yield* station(k, h, f, style);
   else if (h.k === 'shed' || h.k === 'gable') ridges(k, h, f, low, style);
   else sheets(k, h, f, low, style);
@@ -22,7 +24,7 @@ function pillars(k, h, f, low, style, info) {
     const [x, y] = [h.p[i], h.p[i + 1]];
     const z = info.ground(x, y);
     const tall = f.z + low - z;
-    if (h.k === 'deck') k.frame.box(x, y, z, 0.6, 0.6, tall, h.a, '#c2bbab', '');
+    if (h.k === 'deck' || spanKinds.includes(h.k)) k.frame.box(x, y, z, 0.6, 0.6, tall, h.a, '#c2bbab', '');
     else k.frame.box(x, y, z, 0.3, 0.3, tall, h.a, style.col, '');
     k.frame.box(x, y, z, 0.8, 0.8, 1, h.a, style.base);
     // brackets that spread the load to the roof, short ones across so that they stay out of the way of trains

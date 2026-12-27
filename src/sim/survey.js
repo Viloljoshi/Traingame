@@ -5,12 +5,14 @@ const SHORT = 16; // metres a signal stands before the rails it protects
 const TAIL = 275; // a waiting twelve-coach train reaches this far back from its signal
 const TOGETHER = 110; // signals closer than this on one line are made into one
 
+/** the station where the rails of a trip end: for an express the edge of the map; a train that changes direction on its way is two trips, and the first ends there */
+export const endOf = (t) => (t.k === 'X' ? t.l.at(-1)[1] : t.at || t.to);
 /** every different route in the timetable, once */
 function routes(trips, sys) {
   const seen = new Map();
   for (const t of trips) {
     if (t.sys !== sys) continue;
-    const end = t.k === 'X' ? t.l.at(-1)[1] : t.to;
+    const end = endOf(t);
     seen.set(JSON.stringify([t.l, end]), { legs: t.l, end });
   }
   return [...seen.values()];

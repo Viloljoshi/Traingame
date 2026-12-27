@@ -101,7 +101,8 @@ button {
   font-weight: 700;
 }
 .routes {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
 }
 .routes button {
   flex: 1;

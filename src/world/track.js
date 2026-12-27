@@ -363,7 +363,7 @@ export class Track {
     }
   }
   posts(m, g, l, a, b) {
-    if (!/_D[SF5]$/.test(l.id)) return;
+    if (!/_D[SF5MAT]$/.test(l.id)) return;
     for (let s = Math.ceil(a / 1000) * 1000; s < b; s += 1000) {
       const p = l.at(s, {}),
         { o } = postOffset(this.index, l, s),

@@ -52,12 +52,13 @@ function onStilts(q, box, words) {
   const posts = standing(q, box);
   return posts.length > 5 ? { ...box, posts, z: Math.max(...q.decks.filter(Boolean).map((d) => d.rows[0].z), q.rail0) + 7.6 } : null;
 }
-function onPlatform(q, box) {
+function onPlatform(q, box, subway = false) {
   for (let i = 0; i < q.decks.length; i++) {
     const deck = q.decks[i];
     const at = deck?.locate(box.x, box.y, 0);
-    if (!at || at.w < 7 || deck.upper) continue;
-    const [o0, o1] = [2.6, deck.two ? at.w - 2.6 : at.w - 0.2];
+    if (!at || at.w < (subway ? 5 : 7) || deck.upper) continue;
+    const keep = subway ? 1.7 : 2.6; // metres left for people along the edge
+    const [o0, o1] = [keep, deck.two ? at.w - keep : at.w - 0.2];
     const [w, l] = [Math.min(o1 - o0, box.w), Math.min(box.l, 26)];
     const [x, y] = deck.point(at.d, (o0 + o1) / 2);
     const r = deck.row(at.d);
@@ -88,7 +89,7 @@ export function planBuildings(q, log) {
     if (CITY.has(b.kind) && (l * w > 5200 || built(q, box) > 0.3)) continue;
     let place = room(q, box);
     if (!place || place.w < 2.2 || place.l < 2.4) {
-      place = CITY.has(b.kind) ? null : onPlatform(q, box) || onStilts(q, box, words);
+      place = CITY.has(b.kind) ? null : onPlatform(q, box, b.kind === 'subway') || onStilts(q, box, words);
       const up = q.bridges.find((p) => p.kind === 'deck' && p.walk.project(box.x, box.y).d < p.w / 2 + 4);
       if (!place && up) continue; // a hall on the deck is part of the deck
       if (!place) {

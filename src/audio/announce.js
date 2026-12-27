@@ -65,7 +65,7 @@ export const expressClip = (name = '') => EXPRESSES.find(([, re]) => re.test(nam
 /**
  * What is known of a local train when it is announced.
  * @typedef {object} Local
- * @property {'CR'|'WR'} sys
+ * @property {'CR'|'WR'|'HB'} sys
  * @property {string} pf platform number
  * @property {string} to code of its last station
  * @property {boolean} fast

@@ -1,5 +1,6 @@
 // What the map does not say about the station tracks: which rails are reversing tracks, bays and home platforms, and their numbers.
 // Sources: Wikipedia station articles, etrain.info schedule pages, satellite views and the user's own knowledge; see README.
+import * as HARBOUR from './harbour/stations.mjs';
 
 /** the same rails as a running line, but signalled for trains leaving the other way as well */
 export const SHARED = {
@@ -8,7 +9,7 @@ export const SHARED = {
   VR: { 2: 'W_DS', 3: 'W_US' },
 };
 /** separate tracks: platform number, metres along the line from the station centre, metres to the right of the down fast (or down slow) line */
-export const TRACED = {
+const TRACED_MAIN = {
   CSMT: [
     ['6', 0, 8],
     ['8', 0, 44],
@@ -74,6 +75,10 @@ export const TRACED = {
   BSR: [['6', 0, 23]],
   VR: [['6', 0, 22]],
 };
+/** the separate tracks of all railways: those of the Harbour lines name the line they are measured from */
+export const TRACED = Object.fromEntries(
+  [...new Set([...Object.keys(TRACED_MAIN), ...Object.keys(HARBOUR.TRACED)])].map((code) => [code, [...(TRACED_MAIN[code] || []), ...(HARBOUR.TRACED[code] || [])]]),
+);
 /** platforms long enough for long-distance trains: metres before and after the stopping place, seen away from Mumbai */
 export const MAIL_ENDS = {
   ...Object.fromEntries('CSMT9 CSMT10 CSMT11 CSMT12 CSMT13 DR13 DR14 MMCTM1 MMCTM2 MMCTM4'.split(' ').map((k) => [k, [155, 335]])),
@@ -82,7 +87,7 @@ export const MAIL_ENDS = {
 /** the most coaches a long-distance platform holds, where that is less than the longest train has */
 export const MOST_COACHES = { CSMT8: 17 };
 /** loops that trains may enter and leave at several places: metres of track kept before and after the platform */
-export const LONG = { KYN6: [130, 440], KYN7: [130, 440] };
+export const LONG = { KYN6: [130, 440], KYN7: [130, 440], ...HARBOUR.LONG };
 /** platform tracks that curve too much to be followed from a straight frame: traced from the bend of the line beside them, starting `seed` metres off it */
 export const BENT = {
   CSMT: {
@@ -108,7 +113,7 @@ export const SNAP = {
 /** the 5th and 6th lines end before Kalyan's platforms: beyond this distance from the station centre their trains run through 6 or 7 */
 export const FIFTH_ENDS = -330;
 /** platform numbers read from other sources, where the map has none */
-export const KNOWN = {
+const KNOWN_MAIN = {
   ADH: { W_D5: '8' },
   TNA: { C_DS: '2', C_US: '4', C_DF: '5', C_UF: '6', C_D5: '7', C_U6: '8' },
   KYN: { C_DS: '2', C_US: '3', C_DF: '4', C_UF: '5' },
@@ -131,10 +136,13 @@ export const KNOWN = {
   DR: { C_DF: '10' },
   LWJ: { C_DF: '1', C_UF: '1' },
 };
+export const KNOWN = Object.fromEntries(
+  [...new Set([...Object.keys(KNOWN_MAIN), ...Object.keys(HARBOUR.KNOWN)])].map((code) => [code, { ...KNOWN_MAIN[code], ...HARBOUR.KNOWN[code] }]),
+);
 /** stations whose platforms are drawn from end to end and as wide as the map has them, also where no train of ours reaches */
 export const AS_MAPPED = new Set(['KYN']);
 /** which end stops at a buffer, where the map does not show it: 1 the end away from Mumbai */
-export const BAY = { TNA1: 1, TNA3: 0, KHPI1: 1, KHPI2: 1, BYR3: 1, BVI2: 1, CSMT6: -1, KYN6: 0, KYN7: 0, ABH2: 0 };
+export const BAY = { TNA1: 1, TNA3: 0, KHPI1: 1, KHPI2: 1, BYR3: 1, BVI2: 1, CSMT6: -1, KYN6: 0, KYN7: 0, ABH2: 0, ...HARBOUR.BAY };
 /** Andheri 8 is the 5th line itself */
 export const NOT_A_LOOP = new Set(['ADH8']);
 /**
@@ -142,10 +150,8 @@ export const NOT_A_LOOP = new Set(['ADH8']);
  * along the line from the station centre. A platform with one track only needs its width.
  */
 export const UNMAPPED = {
-  BA: [
-    { left: 'W_D_BA2', right: 'W_US', refs: ['2', '3'], u: [-130, 134] },
-    { left: 'W_DF', right: 'W_UF', refs: ['4', '5'], u: [-276, 82] },
-  ],
+  ...HARBOUR.UNMAPPED,
+  BA: [...HARBOUR.UNMAPPED.BA, { left: 'W_D_BA2', right: 'W_US', refs: ['2', '3'], u: [-130, 134] }, { left: 'W_DF', right: 'W_UF', refs: ['4', '5'], u: [-276, 82] }],
   CLA: [{ left: 'C_D_CLA3', right: 'C_US', refs: ['3', '4'], u: [-224, 146] }],
   GTR: [{ right: 'W_DS', width: 6, refs: ['1'], u: [-145, 157] }],
   BVI: [{ right: 'W_D_BVI2', width: 6, refs: ['2'], u: [-515, -211] }],

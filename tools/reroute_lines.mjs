@@ -33,6 +33,27 @@ export function endFifthAndSixth(raw, map, u) {
   const end = (raw.lines.C_D5.n - 1) * 20;
   raw.lines.C_D5.st.KYN = end + 230;
 }
+/** takes a line back from a terminus to where its platforms begin: they have tracks of their own, which carry the trains on */
+export function endAtPlatforms(raw, code, { lines, at }) {
+  for (const id of lines) {
+    const d = raw.lines[id];
+    const arrives = d.st[code] > (d.n * 20) / 2;
+    const s = d.st[code];
+    if (arrives) {
+      const n = Math.floor((s - at) / 20) + 1;
+      d.after = d.pts.slice((n - 1) * 3, (n + BEYOND) * 3);
+      Object.assign(d, { pts: d.pts.slice(0, n * 3), fl: d.fl.slice(0, n), n });
+    } else {
+      const drop = Math.ceil((s + at) / 20);
+      d.before = Array.from({ length: Math.min(BEYOND, drop) + 1 }, (_, i) => d.pts.slice((drop - i) * 3, (drop - i + 1) * 3)).flat();
+      Object.assign(d, { pts: d.pts.slice(drop * 3), fl: d.fl.slice(drop), n: d.n - drop });
+      d.st = Object.fromEntries(Object.entries(d.st).map(([c, x]) => [c, Math.round((x - drop * 20) * 10) / 10]));
+    }
+    // beyond the end of the line, so that the home signal stands before the points into the platforms
+    d.st[code] = arrives ? (d.n - 1) * 20 + 230 : -230;
+    d.pf = d.pf.filter((c) => c !== code);
+  }
+}
 /** lays a running line over another traced track between the points where the two part and meet again; changes made earlier to the same line stay */
 export function detour(raw, id, t) {
   const d = raw.lines[id];

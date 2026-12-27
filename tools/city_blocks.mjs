@@ -63,7 +63,38 @@ export const FABRIC = {
   BSR: F(0.08, 0.05, 0.62, 0.12, 0.05, 0.02, 0.06),
   NSP: F(0.16, 0.08, 0.58, 0.1, 0.02, 0.04, 0.02),
   VR: F(0.1, 0.06, 0.62, 0.12, 0.1, 0, 0),
+  // the dock side, the hutments of the east, then the planned towns beyond the creek
+  DKRD: F(0.16, 0.48, 0.12, 0.12, 0.04, 0.08, 0, 50),
+  RRD: F(0.24, 0.26, 0.06, 0.06, 0.02, 0.36, 0, 60),
+  CTGN: F(0.16, 0.34, 0.12, 0.06, 0.04, 0.28, 0, 60),
+  SVE: F(0.26, 0.3, 0.12, 0.06, 0.08, 0.16, 0.02, 80),
+  VDLR: F(0.24, 0.14, 0.42, 0.08, 0.08, 0, 0.04, 80),
+  GTBN: F(0.18, 0.1, 0.52, 0.1, 0.07, 0, 0.03, 70),
+  CHF: F(0.3, 0.06, 0.48, 0.08, 0.05, 0, 0.03, 90),
+  TKNG: F(0.18, 0.02, 0.56, 0.06, 0.14, 0, 0.04, 70),
+  CMBR: F(0.26, 0.04, 0.5, 0.12, 0.08, 0, 0, 80),
+  GV: F(0.66, 0.04, 0.16, 0.06, 0.06, 0, 0.02, 190),
+  MNKD: F(0.62, 0.02, 0.18, 0.04, 0.04, 0.02, 0.08, 170),
+  VSH: F(0.03, 0, 0.56, 0.12, 0.21, 0.02, 0.06, 30),
+  SNCR: F(0.05, 0, 0.62, 0.08, 0.17, 0.02, 0.06, 30),
+  JNJ: F(0.06, 0, 0.6, 0.06, 0.14, 0.06, 0.08, 40),
+  NEU: F(0.05, 0, 0.62, 0.1, 0.17, 0, 0.06, 40),
+  SWDV: F(0.03, 0, 0.5, 0.1, 0.29, 0, 0.08, 30),
+  BEPR: F(0.05, 0, 0.5, 0.12, 0.25, 0, 0.08, 40),
+  KHAG: F(0.03, 0, 0.44, 0.08, 0.27, 0, 0.18, 30),
+  MANR: F(0.03, 0, 0.32, 0.04, 0.16, 0, 0.45, 30),
+  KNDS: F(0.03, 0, 0.4, 0.05, 0.12, 0, 0.4, 30),
+  PNVL: F(0.12, 0.06, 0.52, 0.12, 0.1, 0, 0.08, 50),
+  KCE: F(0.26, 0.06, 0.52, 0.1, 0.05, 0, 0.01, 90),
+  DIGH: F(0.4, 0.02, 0.24, 0.04, 0.08, 0.16, 0.06, 90),
+  AIRL: F(0.1, 0, 0.5, 0.06, 0.14, 0.12, 0.08, 50),
+  RABE: F(0.24, 0, 0.32, 0.04, 0.06, 0.28, 0.06, 70),
+  GNSL: F(0.14, 0, 0.5, 0.06, 0.12, 0.12, 0.06, 50),
+  KPHN: F(0.1, 0, 0.58, 0.08, 0.12, 0.08, 0.04, 50),
+  TUH: F(0.26, 0, 0.2, 0.08, 0.06, 0.36, 0.04, 80),
 };
+/** the lines the streets are laid along */
+const ALONG = ['C_DF', 'C_DS', 'W_DF', 'H_DM', 'H_DA', 'H_DT', 'H_DV'];
 const RURAL = F(0.06, 0.02, 0.16, 0.05, 0, 0.01, 0.7, 30);
 
 /** 2 m occupancy raster over the whole corridor */
@@ -199,7 +230,7 @@ export function layCity({ net, occ, gz, nearRail, railAway, emit, street: lay, r
     }
     return [b, d];
   };
-  for (const id of ['C_DF', 'C_DS', 'W_DF']) {
+  for (const id of ALONG) {
     const l = net.lines[id],
       len = (l.n - 1) * 20;
     let block = 0;
@@ -334,7 +365,7 @@ export function layCity({ net, occ, gz, nearRail, railAway, emit, street: lay, r
   function lineAngle(x, y) {
     let b = 1e9,
       a = 0;
-    for (const id of ['C_DF', 'C_DS', 'W_DF']) {
+    for (const id of ALONG) {
       const l = net.lines[id];
       for (let i = 0; i < l.n - 1; i += 6) {
         const q = Math.hypot(l.pts[i * 3] / 100 - x, l.pts[i * 3 + 1] / 100 - y);

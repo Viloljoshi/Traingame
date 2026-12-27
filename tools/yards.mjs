@@ -6,12 +6,13 @@ import fs from 'node:fs';
 import { ROOT } from './lib.mjs';
 import { railway, platformDistance } from './world/railway.mjs';
 import { readRails, chains } from './yards/chains.mjs';
-import { fit, heights, nearest, fromPicture, STEP, ROOM } from './yards/fit.mjs';
+import { fit, heights, nearest, fromPicture, onTheGround, STEP, ROOM } from './yards/fit.mjs';
 import { SEEN } from './yards/satellite.mjs';
 import { holdsOf, standing, NAMES } from './yards/stock.mjs';
 
 const world = railway();
-const { net, index, platforms } = world;
+const { net, platforms } = world;
+const index = onTheGround(world.index);
 const site = { index, platform: platformDistance(platforms) };
 const ways = readRails().filter((w) => !w.bridge);
 const mapped = chains(ways).flatMap((c) => fit(site, c).map((t) => ({ ...t, kind: c.kind, name: c.name, source: 'map', id: String(c.ids[0]) })));

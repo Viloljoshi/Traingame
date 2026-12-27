@@ -1,6 +1,7 @@
 // Follows single rails of the OpenStreetMap track map around a station, in a frame that runs along the line.
 import { proj, readGz } from './lib.mjs';
-import { SHARED, DETOUR } from './station_config.mjs';
+import { SHARED, DETOUR, LONG } from './station_config.mjs';
+import { leaderOf } from './systems.mjs';
 
 const STEP = 10;
 const REACH = 720; // metres followed from the platform before giving up
@@ -10,6 +11,7 @@ const TAIL = 130; // metres kept on the running line after a loop has joined it,
 const rails = readGz('rail_overpass.json.gz')
   .elements.filter((e) => e.geometry && e.tags?.railway === 'rail')
   .map((e) => e.geometry.map((q) => proj(q.lat, q.lon)));
+const FAR_TAIL = 330; // the same for a track that is entered a long way before its platform
 
 export const smooth = (v, sig = 2.6) =>
   v.map((_, i) => {
@@ -68,16 +70,15 @@ export class Tracer {
     return this.net.order.WR.includes(code) ? 'W' : 'C';
   }
   reference(code, sys, net = this.map) {
-    return ['F', 'S'].map((k) => net.lines[`${sys}_D${k}`]).find((l) => l.st[code] !== undefined);
+    return leaderOf(net.lines, code, sys);
   }
   /** u runs along the line, o to the right of it, both measured from the station centre */
   frame(code, sys) {
     const key = code + sys;
-    if (!this.frames.has(key)) this.frames.set(key, this.makeFrame(code, sys));
+    if (!this.frames.has(key)) this.frames.set(key, this.makeFrame(code, sys, this.reference(code, sys)));
     return this.frames.get(key);
   }
-  makeFrame(code, sys) {
-    const ref = this.reference(code, sys);
+  makeFrame(code, sys, ref) {
     const c = ref.at(ref.st[code], {});
     const to = ([x, y]) => [(x - c.x) * c.tx + (y - c.y) * c.ty, (x - c.x) * c.ty - (y - c.y) * c.tx];
     const from = ([u, o]) => [c.x + c.tx * u + c.ty * o, c.y + c.ty * u - c.tx * o];
@@ -92,15 +93,24 @@ export class Tracer {
       });
     return { to, from, at: (u) => near.flatMap((P) => cut(P, u)), mains: (u) => mains.flatMap((m) => cut(m.P, u).map((o) => [o, m.id])) };
   }
+  /** a line around a station, in the station's frame */
+  course(line, frame, u0) {
+    const [x, y] = frame.from([u0, 0]);
+    const s0 = line.project(x, y).s;
+    const P = [];
+    for (let d = -REACH - 100; d <= REACH + 100; d += 20) if (s0 + d >= 0 && s0 + d <= line.len) P.push(line.at(s0 + d, {}));
+    return P.map((q) => frame.to([q.x, q.y]));
+  }
   /** follow one rail away from the platform until it joins a running line or ends at a buffer; offsets are taken relative to a running line, so curves do not matter */
-  follow(frame, u0, o0, dir, refId) {
+  follow(frame, u0, o0, dir, refId, { whole = false, tail = TAIL } = {}) {
     const out = [];
-    const base = (u) => frame.mains(u).find((q) => q[1] === refId)?.[0];
+    const course = whole ? this.course(this.map.lines[refId], frame, u0) : null; // the running line itself may end short of its platform
+    const base = (u) => (course ? cut(course, u)[0] : frame.mains(u).find((q) => q[1] === refId)?.[0]);
     let rel = o0 - (base(u0) ?? 0);
     let slope = 0;
     let joined = null;
     let shared = 0;
-    for (let u = u0 + dir * STEP; Math.abs(u - u0) <= REACH && shared < TAIL; u += dir * STEP) {
+    for (let u = u0 + dir * STEP; Math.abs(u - u0) <= REACH && shared < tail; u += dir * STEP) {
       const zero = base(u) ?? 0;
       const guess = zero + rel + slope * STEP;
       const M = frame.mains(u).sort((a, b) => Math.abs(a[0] - guess) - Math.abs(b[0] - guess));
@@ -199,29 +209,35 @@ export class Tracer {
     return { code, P: resample(P, 20) };
   }
   /** the whole track through one platform, from the running line it leaves to the one it joins */
-  trace(code, [no, u0, o0]) {
-    const sys = this.systemOf(code);
-    const frame = this.frame(code, sys);
+  trace(code, [no, u0, o0, on]) {
+    const sys = on ? on[0] : this.systemOf(code);
+    const lead = on ? this.map.lines[on] : this.reference(code, sys);
+    const frame = on ? this.makeFrame(code, sys, lead) : this.frame(code, sys);
     const seed = frame.at(u0).reduce((b, q) => (Math.abs(q - o0) < Math.abs(b - o0) ? q : b), 1e9);
     if (Math.abs(seed - o0) > 3) throw new Error(`${code} platform ${no}: no rail near ${o0} m`);
-    const id = DETOUR[code] ? DETOUR[code].line.replace('_D', '_U') : this.reference(code, sys).id;
-    const back = this.follow(frame, u0, seed, -1, id);
-    const on = this.follow(frame, u0, seed, 1, id);
-    const line = [...back.out.reverse(), [u0, seed], ...on.out];
+    const id = DETOUR[code] && !on ? DETOUR[code].line.replace('_D', '_U') : lead.id;
+    const how = { whole: !!on, tail: on && LONG[code + no] ? FAR_TAIL : TAIL };
+    const back = this.follow(frame, u0, seed, -1, id, how);
+    const ahead = this.follow(frame, u0, seed, 1, id, how);
+    const line = [...back.out.reverse(), [u0, seed], ...ahead.out];
     const o = smooth(line.map((q) => q[1]));
     const P = resample(
       line.map((q, i) => frame.from([q[0], o[i]])),
       20,
     );
+    const towards = lead.dir < 0; // measured from a line that runs back: turned round, so that every track is noted going away
+    if (towards) P.reverse();
+    const bay = back.end !== null ? -1 : ahead.end !== null ? 1 : 0;
+    const joins = [back.joined, ahead.joined];
     return {
       no,
       code,
       sys,
       P,
       s: along(P, frame.from([u0, seed])),
-      bay: back.end !== null ? -1 : on.end !== null ? 1 : 0,
-      joins: [back.joined, on.joined],
-      ref: this.reference(code, sys, this.net),
+      bay: towards ? -bay : bay,
+      joins: towards ? joins.reverse() : joins,
+      ref: on ? lead : this.reference(code, sys, this.net),
       own: true,
     };
   }

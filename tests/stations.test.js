@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import { Network } from '../src/sim/network.js';
 import { locate, platformsOf, raise } from '../src/world/stations/raise.js';
 import { clearTile, sortSites } from '../src/world/stations/sites.js';
+import { codeOf, lookName } from '../src/world/stations/looks.js';
 import { TrackIndex } from '../src/world/trackIndex.js';
 
 const read = (f) => JSON.parse(fs.readFileSync(new URL(`../public/data/${f}`, import.meta.url)));
@@ -15,8 +16,8 @@ const TRAIN = 1.83; // half the width of a coach
 const DECK = 1.55; // the platforms themselves may come this near, as in platforms.test.js
 const PILLAR = 2.3; // least distance from a track centre to anything that holds a bridge up
 const HIGH = 6.1; // nothing may hang lower than this over a track
-const linesAt = (code) => {
-  const at = all.filter((l) => l.st[code] !== undefined);
+const linesAt = (name) => {
+  const at = all.filter((l) => l.st[codeOf(name)] !== undefined && (l.sys === 'HB') === !!looks[name].harbour);
   return all.filter((l) => l.sys === at[0].sys);
 };
 /** places where a track ends, where its buffer stop stands on it */
@@ -25,7 +26,7 @@ const atEnd = (x, y) => ends.some((p) => Math.hypot(p.x - x, p.y - y) < 6);
 const built = new Map();
 let [longest, spent] = [0, 0];
 for (const code of Object.keys(looks)) {
-  const steps = raise(net, linesAt(code), code, looks[code], { index });
+  const steps = raise(net, linesAt(code), codeOf(code), looks[code], { index });
   const from = performance.now();
   for (;;) {
     const a = performance.now();
@@ -46,14 +47,16 @@ test('every station of the network has a look and can be built', () => {
       .join(' '),
     '',
   );
-  assert.equal(built.size, 80);
+  assert.equal(built.size, 122);
+  for (const c of net.order.HB) assert.ok(looks[lookName(looks, 'HB', c)].harbour, c);
+  for (const c of [...net.order.CR, ...net.order.WR]) assert.ok(!looks[lookName(looks, 'CR', c)].harbour, c);
   for (const [code, { kits }] of built)
     for (const [name, k] of kits.all()) for (let i = 0; i < k.n * 3; i++) if (!Number.isFinite(k.pos[i])) assert.fail(`${code} ${name}`);
   assert.ok(spent / built.size < 400, `${(spent / built.size).toFixed(0)} ms for a station`);
 });
 test('every platform where trains stop is there, with its sides', () => {
   for (const [code, { islands, sides }] of built) {
-    assert.equal(islands.filter((i) => i.faces.length).length, platformsOf(net, code).length, code);
+    assert.equal(islands.filter((i) => i.faces.length).length, platformsOf(net, codeOf(code), !!looks[code].harbour).length, code);
     for (const s of sides) assert.ok(s.line && s.roads.length && s.isl.rows.length, code);
   }
 });

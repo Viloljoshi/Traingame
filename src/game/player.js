@@ -31,6 +31,7 @@ export class Player {
     t.span(t.spans);
     sim.mark();
     if (t.si > 0) sim.preload(t);
+    if (o.aboard) t.pax = o.aboard; // who stayed on when the train changed direction
     sim.arrive(t);
     t.dwellEnd = Math.max(sim.t + 25, t.stops[t.si].d);
     sim.stats.stops--;
@@ -314,7 +315,7 @@ export class Player {
     const d = n.p - t.p;
     if (!n.called && d < Math.min(Math.max(420, t.v * 42), t.stops[t.si - 1] ? (n.p - t.stops[t.si - 1].p) * 0.72 : 1200)) {
       n.called = true;
-      this.emit('announce', { stop: n, last });
+      this.emit('announce', { stop: n, last: last && !t.trip.at }); // a train that only changes direction there does not end
     }
     this.still = t.v < 0.05 ? this.still + dt : 0;
     // at the end of the line a train that stopped somewhat short or long is in all the same
@@ -359,11 +360,11 @@ export class Player {
     if (this.finished || t.doorWait || !(this.doors || t.doorsOpen)) return;
     this.off += dt;
     const need = Math.max(20, t.minDwell - t.arr);
-    t.pax = Math.round(this.riders * Math.max(0, 1 - this.off / need) ** 1.3);
+    if (!t.trip.at) t.pax = Math.round(this.riders * Math.max(0, 1 - this.off / need) ** 1.3);
     if (this.off < need) return;
     this.finished = true;
     this.ready = true;
-    this.emit('msg', { kind: 'clear', text: 'All passengers are off. End of the run.' });
+    this.emit('msg', { kind: 'clear', text: t.trip.at ? 'Change ends here: the train goes on in the other direction.' : 'All passengers are off. End of the run.' });
     this.emit('finish');
   }
   depart() {

@@ -29,9 +29,26 @@ export const NODES = {
   BSR: { p: 0.32, lo: 20, hi: 100, throat: 45, why: 'Diva line train crossing at Vasai Road' },
   VR: { p: 0.45, lo: 20, hi: 120, throat: 30, why: 'waiting for a platform at Virar' },
 };
+/** the same on the Harbour and Trans-Harbour lines, which have platforms and junctions of their own at the stations they share */
+const HARBOUR = {
+  CSMT: { p: 0.4, lo: 15, hi: 70, throat: 30, why: 'waiting for one of the two Harbour platforms at CSMT' },
+  VDLR: { p: 0.35, lo: 15, hi: 75, throat: 45, why: 'Goregaon and Panvel trains crossing at Wadala Road' },
+  CLA: { p: 0.2, lo: 10, hi: 45, throat: 50, why: 'platform occupied at Kurla' },
+  MNKD: { p: 0.12, lo: 10, hi: 40, throat: 60, why: 'platform occupied at Mankhurd' },
+  VSH: { p: 0.3, lo: 15, hi: 70, throat: 45, why: 'Vashi local reversing at platform 3' },
+  TUH: { p: 0.2, lo: 10, hi: 50, throat: 50, why: 'Vashi and Panvel trains parting at Turbhe' },
+  NEU: { p: 0.28, lo: 15, hi: 70, throat: 45, why: 'Thane line train crossing at Nerul' },
+  BEPR: { p: 0.28, lo: 15, hi: 70, throat: 45, why: 'Belapur local reversing at platform 2' },
+  PNVL: { p: 0.4, lo: 15, hi: 90, throat: 30, why: 'waiting for a platform at Panvel' },
+  BA: { p: 0.25, lo: 10, hi: 50, throat: 45, why: 'Bandra local reversing' },
+  GMN: { p: 0.35, lo: 15, hi: 75, throat: 30, why: 'waiting for a platform at Goregaon' },
+  TNA: { p: 0.38, lo: 15, hi: 80, throat: 30, why: 'waiting for platform 9 or 10 at Thane' },
+};
+/** the busy places of a railway: 'CR', 'WR' or 'HB' */
+export const nodesOf = (sys) => (sys === 'HB' ? HARBOUR : NODES);
 /** seconds to hold this train at the home signal of a node, or 0 */
-export function holdFor(code, rand, peak, chaos, late = 0) {
-  const n = NODES[code];
+export function holdFor(code, rand, peak, chaos, late = 0, sys = 'CR') {
+  const n = nodesOf(sys)[code];
   if (!n || !chaos) return 0;
   if (rand() > n.p * (peak ? 1 : 0.35) * Math.min(1.6, 0.5 + chaos * 0.5)) return 0;
   return (n.lo + (n.hi - n.lo) * rand() ** 1.6) * (peak ? 1 : 0.6) * (late > 600 ? 0.5 : 1);

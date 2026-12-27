@@ -13,7 +13,7 @@ const yards = sidings(J('yards.json'));
 const names = J('world/index.json').tiles;
 const tile = (k) => J(`world/${k}.json`);
 const CAR = 3.66;
-const nearest = (x, y, r = 12) => index.clearance(x, y, -100, 1000) < r && index.clearance(x, y, -100, 1000);
+const nearest = (x, y, z = 450, r = 12) => index.clearance(x, y, z - 550, z + 5.5) < r && index.clearance(x, y, z - 550, z + 5.5); // a flyover above does not count
 
 test('sidings of Badlapur and Ambernath are there, measured on the satellite picture', () => {
   for (const [code, n] of [
@@ -31,7 +31,7 @@ test('sidings of Badlapur and Ambernath are there, measured on the satellite pic
 test('sidings keep 3 m from the centre of every running line, except at their points', () => {
   for (const t of yards)
     t.P.slice(t.clear[0], t.clear[1] + 1).forEach((p) => {
-      const d = nearest(p.x, p.y);
+      const d = nearest(p.x, p.y, p.z);
       assert.ok(d === false || d - 0.838 > 3 - 0.01, `${t.code} ${t.id}: ${d} m`);
     });
 });
@@ -45,7 +45,7 @@ test('trains left standing touch neither a running train nor one another', () =>
   }
   for (const c of all) {
     for (const f of [-9, 0, 9]) {
-      const d = nearest(c.x + c.dx * f, c.y + c.dy * f);
+      const d = nearest(c.x + c.dx * f, c.y + c.dy * f, c.z);
       assert.ok(d === false || d > CAR + 0.6, `${c.t.code} ${c.t.id}: ${d} m from a running line`);
     }
     for (let i = -1; i <= 1; i++)

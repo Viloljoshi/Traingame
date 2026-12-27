@@ -1,11 +1,14 @@
 // Interlocking: who may cross from one line to another, and what must stand still while they do.
 import { dueBefore } from './timekeeping.js';
+import { expressFirst, hadEnough, hasPriority, patience, tell } from './precedence.js';
 const TOUCH = 3.95; // metres between track centres below which two trains would hit
 const ROOM = 25; // metres kept beyond a train
 const CLOSE = 1300; // metres from the points at which a train asks for them
 const PATIENCE = 40; // seconds of waiting before other trains are held back for this one
 const FAIR = 100; // seconds after which a waiting train goes before others that came later
 const COURTESY = 240; // seconds a train waits at most for others that are due before it
+const TURNED = 90; // seconds an express waits at most for a local that has given way often enough
+export const LEAVES = 40; // metres beyond the points that have to be free on the line a train leaves
 const CLEAR = 15; // metres a tail has to be past a crossing before it is free again
 const GIVE_UP = 90; // seconds an unused crossing is kept before the next train gets its turn
 
@@ -63,6 +66,15 @@ const overlap = (a, b, gap = 0) => a.line === b.line && a.lo - gap < b.hi && b.l
 /** the signal that keeps trains out of a foul stretch */
 const guard = (f) => (f.whole ? 0 : (f.line.sig[f.blk - 1]?.s ?? (f.line.loop ? f.lo - 2 : 0)));
 
+/** do these points lead onto a line between a crossing there and the signal that guards it? Then no signal keeps the two apart */
+const slipsPast = (j, f) => !f.whole && j.B === f.line && j.sB + j.bl > guard(f) && j.sB < f.hi;
+
+/** does a train on points `o` come onto the line that a train on points `j` is just leaving? Its lamp would drop back to red */
+const joinsAhead = (o, j) => o.B === j.A && o.sB + o.bl > j.road.lo && o.sB < j.sA + j.bl + LEAVES;
+
+/** the last signal before the points on the line that is joined; it may stand one before the guard, and drops to red as the train comes in */
+const entry = (j, f) => (f.line === j.B && !f.whole ? (j.B.sig[j.B.block(j.sB + 1) - 1]?.s ?? -Infinity) : -Infinity);
+
 /** a train that cannot stop short of the guard signal any more */
 function committed(train, gap) {
   return train.v > 0.3 && gap < (train.v * train.v) / (train.rake.serviceB ? 0.5 : 1.3) + train.v * 4 + 20;
@@ -114,6 +126,16 @@ export class Interlocking {
     const { t } = this.sim;
     for (const j of this.sim.net.jns.values()) if ((j.B === loop || j.B === loop.twin) && j.want && j.want !== tr && t - j.since > 45) return true;
     return false;
+  }
+  /** tells a local at a red signal on the straight road that the points beyond are set, or kept, for an express */
+  explain(tr) {
+    const q = tr.path.sig[tr.sg];
+    if (tr.express || !q || q.j || q.p - tr.p > CLOSE) return;
+    for (const j of this.sim.net.jns.values()) {
+      const x = j.owner || (j.pend && j.want);
+      if (!x || x === tr || !hasPriority(this.sim, x)) continue;
+      if (j.foul.some((f) => f.line === q.line && f.blk === q.g.i + 1 && !f.whole && !f.done && (j.owner || f.pend))) return tell(this.sim, tr, x);
+    }
   }
   mark() {
     for (const j of this.sim.net.jns.values()) if (j.owner || j.pend) for (const f of j.foul) if (!f.whole && !f.done && (j.owner || f.pend)) f.line.hold[f.blk] = 1;
@@ -169,7 +191,7 @@ export class Interlocking {
       if (j.owner === tr) {
         this.release(tr, q);
         if (tr.p - tr.len > q.end) this.free(j);
-        else if (this.idle(tr, q)) {
+        else if (this.idle(tr, q) || this.givesBack(tr, q)) {
           this.free(j);
           tr.standBack = t + 35;
         }
@@ -192,6 +214,11 @@ export class Interlocking {
       return;
     }
   }
+  /** a local with the road set that has not moved yet gives it back when an express needs the rails */
+  givesBack(tr, q) {
+    if (tr.player || tr.v > 0.1 || tr.p > (q.sig ? q.sig.p : q.p - 60) + 1) return false;
+    return tr.state === 'dwell' && tr.dwellEnd - this.sim.t > 5 && !!expressFirst(this.sim, tr, q.j);
+  }
   /** given the points but standing still short of them */
   idle(tr, q) {
     const stop = q.sig ? q.sig.p : q.p - 60;
@@ -204,6 +231,8 @@ export class Interlocking {
     const mine = [...j.foul, j.road];
     for (const o of this.sim.net.jns.values()) {
       if (o === j || !o.owner || o.owner === tr) continue;
+      if (o.foul.some((f) => !f.done && slipsPast(j, f)) || j.foul.some((f) => slipsPast(o, f))) return true;
+      if (joinsAhead(o, j) || (o.road && joinsAhead(j, o))) return true;
       const road = o.road && o.owner.p - o.owner.len < (o.owner.path.jn.find((q) => q.j === o)?.p ?? Infinity) ? [o.road] : [];
       if ([...o.foul.filter((f) => !f.done), ...road].some((x) => mine.some((f) => overlap(x, f, APART)))) return true;
     }
@@ -216,6 +245,7 @@ export class Interlocking {
       if (o === j || o.owner || !o.want || o.want === tr || o.futile || !o.road) continue;
       const theirs = this.sim.t - o.since;
       if (theirs < FAIR || theirs <= waited || !this.sim.trains.includes(o.want)) continue;
+      if (hasPriority(this.sim, tr) && !o.want.express && theirs < COURTESY) continue;
       const rails = [...o.foul, o.road];
       if (rails.some((x) => x.line.tr.some((s) => s.t === tr && s.b > x.lo - 2 && s.a < x.hi + 2))) continue;
       if (rails.some((x) => mine.some((f) => overlap(x, f, APART)))) return true;
@@ -226,18 +256,20 @@ export class Interlocking {
     const { j } = q;
     j.foul.forEach((f) => (f.pend = false));
     j.pend = false;
-    const behind = waited < COURTESY && dueBefore(tr, q);
-    const turn = !behind && waited > PATIENCE && Math.floor(waited / 60) % 3 !== 2; // now and then the others are let through
+    const behind = (waited < COURTESY && dueBefore(tr, q)) || !!expressFirst(this.sim, tr, j);
+    const turn = !behind && waited > patience(this.sim, tr, PATIENCE) && Math.floor(waited / 60) % 3 !== 2; // now and then the others are let through
     j.futile = true;
     if (this.noRoomBeyond(tr, q)) {
       // a full road ahead: keep others from filling it up again, so that a gap opens for this train
-      if (turn) for (const f of j.foul) if (f.line === j.B && !f.whole) f.pend = j.pend = true;
+      const tooLate = (f) => f.line.tr.some((s) => s.t !== tr && s.b <= guard(f) && committed(s.t, guard(f) - s.b));
+      if (turn) for (const f of j.foul) if (f.line === j.B && !f.whole && !tooLate(f)) f.pend = j.pend = true;
       return;
     }
     // the rails between the signal and the points are needed as well
     j.road = { line: j.A, lo: q.sig && q.sig.line === j.A ? q.sig.g.s : j.sA - 60, hi: j.sA + j.bl * 0.5 };
     if (this.sim.ontoSingle(j) && this.sim.metOnSingle(tr)) return;
     if (behind || this.clashes(tr, j) || this.mustYield(tr, j, waited)) return;
+    if (hasPriority(this.sim, tr) && waited < TURNED && this.localsTurn(j)) return;
     let ok = true;
     let futile = false; // somebody stands on the crossing itself: holding back others would not help
     for (const f of j.foul) {
@@ -249,6 +281,7 @@ export class Interlocking {
           ok = false;
           futile ||= s.t.v < 0.1 && (s.t.state === 'run' || f.whole);
         } else if (s.b <= gs && gs - s.b < 1000 && committed(s.t, gs - s.b)) can = false;
+        else if (s.b <= entry(j, f) && committed(s.t, entry(j, f) - s.b)) can = false;
       }
       if (!can) ok = false;
       else if (turn && !f.whole) f.pend = true;
@@ -257,6 +290,10 @@ export class Interlocking {
     if (futile) j.foul.forEach((f) => (f.pend = false));
     j.pend = j.foul.some((f) => f.pend);
     if (ok) this.grant(tr, j);
+  }
+  /** does a local stand before this crossing that has let enough expresses go first? */
+  localsTurn(j) {
+    return j.foul.some((f) => !f.whole && f.line.tr.some((s) => hadEnough(s.t) && s.t.state === 'run' && s.t.v < 1 && s.b <= guard(f) && guard(f) - s.b < 60));
   }
   grant(tr, j) {
     tr.idleSince = 0;

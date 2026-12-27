@@ -1,6 +1,6 @@
 # Mumbai Local Simulator
 
-Drive the Central and Western Railway suburban trains of Mumbai in the browser: CSMT to Khopoli and Kasara, Churchgate to Virar and Dahanu Road.
+Drive the suburban trains of Mumbai in the browser: Central from CSMT to Khopoli and Kasara, Western from Churchgate to Virar and Dahanu Road, Harbour from CSMT to Panvel and to Goregaon, Trans-Harbour from Thane to Vashi and Panvel.
 Every local in the timetable runs around you, with the expresses between them, all under the same signals and points as your own train.
 
 **Play it in the browser: https://viloljoshi.github.io/Traingame/** (a computer with a keyboard and a graphics card)
@@ -37,15 +37,29 @@ In the outside views, `I` (or a click on a train) shows one quiet line over it: 
 
 ## What is real and what is modelled
 
-| Taken from data                                                                               | Modelled                                                                                       |
-| --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Track positions, buildings, water and roads: OpenStreetMap (ODbL)                             | Signal positions, spacing 400 to 900 m by section                                              |
-| Locals: Central timetable of 05.10.2024, Western of 01.09.2026, Central AC list of 16.04.2025 | Express timings between their published stops                                                  |
-| Terrain: Terrarium elevation tiles                                                            | Crowds by hour and direction, boarding times, delays and faults                                |
-| Station roofs, bridges and buildings: read off satellite pictures                             | Where the map is empty: filler buildings, trees, streets                                       |
-| Platform numbers: etrain.info, station articles and people who ride the line                  | Platforms with no published number, given by the traffic rules in `tools/assign_platforms.mjs` |
+| Taken from data                                                                                                                                                      | Modelled                                                                                       |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Track positions, buildings, water and roads: OpenStreetMap (ODbL)                                                                                                    | Signal positions, spacing 400 to 900 m by section                                              |
+| Locals: Central timetable of 05.10.2024, Western of 01.09.2026, Central AC list of 16.04.2025, and the Harbour and Trans-Harbour tables in `data-src/stop_times.csv` | Express timings between their published stops                                                  |
+| Terrain: Terrarium elevation tiles                                                                                                                                   | Crowds by hour and direction, boarding times, delays and faults                                |
+| Station roofs, bridges and buildings: read off satellite pictures                                                                                                    | Where the map is empty: filler buildings, trees, streets                                       |
+| Platform numbers: etrain.info, station articles and people who ride the line                                                                                         | Platforms with no published number, given by the traffic rules in `tools/assign_platforms.mjs` |
 
 Trains fill up from the traffic itself: each station has a daily number of passengers, spread over the hours and directions, and the people for a far station crowd into the few trains that go there. That is why Badlapur and Karjat trains leave Thane packed in the evening. The numbers follow press reports of station footfall.
+
+### Expresses before locals
+
+On the Central line an express goes first at points. A local that would get in its way within the next three minutes is sometimes (three times in four) kept at its signal, at most three minutes at one place and at two places on one run; the display names the train it waits for. A local that is ten minutes late, or has given way for four minutes, is let go. These limits are for the controller's choice; a local also waits, as for any train, while points are already set for an express. Expresses also mostly get their platform at once. The rules are in `src/sim/precedence.js`; how often the real controllers decide so is not published, so the numbers are modelled. The Western and Harbour lines keep to first come, first served.
+
+### Harbour and Trans-Harbour
+
+874 locals a day on four pairs of tracks: CSMT to Panvel, Wadala Road to Goregaon, Thane to Nerul, and the link from Turbhe to Vashi. The rails follow the OpenStreetMap track map, and the bridges on it: the viaduct through Sandhurst Road, the flyover of the up line at Wadala Road, the bridges either side of King's Circle, the flyover at Khar, the crossing of Thane creek before Vashi (1.9 km), the creek between Kharghar and Mansarovar, and those on the way out of Thane.
+
+- A train between Goregaon and Panvel changes direction at Wadala Road. It has a number for each half; at the end of the first the game offers to go on with the second.
+- The limit is 80 km/h, and 95 beyond Tilak Nagar since June 2024. Nothing was found about a higher one on the Trans-Harbour line.
+- Which sort of rake works which train, and how many people use each station, is modelled: no list of either was found.
+- Where the lines run beside another railway its tracks are there, but no trains run on them. The line to Uran is not built.
+- Marathi and Hindi names of the Harbour stations are spoken by a voice of the Mac (Lekha) until the SYSPIN voice has said them.
 
 Kalyan's platforms have the length and width of their outlines on OpenStreetMap from end to end (`AS_MAPPED` in `tools/station_config.mjs`). Satellite pictures show platform 6/7 some 100 m longer towards Mumbai than the map; that part is not built, as the 5th and 6th lines join there.
 
@@ -80,16 +94,16 @@ This is a fan-made game, not connected with Indian Railways.
 
 Only needed when the track or timetable data changes. Run from this folder, in this order; `net.json` must be finished before the later steps.
 
-1. `tools/lines.mjs`, `tools/build_net.mjs`, `tools/space_lines.mjs`, `tools/level_lines.mjs`: the running lines
-2. `tools/platform_faces.mjs`, `tools/build_loops.mjs`: platforms and station tracks
-3. `tools/yards.mjs`, then `node --max-old-space-size=6000 tools/build_world.mjs` (about 2 minutes): sidings, city and land
-4. `tools/build_station_looks.mjs`: stations
-5. `tools/build_trips.mjs`, `tools/assign_platforms.mjs`: services and their platforms
-6. `tools/make_voices.mjs` (macOS, ffmpeg): announcer clips. Marathi and Hindi phrases from `tools/announcer/script.mjs` have to be said beforehand with the SYSPIN models, one wav each; then `tools/announcer/clear_names.py`, once, swaps slurred station names for the best take
+1. `tools/lines.mjs`, `tools/build_net.mjs`, `tools/space_lines.mjs`, `tools/level_lines.mjs`: the running lines. `tools/harbour/trace.mjs`, `tools/harbour/build.mjs`: those of the Harbour and Trans-Harbour lines
+2. `tools/platform_faces.mjs`, `tools/build_loops.mjs`, `tools/short_bridges.mjs`: platforms, station tracks and lanes under the line
+3. `tools/build_trips.mjs`, `tools/assign_platforms.mjs`: services and their platforms
+4. `tools/yards.mjs`, then `node --max-old-space-size=6000 tools/build_world.mjs` (about 2 minutes): sidings, city and land
+5. `tools/build_station_looks.mjs`: stations
+6. `tools/make_voices.mjs` (macOS, ffmpeg): announcer clips. Marathi and Hindi phrases from `tools/announcer/script.mjs` have to be said beforehand with the SYSPIN models, one wav each (until then Lekha, a voice of the Mac, says them); then `tools/announcer/clear_names.py`, once, swaps slurred station names for the best take
 
 ## Checking
 
-- `node tools/drive_all.mjs CR 0 4` drives a quarter of all Central route patterns from end to end on autopilot and reports collisions and long stops. `tools/drive_all.sh <folder>` does all of them.
+- `node tools/drive_all.mjs CR 0 4` drives a quarter of all Central route patterns from end to end on autopilot and reports collisions and long stops. `tools/drive_all.sh <folder>` does all of them, on all three railways.
 - `node tools/shot.mjs "train=95316&auto=1" steps.mjs out/` takes pictures of the running game.
 - `node tools/render_sound.mjs` writes the sound of a real stretch to a file.
 

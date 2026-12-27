@@ -73,7 +73,11 @@ async function boot() {
   const action = (a) => {
     if (a === 'resume') game?.pause(false);
     else if (a === 'restart') start(last);
-    else {
+    else if (a === 'onward') {
+      // the second half of a train that changes direction
+      const trip = trips.find((t) => t.sys === last.trip.sys && t.n === last.trip.nx);
+      start({ ...last, trip: trip || last.trip, startStop: 0, aboard: trip && game?.p.t.pax });
+    } else {
       game?.dispose();
       game = null;
       hud.show(false);

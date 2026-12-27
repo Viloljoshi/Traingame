@@ -51,7 +51,7 @@ test('every platform number can be announced in every sort of call', () => {
   assert.ok(platforms.includes('1A') && platforms.includes('12'));
   allThere(
     platforms.flatMap((pf) =>
-      ['CR', 'WR'].flatMap((sys) => [
+      ['CR', 'WR', 'HB'].flatMap((sys) => [
         { kind: 'local', sys, to: 'DDR', fast: false, cars: 12, pf, at: 'come' },
         { kind: 'local', sys, to: 'DDR', fast: false, cars: 12, pf, at: 'stand' },
         { kind: 'ends', sys, pf, at: 'come' },
@@ -147,7 +147,7 @@ test('one stop is a stop, several are stations', () => {
 });
 
 test('Marathi first, then Hindi, then English, on both railways', () => {
-  for (const [kind, sys] of Object.keys(CALLS).flatMap((k) => ['CR', 'WR'].map((s) => [k, s]))) {
+  for (const [kind, sys] of Object.keys(CALLS).flatMap((k) => ['CR', 'WR', 'HB'].map((s) => [k, s]))) {
     const call = {
       kind,
       sys,

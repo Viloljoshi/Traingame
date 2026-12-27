@@ -158,6 +158,28 @@ const KINDS = {
         for (let a = -b.l / 2 + 3; a < b.l / 2 - 1.5; a += 6.6) k.small.box(...f.at(a, s * (b.w / 2 + 0.5), i * 3.1), 2.6, 1, 0.95, f.yaw, shade(b.c, 0.86));
     flat(k, f, b.l, b.w, top, b.r, b.c);
   },
+  /** the office blocks beside Vashi and Belapur: glass between white fins, the top cut off at a slant */
+  office(k, f, b) {
+    const top = walls(k, f, { l: b.l, w: b.w, storeys: Math.max(4, b.h), high: 3.6, bay: 4, wall: b.c, ground: 'shutter', upper: 'glass', band: '#ece9e0' });
+    for (const s of [-1, 1]) k.frame.box(...f.at((s * b.l) / 2, 0), 1, b.w + 1.2, top + 1.5, f.yaw, '#ece9e0');
+    const at = (a, o, z) => f.at((a * b.l) / 2, (o * b.w) / 2, top + z);
+    k.sheet.quad(at(-1, 1, 0.2), at(1, 1, 5.5), at(1, -1, 5.5), at(-1, -1, 0.2), '#d9dedd');
+    k.frame.quad(at(1, -1, 0), at(1, 1, 0), at(1, 1, 5.5), at(1, -1, 5.5), '#ece9e0');
+    for (const o of [-1, 1]) k.frame.quad(at(-1, o, 0), at(1, o, 0), at(1, o, 5.5), at(-1, o, 0.2), '#ddd9ce');
+  },
+  /** the head of a stair that goes down to a passage below the tracks */
+  subway(k, f, b) {
+    const [l, w] = [b.l, Math.min(b.w, 3.4)];
+    for (const s of [-1, 1]) {
+      k.frame.box(...f.at(0, (s * w) / 2), l, 0.22, 1.05, f.yaw, '#cfc8b8');
+      k.small.bar(f.at(-l / 2, (s * w) / 2, 1.2), f.at(l / 2, (s * w) / 2, 1.2), 0.07, '#a9b0b4');
+    }
+    k.frame.box(...f.at(l / 2, 0), 0.22, w, 1.05, f.yaw, '#cfc8b8');
+    const n = Math.max(4, Math.round(l / 0.6));
+    for (let i = 0; i < n; i++) k.frame.box(...f.at(-l / 2 + (l * (i + 0.5)) / n, 0), l / n, w - 0.2, 0.015, f.yaw, shade('#8d867a', 1 - (0.92 * i) / n));
+    for (const o of [-1, 1]) k.small.box(...f.at(-l / 2, (o * w) / 2), 0.16, 0.16, 2.9, f.yaw, '#7d8a90');
+    k.small.box(...f.at(-l / 2, 0, 2.4), 0.12, w, 0.6, f.yaw, '#1f3f7a');
+  },
   hospital(k, f, b) {
     KINDS.flats(k, f, { ...b, c: '#e9ebe6' });
     const at = (z, l, h) => k.frame.box(...f.at(0, b.f * (b.w / 2 + 0.2), z), l, 0.3, h, f.yaw, '#c8261c');

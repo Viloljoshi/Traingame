@@ -2,7 +2,8 @@
 // Buildings, water, parks, roads: OpenStreetMap (ODbL). Where the map is thin, plausible filler buildings are added and flagged.
 import fs from 'node:fs';
 import { ROOT, src, proj, readGz } from './lib.mjs';
-import { elev } from './fetch_dem.mjs';
+import { elev as measured } from './fetch_dem.mjs';
+import { withoutBridges } from './world/crossing.mjs';
 import { layCity, Raster } from './city_blocks.mjs';
 import { waters, widthOf } from './world/water.mjs';
 import { distanceTo } from './world/distance.mjs';
@@ -18,6 +19,7 @@ const yards = JSON.parse(fs.readFileSync(ROOT + '/public/data/yards.json')).yard
 );
 const { platforms, net: running } = railway();
 const toPlatform = platformDistance(platforms);
+const elev = withoutBridges([running.lines.H_DM], measured); // the creek at Vashi
 const out = ROOT + '/public/data/world';
 fs.mkdirSync(out, { recursive: true });
 const hash = (a, b, c = 0) => {
@@ -111,7 +113,7 @@ const inYard = (x, y) => {
   yardH.near(x, y, 4, (v) => (hit ||= Math.hypot(v[0] - x, v[1] - y) < 4));
   return hit;
 };
-/* ---------- other rails (harbour line, sidings, yards) as scenery ---------- */
+/* ---------- other rails (sidings, yards) as scenery ---------- */
 let sidings = 0;
 for (const e of readGz('rail_overpass.json.gz').elements) {
   if (e.type !== 'way' || !e.geometry || !/^(rail|light_rail|subway|narrow_gauge)$/.test(e.tags?.railway || '') || e.tags.tunnel === 'yes') continue;
@@ -442,6 +444,8 @@ const RURAL = {
   BUD: [1300, 0.8],
   ABY: [900, 0.6],
   DIVA: [1300, 0.85],
+  MANR: [1000, 0.6],
+  KNDS: [1000, 0.6],
 };
 const free = (x, y, r) => {
   let ok = true;

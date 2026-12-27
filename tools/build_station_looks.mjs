@@ -1,5 +1,6 @@
 // Turns the measured notes about every station (data-src/station_looks.json) into public/data/station_looks.json, which src/world/stations builds from:
 // roofs tied to the platforms they cover, bridges with stairs that land where they should, pillars that stand clear of every track.
+// Stations shared by two railways come out twice: under their code as the Central or Western line sees them, and as 'H:CODE' for Harbour trains.
 // Usage: node tools/build_station_looks.mjs [notes.json ...]
 import fs from 'node:fs';
 import { Network } from '../src/sim/network.js';
@@ -12,15 +13,33 @@ import { Deck, Pieces, outlineRows, round } from './station_plan.mjs';
 import { planBridges, dropDoubles, finishBridges } from './station_bridges.mjs';
 import { planBuildings } from './station_buildings.mjs';
 import { planRoofs, cutRoofs, missingPlatforms } from './station_roofs.mjs';
+import { harbourNotes } from './harbour/looks.mjs';
+import { highLevel } from './harbour/high_level.mjs';
 
 const raw = JSON.parse(fs.readFileSync(process.env.NET || `${ROOT}/public/data/net.json`));
 const net = new Network(raw);
 const tracer = new Tracer(new Network(JSON.parse(fs.readFileSync(src('net_level.json')))), net); // the map the notes were measured on
-const index = new TrackIndex(Object.values(net.lines), [...net.jns.values()]);
+const allTracks = new TrackIndex(Object.values(net.lines), [...net.jns.values()]);
+/** Sandhurst Road has the Harbour line on a viaduct over the main line, so each storey only minds its own tracks */
+const STOREYS = 'SNRD';
+const storey = (harbour) => {
+  const mine = Object.values(net.lines).filter((l) => (l.id[0] === 'H') === harbour);
+  return new TrackIndex(
+    mine,
+    [...net.jns.values()].filter((j) => mine.includes(j.A)),
+  );
+};
+const storeys = { C: storey(false), H: storey(true) };
 const files = process.argv.slice(2);
 if (!files.length) files.push(src('station_looks.json'));
 const notes = Object.assign({}, ...files.map((f) => JSON.parse(fs.readFileSync(f))));
+/** the stations of the Harbour line are measured along its own first track */
+const harbourFrame = (code) => {
+  const line = linesOf('H').find((l) => !l.loop && l.dir > 0 && l.st[code] !== undefined);
+  return tracer.makeFrame(code, 'H', line);
+};
 const linesOf = (sys) => Object.values(net.lines).filter((l) => l.id[0] === sys && !(l.loop && l.dir < 0));
+const harbour = harbourNotes(net, harbourFrame);
 
 /** the sidings and other railways' tracks that the scenery draws, near a place */
 const tiles = new Map();
@@ -66,10 +85,11 @@ function sceneryAround(x, y, reach = 700) {
 }
 
 /** everything the plans need to know about one station */
-function site(code) {
-  const sys = net.order.WR.includes(code) ? 'W' : 'C';
+function site(code, sys) {
   const s = net.stations[code];
-  const frame = tracer.frame(code, sys);
+  const home = net.order.WR.includes(code) ? 'W' : 'C';
+  const frame = notes[code] ? tracer.frame(code, home) : harbourFrame(code); // the notes of a shared station were measured along the older railway
+  const index = code === STOREYS ? storeys[sys] : allTracks;
   const [a, b] = [frame.from([0, 0]), frame.from([1, 0])];
   const away = [b[0] - a[0], b[1] - a[1]];
   const rail = (x, y, r = 60) => {
@@ -79,10 +99,10 @@ function site(code) {
     });
     return best?.z ?? rail0;
   };
-  const line = linesOf(sys).find((l) => l.st[code] !== undefined);
+  const line = linesOf(sys).find((l) => l.st[code] !== undefined && !l.loop) || linesOf(sys).find((l) => l.st[code] !== undefined);
   const rail0 = line.at(line.st[code], {}).z;
   const decks = [];
-  for (const def of net.plats.filter((p) => p[0] === code && (p[1] || p[2]))) {
+  for (const def of net.plats.filter((p) => p[0] === code && (p[1] || p[2])?.[0] === sys)) {
     const shape = platformShape(net, linesOf(sys), def);
     const nums = shape ? shape.faces.map((f) => String(f.line.no ?? net.pf[code]?.[f.line.id] ?? '')) : [];
     decks.push(shape ? new Deck(shape.rows, { nums, two: shape.two }) : null);
@@ -91,7 +111,22 @@ function site(code) {
   const siding = new Pieces(scenery.rails);
   /** metres to the nearest track: the running lines, then the sidings, which are only roughly drawn */
   const clear = (x, y, own = 2.35, other = 2) => !siding.within(x, y, other) && index.clearance(x, y, -99, 999) >= own;
-  return { code, sys, s, frame, away, rail, rail0, decks, scenery, clear, index, note: notes[code], style: STYLES[code], xy: ([u, v]) => frame.from([u, v]) };
+  return {
+    code,
+    sys,
+    s,
+    frame,
+    away,
+    rail,
+    rail0,
+    decks,
+    scenery,
+    clear,
+    index,
+    note: notes[code] || harbour[code],
+    style: STYLES[code],
+    xy: ([u, v]) => frame.from([u, v]),
+  };
 }
 
 const owned = (x, y, sites) => sites.some((q) => q.decks.some((d) => d?.own && d.locate(x, y, -0.3)));
@@ -99,27 +134,27 @@ function addOthers(q, sites) {
   q.others = [];
   addDecks(
     q,
-    raw.others.filter((p) => p.code === q.code),
+    raw.others.filter((p) => p.code === q.code && (p.sys === 'H') === (q.sys === 'H')),
     sites,
   );
   addDecks(q, missingPlatforms(q), sites);
 }
 function addDecks(q, list, sites) {
   for (const o of list) {
-    const upper = q.code === 'SNRD' ? 7.6 : 0;
-    const rows = outlineRows(o.outline, q.away, { z: (x, y) => q.rail(x, y) + upper, free: (x, y) => upper || q.clear(x, y, 1.9, 1.55) });
+    if (q.code === STOREYS) continue; // the platforms of the other storey are a station of their own
+    const rows = outlineRows(o.outline, q.away, { z: q.rail, free: (x, y) => q.clear(x, y, 1.9, 1.55) });
     if (rows.length < 5) continue;
     const mid = rows[rows.length >> 1];
     const heart = [mid.x + (mid.rx * mid.w) / 2, mid.y + (mid.ry * mid.w) / 2];
     if (owned(...heart, sites) || q.others.some((d) => d.locate(...heart, 0))) continue;
     clip(rows, q);
-    if (!upper) rows.splice(0, rows.length, ...longestClear(rows, q));
+    rows.splice(0, rows.length, ...longestClear(rows, q));
     if (rows.length < 6) continue;
     // both edges are faces where a track runs along them
     const beside = (r, e) => !q.clear(r.x + r.rx * e, r.y + r.ry * e, 3.2, 3.2);
     const faces = [0, 1].map((side) => rows.filter((r) => beside(r, side * r.w)).length > rows.length * 0.3);
     const deck = new Deck(rows, { nums: o.refs, two: faces[0] && faces[1], own: false });
-    Object.assign(deck, { faces, upper: !!upper });
+    Object.assign(deck, { faces, upper: false });
     q.decks.push(deck);
     q.others.push(deck);
   }
@@ -147,25 +182,15 @@ function longestClear(rows, q) {
 /** a building beside the line made narrower until its eaves and steps are clear of the trains */
 function slim(q, b) {
   const [c, s] = [Math.cos(b.a), Math.sin(b.a)];
+  const eaves = b.k === 'market' ? 1.7 : 1.2; // shops have awnings
   const near = (w) => {
     for (let u = -b.l / 2 - 1; u <= b.l / 2 + 1; u += 1)
-      for (const v of [-w / 2 - 1.2, w / 2 + 1.2]) if (q.index.clearance(b.x + u * c - v * s, b.y + u * s + v * c, -99, 999) < 1.95) return true;
+      for (const v of [-w / 2 - eaves, w / 2 + eaves]) if (q.index.clearance(b.x + u * c - v * s, b.y + u * s + v * c, -99, 999) < 1.95) return true;
     return false;
   };
   let w = b.w;
   while (w > 2 && near(w)) w -= 0.5;
   return { ...b, w };
-}
-/** pillars for a platform that stands on a viaduct */
-function legs(q, deck) {
-  if (!deck.upper) return {};
-  const out = [];
-  for (let d = deck.from + 3; d < deck.to - 1; d += 1.5) {
-    if (out.length && d - out.at(-1)[2] < 9) continue;
-    const pair = [0.8, deck.row(d).w - 0.8].map((o) => deck.point(d, o));
-    if (pair.every((p) => q.clear(...p, 2.75, 2.3))) out.push([...pair.flat(), d]);
-  }
-  return { p: out.flatMap((v) => v.slice(0, 4).map((e) => round(e))) };
 }
 /** the ground a station needs for itself, as rectangles [x, y, angle, length, width, kind, height of the rails]: 0 solid, 1 walkways, 2 bridges of roads and railways */
 function groundOf(q) {
@@ -197,11 +222,9 @@ const flat = (q, deck) => ({
   n: deck.nums,
   t: +deck.two,
   f: deck.faces.map(Number),
-  up: +deck.upper,
   d: deck.from,
   r: deck.rows.flatMap((r) => [round(r.x, 10), round(r.y, 10), round(r.z), round(r.w, 10)]),
   a: [deck.rows[0].rx, deck.rows[0].ry, deck.rows[0].tx, deck.rows[0].ty].map((v) => round(v, 1e4)),
-  ...legs(q, deck),
 });
 
 /** outlines in the station frame, for laying over the satellite picture */
@@ -246,34 +269,41 @@ const raised = (q) =>
     .filter((r) => r.upper)
     .map((r) => ({ kind: 'deck', name: `upper platform ${r.pf}`, line: r.line, width: r.width, roofed: true, colour: r.colour, goesOn: true, rise: 2.2 }));
 const skip = (code, b) => LEAVE_OUT.some(([c, name]) => c === code && b.name?.startsWith(name));
-const sites = Object.keys(notes)
-  .filter((c) => net.stations[c])
-  .map(site);
-for (const q of sites) addOthers(q, sites);
-for (const q of sites) q.bridges = planBridges(q, [...(q.note.bridges || []).filter((b) => !skip(q.code, b)), ...raised(q)]);
-dropDoubles(sites);
-
-const out = {};
-const log = [];
-finishBridges(sites, log);
-for (const q of sites) {
-  q.builds = planBuildings(q, log);
-  const roofs = cutRoofs(planRoofs(q, log), q);
-  out[q.code] = {
-    at: [round(q.s.x, 10), round(q.s.y, 10), round(q.rail0)],
-    look: { ...q.style, sea: SEA[q.code] },
-    others: q.others.map((d) => flat(q, d)),
-    ...roofs,
-    bridges: q.bridges.map((b) => b.data()),
-    stairs: q.stairs,
-    lifts: q.lifts,
-    builds: q.builds.map((b) => (b.i === undefined && !b.over ? slim(q, b) : b)),
-    site: groundOf(q),
-  };
+const [out, log] = [{}, []];
+/** the stations of one railway, or of two that stand side by side, planned together */
+function plan(sites, name) {
+  for (const q of sites) addOthers(q, sites);
+  for (const q of sites) q.bridges = planBridges(q, [...(q.note.bridges || []).filter((b) => !skip(q.code, b)), ...raised(q)]);
+  dropDoubles(sites);
+  finishBridges(sites, log);
+  for (const q of sites) {
+    q.builds = planBuildings(q, log);
+    const roofs = cutRoofs(planRoofs(q, log), q);
+    out[name(q)] = {
+      at: [round(q.s.x, 10), round(q.s.y, 10), round(q.rail0)],
+      look: { ...q.style, sea: SEA[q.code] },
+      harbour: q.sys === 'H' || undefined,
+      others: q.others.map((d) => flat(q, d)),
+      ...roofs,
+      bridges: q.bridges.map((b) => b.data()),
+      stairs: q.stairs,
+      lifts: q.lifts,
+      builds: q.builds.map((b) => (b.i === undefined && !b.over ? slim(q, b) : b)),
+      site: groundOf(q),
+    };
+  }
+  return sites.map((q) => [q, name(q)]);
 }
+const older = Object.keys(notes)
+  .filter((c) => net.stations[c])
+  .map((c) => site(c, net.order.WR.includes(c) ? 'W' : 'C'));
+const planned = [...plan(older, (q) => q.code), ...plan(net.order.HB.filter((c) => c !== STOREYS).map((c) => site(c, 'H')), (q) => (notes[q.code] ? `H:${q.code}` : q.code))]; // prettier-ignore
+out[`H:${STOREYS}`] = highLevel(site(STOREYS, 'H'), storeys.C);
+// whoever passes on one storey sees the other as well
+for (const [name, other] of [[STOREYS, `H:${STOREYS}`], [`H:${STOREYS}`, STOREYS]]) out[name].with = other; // prettier-ignore
 fs.writeFileSync(`${ROOT}/public/data/station_looks.json`, JSON.stringify(out));
-if (process.env.PLAN) fs.writeFileSync(process.env.PLAN, JSON.stringify(Object.fromEntries(sites.map((q) => [q.code, drawing(q, out[q.code])]))));
-const count = (k) => sites.reduce((a, q) => a + out[q.code][k].length, 0);
+if (process.env.PLAN) fs.writeFileSync(process.env.PLAN, JSON.stringify(Object.fromEntries(planned.map(([q, name]) => [name, drawing(q, out[name])]))));
+const count = (k) => planned.reduce((a, [, name]) => a + out[name][k].length, 0);
 process.stdout.write(
-  `${log.join('\n')}\n${sites.length} stations: ${count('roofs')} roofs, ${count('halls')} halls, ${count('bridges')} bridges, ${count('stairs')} stairs, ${count('lifts')} lifts, ${count('builds')} buildings, ${count('others')} other platforms\n`,
+  `${log.join('\n')}\n${planned.length} stations: ${count('roofs')} roofs, ${count('halls')} halls, ${count('bridges')} bridges, ${count('stairs')} stairs, ${count('lifts')} lifts, ${count('builds')} buildings, ${count('others')} other platforms\n`,
 );

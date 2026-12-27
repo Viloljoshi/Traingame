@@ -28,9 +28,10 @@ export function hustle(t) {
   return (h > 7.5 && h < 11.2) || (h > 17 && h < 21) ? 1 : 0.65;
 }
 
+const OF = { CR: /^CR/, WR: /^WR/, HB: /^(HB|TH)/ }; // the routes of each railway in net.json
 /** a station's place along the route that serves both ends of a stretch */
 function route(net, sys, a, b) {
-  const all = Object.values(net.routes || {}).map((r) => r.codes);
+  const all = Object.entries(net.routes || {}).filter(([id]) => OF[sys]?.test(id)).map(([, r]) => r.codes); // prettier-ignore
   return all.find((r) => r.includes(a) && r.includes(b)) || net.order[sys] || [];
 }
 /** @returns {number} stations a train passes between two of its stops */
@@ -58,7 +59,7 @@ function longRuns(net, sys, codes, jumps, most) {
 /**
  * Where a train stops from here on and where it does not. There is an answer for every train with a stop still to come.
  * Central trains are told by their stops, Western ones by the stretches they run through, as on the recordings.
- * @param {object} net the network @param {string} sys 'CR' or 'WR' @param {string[]} codes its stops from here on
+ * @param {object} net the network @param {string} sys 'CR', 'WR' or 'HB' @param {string[]} codes its stops from here on
  * @returns {{all?: boolean, upTo?: string, halts?: string[], thenAll?: boolean, runs?: [string, string][]}} what stopClauses() of announce.js reads
  */
 export function onward(net, sys, codes) {

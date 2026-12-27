@@ -33,6 +33,21 @@ const WR = {
   hut: '#b9c3c6',
 };
 const GHAT = { ...CR, fence: 'low', floor: 'concrete', strip: 0, wall: '#e2d9c4', col: '#6d7a72' };
+/** the stations the city planners of Navi Mumbai built: concrete, granite floors, grilles */
+const NM = {
+  ...CR,
+  col: '#9a9488',
+  base: '#6e6a62',
+  wall: '#cfc6b3',
+  skirt: '#8a7f6e',
+  fence: 'grille',
+  floor: 'tile',
+  strip: 0,
+  side: 'plate',
+  post: 'conc',
+  hut: '#b7a98e',
+};
+const n = (o) => ({ ...NM, ...o });
 const c = (o) => ({ ...CR, ...o });
 const w = (o) => ({ ...WR, ...o });
 const g = (o) => ({ ...GHAT, ...o });
@@ -110,6 +125,35 @@ export const STYLES = {
   OMB: g({ col: '#857a66', wall: '#e0d4b6', fence: 'none' }),
   KSRA: g({ col: '#4d6b62', wall: '#ddcfa8', skirt: '#7c3b34', floor: 'flag', panel: ['#8b9291'], fence: 'low' }),
 
+  DKRD: c({ col: '#6b5a4a', post: 'lattice', wall: '#b9a884', skirt: '#6e4a3a', panel: ['#a7a49c', '#8d6650'] }),
+  RRD: c({ col: '#7a4236', post: 'rail', wall: '#a8906c', skirt: '#7a4a38', panel: ['#c4c6c6'], hut: '#a8743e' }),
+  CTGN: c({ col: '#5b7466', post: 'lattice', wall: '#cbb892', skirt: '#4f6a5a', panel: ['#b9b5ac'], extra: ['trees'] }),
+  SVE: c({ col: '#6a7f8c', wall: '#cfc2a2', panel: ['#7f93ad', '#d3d6d6'] }),
+  VDLR: c({ col: '#41707e', wall: '#d8c8a2', edge: 'rw', floor: 'paver', panel: ['#c2c4c3', '#7d8d92'], hut: '#b7893e' }),
+  GTBN: c({ col: '#5a7a6c', wall: '#d9ceb0', panel: ['#c6c8c8', '#8aa096'], extra: ['trees'] }),
+  CHF: c({ col: '#3f5f8c', wall: '#d6c9a8', skirt: '#3f5f8c', panel: ['#cfd0ce', '#4f72b8'] }),
+  TKNG: c({ col: '#5b7894', wall: '#d9d5c4', panel: ['#bfc1c0', '#7f97ae'], floor: 'paver' }),
+  CMBR: c({ col: '#8a4f3c', wall: '#dccba4', skirt: '#8a4f3c', edge: 'rw', panel: ['#a8876f', '#e0d8c6'], floor: 'paver' }),
+  GV: c({ col: '#7f6a42', wall: '#cdbb92', skirt: '#6e5a3a', panel: ['#c9b18a', '#8f8d88'], edge: 'rw' }),
+  MNKD: c({ col: '#557a80', wall: '#d2c4a2', panel: ['#a9adae', '#7d9aa0'], edge: 'by', floor: 'concrete' }),
+  VSH: n({ col: '#8d97a0', wall: '#dad6ca', edge: 'by', panel: ['#d9dedd', '#8b979c'] }),
+  SNCR: n({ panel: ['#cfc4ae', '#8b8478'] }),
+  JNJ: n({ wall: '#d3c8b2', panel: ['#cfc4ae', '#7f9cc4'] }),
+  NEU: n({ wall: '#d8cfba', panel: ['#cdc6b6', '#a59b88'], edge: 'by' }),
+  SWDV: n({ col: '#7f8a90', wall: '#d9d4c8', panel: ['#c9bfae'], edge: 'by' }),
+  BEPR: n({ col: '#8d97a0', wall: '#d6cfbe', panel: ['#e2dfd5', '#9aa4a8'], edge: 'by' }),
+  KHAG: n({ wall: '#cbbfa8', skirt: '#7a5c44', panel: ['#9a968c'] }),
+  MANR: n({ col: '#5f7fb4', wall: '#d9d0bc', skirt: '#5f7fb4', panel: ['#6f94cc', '#e2e6ea'], ends: ['#6f94cc'] }),
+  KNDS: n({ col: '#4f7eb8', wall: '#d9d0bc', skirt: '#b0563c', panel: ['#8fb4dc', '#e2e6ea'], ends: ['#5f8ec8'] }),
+  PNVL: n({ col: '#8f979b', wall: '#dcd3bc', skirt: '#5a7fb4', panel: ['#5a7fb4', '#e4e6e4'], edge: 'by', hut: '#c98f3a' }),
+  KCE: c({ col: '#5c6e7c', wall: '#d2c3a0', skirt: '#7a4a38', panel: ['#a9b0b8', '#8f9cab'] }),
+  DIGH: n({ col: '#7f8a96', wall: '#e2ddd0', panel: ['#9ba1aa', '#d9dde0'], ends: ['#9ba1aa'] }),
+  AIRL: n({ col: '#b08a7c', wall: '#d9c6b6', skirt: '#a8705c', panel: ['#c2998a', '#e6dcd0'] }),
+  RABE: n({ wall: '#d9ceb6', panel: ['#cfc2a8', '#b5a688'] }),
+  GNSL: n({ wall: '#d6cfc0', panel: ['#cfc8ba', '#8f857a'] }),
+  KPHN: n({ wall: '#dcd4c2', panel: ['#d3ccbd', '#a59c8a'] }),
+  TUH: n({ wall: '#dacfba', skirt: '#8c7350', panel: ['#d6cab6', '#a99a80'] }),
+
   CCG: w({ col: '#8f979b', post: 'conc', wall: '#d8d4c6', skirt: '#5c6a72', extra: ['ccg'] }),
   MEL: w({ col: '#5d8196', wall: '#dcd6c6', panel: ['#b9b6aa'] }),
   CYR: w({ col: '#4f7f8a', wall: '#ded3bb', skirt: '#2f6f86', panel: ['#e4e4de', '#b7c4c8'] }),
@@ -147,6 +191,7 @@ export const LEAVE_OUT = [
   ['PR', 'Elphinstone Road bridge'],
   ['MDD', 'Malad Underpass'],
   ['SNRD', 'Harbour line viaduct'],
+  ['SNRD', 'Footway'],
   ['CLA', 'Elevated harbour line'],
   ['BY', 'P S Mandlik'],
   ['BUD', 'old middle FOB'],

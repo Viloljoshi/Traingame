@@ -6,6 +6,7 @@ import { ROOT, src } from './lib.mjs';
 import { Network } from '../src/sim/network.js';
 import { planKalyan } from './kalyan.mjs';
 import { MOST_COACHES } from './station_config.mjs';
+import { harbourTrips } from './harbour/trips.mjs';
 
 const net = new Network(JSON.parse(fs.readFileSync(`${ROOT}/public/data/net.json`)));
 const trips = JSON.parse(fs.readFileSync(src('trips_base.json')));
@@ -194,7 +195,12 @@ const out = routed.map(({ start, end, ...t }) => {
   if (start) legs = [[start, from], [legs[0][0], from, 1], ...legs.slice(1)];
   return { ...t, l: legs };
 });
-fs.writeFileSync(`${ROOT}/public/data/trips.json`, JSON.stringify(out));
+const harbour = harbourTrips();
+// The Western table also lists the few Harbour trains it runs to Goregaon, as if they started at Prabhadevi or went to Mumbai Central.
+const onHarbour = new Set(harbour.trips.map((t) => t.n));
+const own = out.filter((t) => t.sys !== 'WR' || t.k !== 'L' || !onHarbour.has(t.n));
+fs.writeFileSync(`${ROOT}/public/data/trips.json`, JSON.stringify([...own, ...harbour.trips]));
+process.stdout.write(`Harbour trains: ${harbour.trips.length}, that find their platform taken: ${harbour.crowded.length} ${harbour.crowded.join(', ')}\n`);
 process.stdout.write(`long-distance trains that find the throat of their platform shut: ${crowded.length} ${crowded.join(', ')}\n`);
 process.stdout.write(
   Object.entries(stats)

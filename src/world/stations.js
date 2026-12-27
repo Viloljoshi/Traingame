@@ -4,7 +4,7 @@ import { platHalf } from '../sim/network.js';
 import { Crowd } from './crowd.js';
 import { dispose } from './mesher.js';
 import { EDGE, PH } from './platformShape.js';
-import { stationLooks } from './stations/looks.js';
+import { codeOf, lookName, stationLooks } from './stations/looks.js';
 import { lampsAt, materials, nameMaterial } from './stations/materials.js';
 import { raise } from './stations/raise.js';
 import { drawPanel, ownSheet } from './stations/signArt.js';
@@ -66,12 +66,14 @@ export class Stations {
   }
   /** own stations, and those of the other railway that stand beside them */
   around() {
-    const own = this.codes.filter((c) => this.looks[c]).map((code) => ({ code, own: true, s: this.net.stations[code] }));
+    const place = (name, own) => ({ name, code: codeOf(name), own, s: this.net.stations[codeOf(name)] });
+    const own = this.codes.filter((c) => this.looks[c]).map((c) => place(lookName(this.looks, this.sys, c), true));
+    const above = own.filter((p) => this.looks[p.name].with).map((p) => place(this.looks[p.name].with, false)); // the other storey of Sandhurst Road
     const beside = Object.keys(this.looks)
-      .filter((c) => !this.codes.includes(c) && this.net.stations[c])
-      .map((code) => ({ code, own: false, s: this.net.stations[code] }))
+      .map((name) => place(name, false))
+      .filter((p) => p.s && !this.codes.includes(p.code))
       .filter((p) => own.some((q) => Math.hypot(p.s.x - q.s.x, p.s.y - q.s.y) < 650));
-    return [...own, ...beside];
+    return [...own, ...above, ...beside];
   }
   update(x, y, dt) {
     if (!this.places) return;
@@ -113,9 +115,11 @@ export class Stations {
   }
   /** raises one station and brings its pieces into the scene one after another */
   *build(place) {
-    const { code, own, s } = place;
-    const look = this.looks[code];
-    const lines = own ? this.lines : Object.values(this.net.lines).filter((l) => l.st[code] !== undefined || l.loop?.code === code);
+    const { code, name, own, s } = place;
+    const look = this.looks[name];
+    const lines = own
+      ? this.lines
+      : Object.values(this.net.lines).filter((l) => (l.st[code] !== undefined || l.loop?.code === code) && (l.sys === 'HB') === !!look.harbour);
     const { kits, islands, sides } = yield* raise(this.net, lines, code, look, { busy: own, index: this.index });
     const group = new THREE.Group();
     const small = new THREE.Group();
@@ -125,13 +129,13 @@ export class Stations {
     const own1 = { name: nameMaterial(map), panel: panels.material };
     this.group.add(group);
     group.add(small);
-    for (const [name, kit] of kits.all()) {
+    for (const [part, kit] of kits.all()) {
       if (kit.empty) continue;
-      const mesh = kit.mesh(own1[name] || materials()[name], { cast: name === 'frame' || name === 'sheet' });
-      mesh.userData.ownMat = name in own1;
-      if (name === 'glow' || name === 'panel') mesh.receiveShadow = false;
+      const mesh = kit.mesh(own1[part] || materials()[part], { cast: part === 'frame' || part === 'sheet' });
+      mesh.userData.ownMat = part in own1;
+      if (part === 'glow' || part === 'panel') mesh.receiveShadow = false;
       yield;
-      (FAR.includes(name) ? group : small).add(mesh);
+      (FAR.includes(part) ? group : small).add(mesh);
       yield;
     }
     const st = { code, h: platHalf(code), group, small, islands, panels, dist: Math.hypot(s.x, s.y), sides: [] };

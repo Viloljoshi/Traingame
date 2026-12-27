@@ -5,7 +5,7 @@ import { net as makeNet, trips, contacts } from './helpers.js';
 import { Sim, Train } from '../src/sim/traffic.js';
 import { Player } from '../src/game/player.js';
 
-for (const sys of ['CR', 'WR'])
+for (const sys of ['CR', 'WR', 'HB'])
   test(`${sys}: no train stands past the signal guarding its next points, and all of it stands on track`, () => {
     const sim = new Sim(makeNet(), trips, { sys, day: 0, t0: 200, chaos: 0, seed: 5 });
     for (const trip of trips.filter((t) => t.sys === sys)) {
@@ -29,6 +29,7 @@ test('every train through a line that ends before Kalyan is given a platform tra
 for (const [sys, t0] of [
   ['CR', 838],
   ['WR', 712],
+  ['HB', 1010],
 ])
   test(`${sys} from ${t0}: no two trains touch, no platform track holds two, and no train waits longer than a quarter of an hour`, () => {
     const sim = new Sim(makeNet(), trips, { sys, day: 0, t0, chaos: 0, seed: 5 });

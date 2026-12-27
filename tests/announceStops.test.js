@@ -14,7 +14,8 @@ const locals = trips.filter((t) => t.k === 'L');
 /** the stations from one stop to the last, whether the train stops there or not */
 function stations(sys, codes) {
   const [a, b] = [codes[0], codes.at(-1)];
-  const way = Object.values(net.routes).find((r) => r.codes.includes(a) && r.codes.includes(b))?.codes || net.order[sys];
+  const own = Object.entries(net.routes).filter(([id]) => (sys === 'HB' ? /^(HB|TH)/ : new RegExp(`^${sys}`)).test(id)); // two railways may both serve the two ends
+  const way = own.map(([, r]) => r.codes).find((r) => r.includes(a) && r.includes(b)) || net.order[sys];
   const [i, j] = [way.indexOf(a), way.indexOf(b)];
   return i < j ? way.slice(i, j + 1) : way.slice(j, i + 1).reverse();
 }
@@ -45,7 +46,12 @@ function understood(clips, road) {
 const stopWords = (call, lang) =>
   sentence({ ...call, langs: [lang] }, have).map((x) => x.file.split('/')[1].slice(0, -3)).filter((c) => /^(all|then-all|upto-|g-)/.test(c) || (c.startsWith('n-') && call.kind === 'runs')); // prettier-ignore
 
-for (const sys of ['CR', 'WR'])
+for (const [sys, least] of [
+  ['CR', 200],
+  ['WR', 200],
+  ['HB', 100],
+])
+  // prettier-ignore
   test(`${sys}: every local, at every stop, is announced with exactly the stops it makes`, () => {
     const seen = new Set();
     for (const t of locals.filter((x) => x.sys === sys)) {
@@ -63,7 +69,7 @@ for (const sys of ['CR', 'WR'])
         }
       }
     }
-    assert.ok(seen.size > 200);
+    assert.ok(seen.size > least, `${seen.size}`);
   });
 
 test('a sentence is in one voice from beginning to end, and both kinds of clip exist for all of it', () => {

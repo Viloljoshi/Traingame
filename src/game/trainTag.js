@@ -1,4 +1,5 @@
 // Which train is that? In an outside view, press I or click one: a small quiet line over it says what it is and where it goes.
+import { keptWaiting } from '../sim/precedence.js';
 import * as THREE from 'three';
 import { carFrame } from '../world/trains.js';
 import { h, hm } from '../ui/dom.js';
@@ -15,7 +16,7 @@ const spot = new THREE.Vector3();
 const local = new THREE.Ray();
 
 /** the words on the label */
-export function describe(train, net) {
+export function describe(train, net, now = 0) {
   const { trip } = train;
   const name = (c) => net.stations[c]?.n || c;
   const kind = trip.k === 'X' ? trip.nm || 'Express' : `${trip.f ? 'Fast' : 'Slow'} local, ${trip.c} cars`;
@@ -25,10 +26,13 @@ export function describe(train, net) {
     title: `${trip.n} ${kind}`,
     short: trip.k === 'X' ? kind : `${trip.n} ${trip.f ? 'Fast' : 'Slow'}`,
     from: name(trip.fr || trip.s[0][0]),
-    to: name(trip.to),
+    to: name(trip.to) + (trip.at ? `, change at ${name(trip.at)}` : ''),
     left: hm(trip.s[0][1]),
     due: hm(trip.s.at(-1)[1]),
-    now: `${next ? `Next ${name(next.c)}, ` : ''}${late > 0 ? `${late} min late` : 'on time'}`,
+    now:
+      train.heldFor?.express && train.heldFor.until > now && keptWaiting(train, now)
+        ? `Waiting: ${train.heldFor.why}`
+        : `${next ? `Next ${name(next.c)}, ` : ''}${late > 0 ? `${late} min late` : 'on time'}`,
   };
 }
 export class TrainTag {
@@ -103,7 +107,7 @@ export class TrainTag {
     this.write();
   }
   write() {
-    const d = describe(this.on.t, this.g.net);
+    const d = describe(this.on.t, this.g.net, this.g.sim.t);
     this.title.textContent = d.short;
     this.from.textContent = d.from;
     this.to.textContent = d.to;

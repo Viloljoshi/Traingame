@@ -81,6 +81,53 @@ const B = {
   NSP: [210, 0.08],
   VR: [210, 0.1],
 };
+/** the same for those who use the Harbour and Trans-Harbour platforms */
+const HARBOUR = {
+  CSMT: [105, 0.95],
+  MSD: [36, 0.88],
+  SNRD: [15, 0.7],
+  DKRD: [14, 0.7],
+  RRD: [13, 0.7],
+  CTGN: [10, 0.6],
+  SVE: [26, 0.6],
+  VDLR: [54, 0.45],
+  GTBN: [36, 0.35],
+  CHF: [18, 0.5],
+  CLA: [84, 0.55],
+  TKNG: [21, 0.4],
+  CMBR: [50, 0.4],
+  GV: [56, 0.25],
+  MNKD: [52, 0.2],
+  VSH: [75, 0.55],
+  SNCR: [32, 0.5],
+  JNJ: [22, 0.45],
+  NEU: [54, 0.35],
+  SWDV: [16, 0.3],
+  BEPR: [48, 0.6],
+  KHAG: [54, 0.2],
+  MANR: [32, 0.15],
+  KNDS: [28, 0.15],
+  PNVL: [68, 0.25],
+  KCE: [9, 0.5],
+  MM: [15, 0.5],
+  BA: [44, 0.65],
+  KHAR: [9, 0.45],
+  STC: [15, 0.5],
+  VLP: [11, 0.55],
+  ADH: [40, 0.65],
+  JOS: [18, 0.4],
+  RMAR: [9, 0.45],
+  GMN: [26, 0.5],
+  TNA: [92, 0.4],
+  DIGH: [9, 0.3],
+  AIRL: [30, 0.65],
+  RABE: [26, 0.6],
+  GNSL: [26, 0.45],
+  KPHN: [29, 0.4],
+  TUH: [32, 0.6],
+};
+/** daily boardings and workplace share at a station of a railway */
+const figures = (sys, c) => (sys === 'HB' ? HARBOUR[c] : B[c]) || NONE;
 const g = (h, m, s) => Math.exp(-((h - m) ** 2) / 2 / s / s);
 /** share of the day's trips starting each hour, split home->work and work->home and other */
 export const profile = (h, weekend) =>
@@ -128,8 +175,9 @@ export class Demand {
     this.service = new Service(trips);
     this.wait = {};
     this.last = {};
-    this.seq = { CR: net.order.CR, WR: net.order.WR };
     this.up = {};
+    this.seq = { CR: net.order.CR, WR: net.order.WR };
+    this.branches(net.order.HB);
     for (const [sys, o] of Object.entries(this.seq)) {
       const all = { w: 0, r: 0 };
       for (const c of o) {
@@ -147,10 +195,19 @@ export class Demand {
       }
     }
   }
+  /** the Harbour lines branch: what lies towards the terminus of a station, and what beyond, is told by where its trains go */
+  branches(codes = []) {
+    const sum = (dir, c, share) => [...(this.service.beyond.get(`HB${c}${dir}`) || [])].reduce((all, x) => all + share(figures('HB', x)), 0);
+    const part = (c, share) => {
+      const [up, down] = [sum(-1, c, share), sum(1, c, share)];
+      return up / (up + down || 1);
+    };
+    for (const c of codes) this.up[`HB${c}`] = { w: part(c, ([b, w]) => b * w), r: part(c, ([b, w]) => b * (1 - w)) };
+  }
   /** passengers per minute arriving on the platform for a direction (-1 towards the terminus) */
   rate(sys, c, dir, min) {
     const h = (min / 60) % 24,
-      [b, w] = B[c] || NONE,
+      [b, w] = figures(sys, c),
       p = profile(h, this.weekend),
       u = this.up[sys + c];
     const share = (x) => (dir < 0 ? x : 1 - x);
@@ -169,8 +226,8 @@ export class Demand {
     return (this.wait[k] || 0) + this.rate(sys, c, dir, min) * Math.max(0, Math.min(20, min - last));
   }
   /** how many people want to go to a station at this time of the day, against the others */
-  pull(c, p) {
-    const [b, w] = B[c] || NONE;
+  pull(sys, c, p) {
+    const [b, w] = figures(sys, c);
     return b * (p.am * w + p.pm * (1 - w) + p.ot * 0.5 + 1e-5);
   }
   /**
@@ -181,15 +238,15 @@ export class Demand {
   use(sys, c, dir, min, ahead) {
     const h = (min / 60) % 24;
     const p = profile(h, this.weekend);
-    const each = (x) => this.pull(x, p) / this.service.trains(sys, x, dir, h);
+    const each = (x) => this.pull(sys, x, p) / this.service.trains(sys, x, dir, h);
     let served = 0;
     let there = 0;
     for (const x of ahead) {
-      served += this.pull(x, p);
+      served += this.pull(sys, x, p);
       there += each(x);
     }
     let all = 0;
-    for (const x of this.service.beyond.get(sys + c + dir) || ahead) all += this.pull(x, p);
+    for (const x of this.service.beyond.get(sys + c + dir) || ahead) all += this.pull(sys, x, p);
     if (!ahead.length) return { on: 0, off: 1, minutes: 0 };
     const here = each(c);
     return { on: Math.min(1, served / (all || served)), off: here / (there + here), minutes: (60 * there) / (all || served) };

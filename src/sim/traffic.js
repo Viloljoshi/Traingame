@@ -1,23 +1,48 @@
 // Whole-railway simulation. SI units; time in seconds of the day.
-import { survey } from './survey.js';
+import { endOf, survey } from './survey.js';
 import { RAKE_1010, workedBy1010 } from './rake1010.js';
-import { APART, Interlocking } from './junctions.js';
+import { APART, Interlocking, LEAVES } from './junctions.js';
 import { Path, platEnds } from './network.js';
 import { RAKES } from './rakes.js';
 import { accel } from './physics.js';
 import { Demand } from './pax.js';
 import { rng } from './random.js';
-import { holdFor, NODES } from './nodes.js';
+import { holdFor, nodesOf } from './nodes.js';
 import { dawdle, makesWay, runTime } from './timekeeping.js';
+import { wavedIn } from './precedence.js';
 export { rng };
-const TERM = new Set(['CSMT', 'CCG', 'KHPI', 'KSRA', 'VR']); // elsewhere, starting and terminating rakes use bays/sidings and only call briefly at the running platform
+const TERM = new Set(['CSMT', 'CCG', 'KHPI', 'KSRA', 'VR', 'PNVL']); // elsewhere, starting and terminating rakes use bays/sidings and only call briefly at the running platform
 const V = (k) => k / 3.6;
 const RED = 0,
   YEL = 1,
   DYE = 2;
 export const inPeak = (m) => (m > 440 && m < 680) || (m > 1010 && m < 1270);
 const TO_SIDINGS = 850; // metres an empty rake runs on beyond its last platform before it turns off
+const HOLDING = [80, 0.5]; // metres to spare, and the braking in m/s2 a driver must be able to stop with before a signal is kept red for them
+const SHORT_LINK = 6000; // metres: nothing goes wrong on lines shorter than this, the link to Vashi for one
 const LEAD = 165; // seconds a train stands at its first station before it leaves
+const LINE_NAMES = {
+  DS: 'Down slow',
+  US: 'Up slow',
+  DF: 'Down fast',
+  UF: 'Up fast',
+  D5: '5th',
+  U6: '6th',
+  DM: 'Down Harbour',
+  UM: 'Up Harbour',
+  DA: 'Down Goregaon',
+  UA: 'Up Goregaon',
+  DT: 'Down Trans-Harbour',
+  UT: 'Up Trans-Harbour',
+  DV: 'Down Vashi link',
+  UV: 'Up Vashi link',
+};
+/** where the tracks go under water when it pours */
+const FLOODS = {
+  CR: ['MSD', 'SION', 'CLA', 'VVH', 'TNA', 'DIVA'],
+  WR: ['DDR', 'PBHD', 'BA', 'NIG', 'BSR', 'NSP'],
+  HB: ['MSD', 'VDLR', 'GTBN', 'CHF', 'CLA', 'TKNG', 'KCE'],
+};
 /** termini where the line ends at a buffer stop just beyond the platform */
 export const BUFFERS = new Set(['CSMT', 'CCG', 'KHPI']);
 export class Train {
@@ -31,7 +56,7 @@ export class Train {
     this.len = this.cars * this.rake.carLen + (this.rake.kind === 'loco' ? 21 : 0);
     const X = trip.k === 'X';
     const last = trip.l.at(-1);
-    this.end = X ? last[1] : trip.to;
+    this.end = endOf(trip);
     this.from = trip.l[0][1];
     this.path = sim.pathFor(trip, this.end);
     const [begin, close] = [this.path.pc[0], this.path.pc.at(-1)];
@@ -128,9 +153,12 @@ export class Sim {
     }
     this.points = new Interlocking(this);
     const today = trips.filter((t) => t.sys === o.sys && (t.d >> this.o.day) & 1);
+    this.staying = new Map(); // number of the second part of such a train -> the passengers who stay on board
     this.demand = new Demand(net, this.o.day > 4, today);
     this.by1010 = workedBy1010(today, this.o.seed, o.skip);
-    this.trips = today.filter((t) => t.n !== o.skip);
+    this.today = today;
+    const other = today.find((t) => t.n === o.skip && t.at)?.nx; // a train that changes direction at Wadala Road is two trips of one rake, and the player has it
+    this.trips = today.filter((t) => t.n !== o.skip && t.n !== other && !(t.at && t.nx === o.skip));
     this.acc = 0;
     this.nextEvent = this.t + 240 + this.rand() * 400;
     this.prepare();
@@ -363,7 +391,7 @@ export class Sim {
     if (j.owner !== tr || q.g.fail || q.g.apr > this.t) return RED;
     const own = q.line.block(q.g.s + 1),
       sw = tr.path.pc.find((c) => c.p0 === tr.path.jn.find((x) => x.j === j).p);
-    const swS = q.g.s + (sw ? sw.p0 - q.p + sw.bl + 40 : 320);
+    const swS = q.g.s + (sw ? sw.p0 - q.p + sw.bl + LEAVES : 320);
     for (const s of q.line.tr) if (s.t !== tr && s.b > q.g.s && s.a < swS) return RED;
     if (this.points.held(q.line, own, tr, j.road ? j.road.hi + APART : Infinity) || this.points.blocked(tr, j)) return RED;
     return YEL; // over the points at reduced speed, with the route lights lit: never green, and double yellow at the signal before
@@ -385,13 +413,14 @@ export class Sim {
   /** a train nearing the home signal of a busy station may be held there for a platform or a crossing move */
   approach(tr) {
     const q = tr.path.sig[tr.sg];
-    if (!q || q.g.kind !== 'H' || !NODES[q.g.name] || q.seen || q.p - tr.p > 900) return;
+    if (!q || q.g.kind !== 'H' || !nodesOf(tr.sys)[q.g.name] || q.seen || q.p - tr.p > 900) return;
     q.seen = true;
-    if (q.g.apr > this.t - 240) return;
-    const w = holdFor(q.g.name, this.rand, inPeak(this.t / 60), this.o.chaos, tr.delay);
+    if (q.p - tr.p < HOLDING[0] + tr.v ** 2 / (2 * HOLDING[1])) return;
+    if (q.g.apr > this.t - 240 || wavedIn(this, tr)) return;
+    const w = holdFor(q.g.name, this.rand, inPeak(this.t / 60), this.o.chaos, tr.delay, tr.sys);
     if (w) {
       q.g.apr = this.t + 25 + w;
-      tr.heldFor = { code: q.g.name, until: q.g.apr, why: NODES[q.g.name].why };
+      tr.heldFor = { code: q.g.name, until: q.g.apr, why: nodesOf(tr.sys)[q.g.name].why };
     }
   }
   lineS(tr) {
@@ -498,9 +527,11 @@ export class Sim {
     const ahead = tr.stops.slice(tr.si + 1).map((x) => x.c);
     let need = 60;
     if (!tr.express) {
-      const x = this.demand.exchange(tr.sys, s.c, tr.dir, this.t / 60, tr.pax, tr.cap, ahead);
+      const onward = tr.trip.at ? this.secondPart(tr) : [];
+      const x = this.demand.exchange(tr.sys, s.c, tr.dir, this.t / 60, tr.pax, tr.cap, [...ahead, ...onward]);
       tr.pax += x.on - x.off;
       tr.lastX = x;
+      if (onward.length && !ahead.length) this.staying.set(tr.trip.nx, tr.pax);
       const f = tr.pax / tr.cap;
       need = Math.min(85, 15 + (x.on + x.off) / (tr.cars * tr.rake.doors * (f > 0.85 ? 1.3 : 2)) + (tr.rake.autoDoors ? 8 : 0) + this.rand() * 5);
       if (this.o.chaos && f > 0.97 && this.rand() < 0.06 * this.o.chaos) need += 20;
@@ -509,6 +540,11 @@ export class Sim {
     tr.arr = this.t;
     tr.dwellEnd = ahead.length ? Math.max(this.t + need, s.d - (tr.express ? 0 : 20)) : this.t + (TERM.has(s.c) ? 75 : 45);
     tr.minDwell = this.t + need;
+  }
+  /** the stations a train that changes direction on its way calls at after that */
+  secondPart(tr) {
+    const next = this.today.find((q) => q.n === tr.trip.nx);
+    return next ? next.s.slice(1).map(([c]) => c) : [];
   }
   step(dt) {
     this.t += dt;
@@ -519,6 +555,7 @@ export class Sim {
       tr.sync();
       this.approach(tr);
       this.points.serve(tr);
+      this.points.explain(tr);
       if (tr.player) continue;
       if (tr.state === 'dwell') {
         // a local ahead of its time makes way for whoever waits behind it
@@ -597,6 +634,7 @@ export class Sim {
       tr.sync();
       this.preload(tr);
       if (tr.state === 'dwell') {
+        tr.pax = this.staying.get(t.n) || tr.pax;
         this.arrive(tr);
         tr.dwellEnd = Math.max(tr.dwellEnd, tr.stops[0].d + (this.o.chaos && inPeak(this.t / 60) ? this.rand() * 50 * this.o.chaos : 0), this.t + 20);
         this.stats.stops--;
@@ -617,7 +655,7 @@ export class Sim {
     if (!this.o.chaos || this.t < this.nextEvent) return;
     const R = this.rand;
     this.nextEvent = this.t + ((inPeak(this.t / 60) ? 420 : 800) * (0.5 + R())) / this.o.chaos;
-    const main = this.lines.filter((x) => !x.loop);
+    const main = this.lines.filter((x) => !x.loop && x.len > SHORT_LINK);
     const l = main[Math.floor(R() * main.length)];
     const near = (s) => {
       let b = '',
@@ -629,11 +667,11 @@ export class Sim {
         }
       return this.net.stations[b]?.n || b;
     };
-    const nm = { DS: 'Down slow', US: 'Up slow', DF: 'Down fast', UF: 'Up fast', D5: '5th', U6: '6th' }[l.id.slice(2)];
+    const nm = LINE_NAMES[l.id.slice(2)];
     const k = R();
     const s = 3000 + R() * (l.len - 6000);
     if (this.o.wet && k < 0.4) {
-      const at = this.sys === 'CR' ? ['MSD', 'SION', 'CLA', 'VVH', 'TNA', 'DIVA'] : ['DDR', 'PBHD', 'BA', 'NIG', 'BSR', 'NSP'];
+      const at = FLOODS[this.sys];
       const c = at[Math.floor(R() * at.length)];
       const x = l.st[c];
       if (x === undefined) return;

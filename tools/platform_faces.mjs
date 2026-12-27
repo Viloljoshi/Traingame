@@ -3,8 +3,10 @@
 import fs from 'node:fs';
 import { src, proj, readGz } from './lib.mjs';
 import { Network } from '../src/sim/network.js';
+import { readLevel } from './harbour/read_level.mjs';
+import { SYSTEMS, leaderOf } from './systems.mjs';
 
-const net = new Network(JSON.parse(fs.readFileSync(src('net_level.json'))));
+const net = new Network(readLevel());
 const ways = new Map();
 for (const f of fs.readdirSync(src('osm')).filter((n) => n.startsWith('ctx')))
   for (const e of JSON.parse(fs.readFileSync(src('osm/' + f))).elements) if (e.tags?.railway === 'platform' && e.geometry?.length > 1) ways.set(e.id, e);
@@ -23,12 +25,11 @@ const labels = (t) =>
     .map((s) => s.trim())
     .filter((s) => /^\d+[A-Z]?\d?$/.test(s));
 const middle = (v) => [...v].sort((a, b) => a - b)[v.length >> 1];
-const main = (code, sys) => ['F', 'S'].map((k) => net.lines[`${sys}_D${k}`]).find((l) => l.st[code] !== undefined);
 
 function faces(code) {
   const out = [];
-  for (const sys of ['C', 'W']) {
-    const ref = main(code, sys);
+  for (const sys of Object.keys(SYSTEMS)) {
+    const ref = leaderOf(net.lines, code, sys);
     if (!ref || !Object.values(net.lines).some((l) => l.id[0] === sys && l.pf.has(code))) continue;
     const s0 = ref.st[code];
     const at = ref.at(s0, {});

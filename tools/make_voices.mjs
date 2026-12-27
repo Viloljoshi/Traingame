@@ -16,6 +16,8 @@ const DONE = 'data-src/voice_script.json'; // what each clip on disk says, and w
 const PY = '/usr/bin/python3';
 /** voice, words a minute, pitch command: a high, even announcer's register. A voice alone is one whose wavs are brought along. */
 const VOICES = { mr: ['SYSPIN mr'], hi: ['SYSPIN mr'], en: ['Tara', 172, '[[pbas 55]] '] };
+/** says Marathi and Hindi phrases that have no clip at all until their SYSPIN wavs are brought along; those then take their place */
+const STAND_IN = ['Lekha', 168, '[[pbas 52]] '];
 const BATCH = 20;
 const AT_ONCE = 2;
 const run = promisify(execFile);
@@ -72,7 +74,9 @@ async function sayWhole(voice, batch, tmp) {
 }
 /** says phrases of one language and writes the clips. Returns the phrases that worked */
 async function render(batch, tmp, folder) {
-  const [voice, rate, pitch] = VOICES[batch[0][1]];
+  const brought = batch.filter(([name]) => existsSync(join(folder, `${name}.wav`)));
+  if (brought.length && brought.length < batch.length) return [...(await render(brought, tmp, folder)), ...(await render(batch.filter((x) => !brought.includes(x)), tmp, folder))]; // prettier-ignore
+  const [voice, rate, pitch] = voiceOf(batch[0], folder);
   if (!rate) {
     await shape(batch, batch.map(([name]) => join(folder, `${name}.wav`)), tmp); // prettier-ignore
     return batch;
@@ -82,6 +86,8 @@ async function render(batch, tmp, folder) {
   if (said.length) await shape(said, [...wavs.values()], tmp);
   return said;
 }
+const hasWav = ([name], folder) => existsSync(join(folder, `${name}.wav`));
+const voiceOf = (x, folder) => (VOICES[x[1]].length > 1 || hasWav(x, folder) ? VOICES[x[1]] : STAND_IN);
 /** the next phrases that share a language */
 const helping = (todo) => {
   const lang = todo[0][1];
@@ -90,15 +96,17 @@ const helping = (todo) => {
 
 async function main(limit = Infinity, folder = '') {
   const start = Date.now();
-  for (const [voice, rate] of Object.values(VOICES)) if (rate) insistOn(voice);
+  for (const [voice, rate] of [...Object.values(VOICES), STAND_IN]) if (rate) insistOn(voice);
   const real = names(`${OUT}/real`);
   const list = script(data('net'), data('trips'));
   const mark = shaping();
-  const sig = ([, lang, words]) => [VOICES[lang].join('/'), mark, words].join('|');
+  const sig = ([, , words], voice) => [voice.join('/'), mark, words].join('|');
+  const clip = ([name]) => existsSync(`${OUT}/made/${name}.mp3`);
   const done = existsSync(DONE) ? JSON.parse(readFileSync(DONE)) : {};
   mkdirSync(`${OUT}/made`, { recursive: true });
-  const stale = list.filter((x) => done[x[0]] !== sig(x) || !existsSync(`${OUT}/made/${x[0]}.mp3`));
-  let todo = stale.filter(([name, lang]) => VOICES[lang].length > 1 || existsSync(join(folder, `${name}.wav`)));
+  const stale = list.filter((x) => done[x[0]] !== sig(x, VOICES[x[1]]) || !clip(x));
+  const standing = (x) => clip(x) && done[x[0]] !== sig(x, STAND_IN) && !done[x[0]]?.startsWith(STAND_IN[0]); // said by the proper voice, only not anew
+  let todo = stale.filter((x) => VOICES[x[1]].length > 1 || hasWav(x, folder) || (!standing(x) && done[x[0]] !== sig(x, STAND_IN)) || !clip(x));
   const without = stale.length - todo.length;
   const tmp = mkdtempSync(join(tmpdir(), 'voice-'));
   let made = 0;
@@ -109,7 +117,7 @@ async function main(limit = Infinity, folder = '') {
         const batch = helping(todo);
         todo = todo.filter((x) => !batch.includes(x));
         const said = await render(batch, tmp, folder);
-        for (const x of said) done[x[0]] = sig(x);
+        for (const x of said) done[x[0]] = sig(x, voiceOf(x, folder));
         made += said.length;
         if (said.length < batch.length) missed.push(...batch.filter((x) => !said.includes(x)).map((x) => x[0]));
         writeFileSync(DONE, JSON.stringify(done, null, 0));
