@@ -20,9 +20,12 @@ const SHORT = {
   CSMT: { en: 'Mumbai CSMT', dev: 'मुंबई छशिमट', plate: 'CSMT' },
   CCG: { en: 'Churchgate', dev: 'चर्चगेट', plate: 'CCG' },
 };
+/** where the board says a train goes: an empty rake shows the next train it runs as */
+const goesTo = (trip) => trip?.as?.[0] ?? trip?.to;
 /** @returns {{en: string, dev: string, plate: string, code: string, fast: boolean}} the words for one service */
 export function boardWords(station, trip) {
-  const code = trip?.to;
+  if (trip?.k === 'E' && !trip.as) return { en: 'Not in service', dev: 'सेवेत नाही', plate: 'EMPTY', code: `${trip.c}`, fast: false };
+  const code = goesTo(trip);
   const own = SHORT[code] || { en: station.n, dev: station.mr || station.hi || station.n, plate: station.n.toUpperCase() };
   return { ...own, code: `${trip?.c || 12}${trip?.f ? 'F' : 'S'}`, fast: !!trip?.f };
 }
@@ -203,7 +206,7 @@ export class Boards {
     if (this.n >= DRAWN) return;
     const kind = STYLE[rake].face;
     if (!this.shapes.has(rake)) this.shapes.set(rake, build(kind, length, width, halfW));
-    const words = boardWords(this.stations[trip?.to] || { n: 'Thane', mr: 'ठाणे' }, trip);
+    const words = boardWords(this.stations[goesTo(trip)] || { n: 'Thane', mr: 'ठाणे' }, trip);
     const mesh = this.pool[this.n] || this.spare();
     this.n++;
     mesh.visible = true;

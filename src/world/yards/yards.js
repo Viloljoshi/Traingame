@@ -57,8 +57,8 @@ export class Yards {
       }
   }
   /** puts trains on the sidings, of the sorts already in use on this line */
-  stock(trains, kinds) {
-    this.stabled = new Stabled(this.list, trains, kinds);
+  stock(trains, kinds, sim) {
+    this.stabled = new Stabled(this.list, trains, kinds, sim);
   }
   update(x, y) {
     this.stabled?.update(x, y);

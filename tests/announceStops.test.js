@@ -25,10 +25,10 @@ function understood(clips, road) {
   const stops = new Set([road.at(-1)]);
   const never = new Set();
   const between = (a, b) => road.slice(road.indexOf(a) + 1, road.indexOf(b));
-  const named = clips.filter((c) => /^(n|upto)-/.test(c));
+  const named = clips.filter((c) => /^(n|an|fin|upto)-/.test(c));
   let last = road[0];
   for (const c of clips) {
-    const [kind, a, b] = c.split('-');
+    const [kind, a, b] = c.replace(/^(an|fin)-/, 'n-').split('-'); // "and Byculla", "Byculla."
     if (c === 'all' || c === 'then-all') between(last, road.at(-1)).forEach((s) => stops.add(s));
     if (kind === 'upto') between(road[0], a).forEach((s) => stops.add(s));
     if (kind === 'n' || kind === 'upto') stops.add((last = a));
@@ -44,7 +44,7 @@ function understood(clips, road) {
 }
 
 const stopWords = (call, lang) =>
-  sentence({ ...call, langs: [lang] }, have).map((x) => x.file.split('/')[1].slice(0, -3)).filter((c) => /^(all|then-all|upto-|g-)/.test(c) || (c.startsWith('n-') && call.kind === 'runs')); // prettier-ignore
+  sentence({ ...call, langs: [lang] }, have).map((x) => x.file.split('/')[1].slice(0, -3)).filter((c) => /^(all|then-all|upto-|g-)/.test(c) || (/^(n|an|fin)-/.test(c) && call.kind === 'runs')); // prettier-ignore
 
 for (const [sys, least] of [
   ['CR', 200],
@@ -79,8 +79,9 @@ test('a sentence is in one voice from beginning to end, and both kinds of clip e
       const call = { kind: 'local', sys: t.sys, pf: '5', to: t.to, fast: !!t.f, cars: t.c, at: 'come', time: [9, 7], ...onward(net, t.sys, t.s.slice(i).map((s) => s[0])) }; // prettier-ignore
       let [voice, lang] = ['', ''];
       for (const x of sentence(call, have)) {
-        const [kind, name] = x.file.split('/');
-        if (!have[kind].has(name)) missing.add(x.file);
+        const [from, name] = x.file.split('/');
+        const kind = from === 'fit' ? 'real' : from; // a name brought to the recorded voice
+        if (!have[from].has(name)) missing.add(x.file);
         if (x.gap < 0.3 && x.lang === lang) assert.equal(kind, voice, `${t.n}: ${x.file} changes voice inside a sentence`);
         [voice, lang] = [kind, x.lang];
       }

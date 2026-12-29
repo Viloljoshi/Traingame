@@ -3,6 +3,7 @@
 import { expressClip, sayableDelay, SAFETY } from '../audio/announce.js';
 import { rng } from '../sim/random.js';
 import { nextService } from '../sim/turnaround.js';
+import { isEmpty } from '../sim/empties.js';
 import { alongside } from '../world/alongside.js';
 
 const RANGE = 340; // metres from the middle of a station at which its loudspeakers can still be made out
@@ -129,7 +130,7 @@ export class StationDesk {
     const i = t.stops.findIndex((s, k) => k >= t.si && s.c === this.code);
     if (i < 0) return this.through(t);
     const s = t.stops[i];
-    if (!s.pf || i > t.si + 6) return null;
+    if (!s.pf || i > t.si + 6 || (isEmpty(t.trip) && !t.trip.nx)) return null;
     const here = i === t.si && t.state === 'dwell';
     const away = s.p - t.p;
     const eta = here ? 0 : this.eta(t, s, away);
@@ -164,7 +165,7 @@ export class StationDesk {
   ending(t, s, eta, away, here) {
     if (here ? t.v > 0.1 : eta > 60 || away > LOOK || eta < 8) return null;
     const next = nextService(this.sim, t);
-    if (!next) return here ? null : { key: `ends ${t.id}`, urgent: 2, eta, call: { kind: 'ends', sys: t.sys, pf: s.pf, at: 'come' } };
+    if (!next || isEmpty(next)) return here ? null : { key: `ends ${t.id}`, urgent: 2, eta, call: { kind: 'ends', sys: t.sys, pf: s.pf, at: 'come' } };
     const [, minute] = next.s[0];
     const call = { kind: 'local', sys: t.sys, pf: s.pf, to: next.to, fast: !!next.f, cars: t.cars, ac: !!t.rake.ac, time: clock(minute * 60) };
     const on = onward(this.sim.net, t.sys, next.s.map((x) => x[0])); // prettier-ignore

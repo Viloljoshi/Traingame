@@ -5,6 +5,7 @@ import { accel } from '../sim/physics.js';
 import { NOTCHES } from '../sim/notches.js';
 import { platEnds } from '../sim/network.js';
 import { findContact, impact, overturnSpeed } from '../sim/collision.js';
+import { isEmpty } from '../sim/empties.js';
 import { Drive, Notching, Pilot, stopCurve, tuned } from './handle.js';
 
 const KMH = 3.6,
@@ -15,6 +16,11 @@ const NEAR_MARK = 1; // metres from the mark at which the autopilot simply holds
 export { NOTCHES };
 const NEAR_ENOUGH = 160; // metres from the stopping mark at which a train still counts as in at its last station
 
+const endWords = (trip) => {
+  if (trip.at) return 'Change ends here: the train goes on in the other direction.';
+  if (!isEmpty(trip)) return 'All passengers are off. End of the run.';
+  return trip.nx ? 'The rake is in. People are getting on.' : 'The rake is put away for the night.';
+};
 export class Player {
   constructor(sim, trip, o) {
     this.sim = sim;
@@ -325,7 +331,7 @@ export class Player {
     const d = n.p - t.p;
     if (!n.called && d < Math.min(Math.max(420, t.v * 42), t.stops[t.si - 1] ? (n.p - t.stops[t.si - 1].p) * 0.72 : 1200)) {
       n.called = true;
-      this.emit('announce', { stop: n, last: last && !t.trip.at }); // a train that only changes direction there does not end
+      if (!isEmpty(t.trip)) this.emit('announce', { stop: n, last: last && !t.trip.at }); // a train that only changes direction there does not end
     }
     this.still = t.v < 0.05 ? this.still + dt : 0;
     // at the end of the line a train that stopped somewhat short or long is in all the same
@@ -374,7 +380,7 @@ export class Player {
     if (this.off < need) return;
     this.finished = true;
     this.ready = true;
-    this.emit('msg', { kind: 'clear', text: t.trip.at ? 'Change ends here: the train goes on in the other direction.' : 'All passengers are off. End of the run.' });
+    this.emit('msg', { kind: 'clear', text: endWords(t.trip) });
     this.emit('finish');
   }
   depart() {

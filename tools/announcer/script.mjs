@@ -185,6 +185,8 @@ function station(c, s, sys) {
   return [
     ...three(`n-${c}`, `${s.mr},`, `${s.hi},`, `${s.n},`),
     ...three(`nx-${c}`, `पुढील स्टेशन, ${s.mr}.`, `अगला स्टेशन, ${s.hi}.`, `Next station, ${s.n}.`),
+    [`an-${c}-en`, 'en', `and ${s.n}.`], // the last of several stops
+    [`fin-${c}-en`, 'en', `${s.n}.`], // the only one
     [`to-${c}-mr`, 'mr', `${s.mr} ${go[0]}`],
     [`to-${c}-hi`, 'hi', `${s.hi} ${go[1]}`],
     [`this-${c}-s-en`, 'en', `This is the slow local for ${s.n}.`],
@@ -206,7 +208,7 @@ const COMMON = [
   ...three('attn', 'प्रवाशांनी कृपया लक्ष द्यावे.', 'यात्री कृपया ध्यान दें.', 'Your attention please.'),
   ...three('all', 'ही लोकल सर्व स्थानकांवर थांबेल.', 'यह लोकल सभी स्थानकों पर रुकेगी.', 'This local will halt at all stations.'),
   ...three('loc', 'ही लोकल', 'यह लोकल', 'This local will halt at'),
-  ...three('halts', 'या स्थानकांवर थांबेल.', 'स्थानकों पर रुकेगी.', 'stations.'),
+  ...three('halts', 'या स्थानकांवर थांबेल.', 'स्थानकों पर रुकेगी.').slice(0, 2),
   ...three('then-all', 'पुढे सर्व स्थानकांवर थांबेल.', 'आगे सभी स्थानकों पर रुकेगी.', 'After that it will halt at all stations.'),
   ...three('locw', 'ही लोकल', 'यह लोकल', 'This train is fast between'),
   ...three('nohalt', 'या स्थानकांदरम्यान कुठल्याही स्थानकावर थांबणार नाही.', 'के बीच किसी भी स्थानक पर नहीं रुकेगी.', 'without stopping.'),

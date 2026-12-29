@@ -2,6 +2,7 @@
 import { curveLimit } from './physics.js';
 import { fouls } from './junctions.js';
 import { nodesOf } from './nodes.js';
+import { nameYards, twinLine, yardData } from './yardRoads.js';
 export const HALF12 = 140,
   HALF15 = 168;
 const BIG = new Set(
@@ -87,6 +88,8 @@ export class Line {
   constructor(id, d) {
     this.id = id;
     this.loop = !!d.loop;
+    this.yard = !!d.yard; // a siding without a platform
+    this.out = !!d.out; // of a siding: trains leave for service this way
     this.bay = d.bay || 0; // which end stops at a buffer: -1 behind a train running this way, 1 ahead of it
     this.no = d.no;
     this.sys = d.sys;
@@ -291,7 +294,8 @@ export class Line {
       return 560;
     };
     if (this.loop) {
-      if (this.bay <= 0) add(sts[0][1] + platEnds(sts[0][0], this)[1] + 14, 'S', sts[0][0]);
+      const used = !this.yard || this.out;
+      if (this.bay <= 0 && used) add(sts[0][1] + platEnds(sts[0][0], this)[1] + 14, 'S', sts[0][0]);
       sts.length = 0;
     }
     for (let i = 0; i < sts.length; i++) {
@@ -506,20 +510,27 @@ export class Network {
     for (const [k, l] of Object.entries(d.lines)) this.lines[k] = new Line(k, l);
     this.pf = d.pf || {};
     this.addLoops((d.loops || []).filter((l) => l.own));
+    this.addYards(d.roads || [], d.yards || []);
     this.jns = new Map();
     this.shared = new Map();
     this.single = { holder: 0, trains: new Set() };
   }
   /** both ways of looking at one platform loop */
   addLoops(loops) {
-    for (const l of loops) {
-      const key = `${l.sys[0]}_#_${l.code}${l.no}`;
-      const [d, u] = [1, -1].map((dir) => new Line(key.replace('#', dir > 0 ? 'D' : 'U'), loopData(l, dir)));
-      Object.assign(d, { twin: u });
-      Object.assign(u, { twin: d });
-      this.lines[d.id] = d;
-      this.lines[u.id] = u;
-    }
+    for (const l of loops) this.addTwins((dir) => new Line(twinLine(l, dir), loopData(l, dir)));
+  }
+  /** the sidings that trains run out of and into */
+  addYards(roads, yards) {
+    this.sidings = roads;
+    for (const r of roads) this.addTwins((dir) => Object.assign(new Line(twinLine(r, dir), yardData(r, dir)), { siding: r.id }));
+    nameYards(this.stations, yards);
+  }
+  addTwins(make) {
+    const [d, u] = [make(1), make(-1)];
+    Object.assign(d, { twin: u });
+    Object.assign(u, { twin: d });
+    this.lines[d.id] = d;
+    this.lines[u.id] = u;
   }
   /** every line that runs on the same rails as this one at a station: a loop seen the other way, or the other direction of a single track */
   roads(line, code) {

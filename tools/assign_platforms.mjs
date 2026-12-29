@@ -7,6 +7,8 @@ import { Network } from '../src/sim/network.js';
 import { planKalyan } from './kalyan.mjs';
 import { MOST_COACHES } from './station_config.mjs';
 import { harbourTrips } from './harbour/trips.mjs';
+import { emptyRuns, platformAfter, startsEmpty } from './empties.mjs';
+import { RAKES } from '../src/sim/rakes.js';
 
 const net = new Network(JSON.parse(fs.readFileSync(`${ROOT}/public/data/net.json`)));
 const trips = JSON.parse(fs.readFileSync(src('trips_base.json')));
@@ -89,9 +91,13 @@ function goesOn(t, code, minute) {
 }
 const TURN_MIN = 4; // least and most minutes between a rake's arrival and its next departure
 const TURN_MAX = 15;
+/** where a rake goes back as the next train even if the timetable data guessed another make for that one: which make runs which train is not published, only which are AC */
+const GOES_BACK = new Set(['BUD', 'ABH']);
+const fits = (from, to, code) => from.c === to.c && (from.r === to.r || (GOES_BACK.has(code) && !!RAKES[from.r].ac === !!RAKES[to.r].ac));
 
 function choices(t, code, line, what) {
   if (code === 'KJT' && (what === 'start') === t.dir > 0) return ['3']; // the Khopoli shuttles
+  if (what === 'start' && platformAfter(t)) return [platformAfter(t)];
   const outward = (what === 'start') === t.dir > 0;
   if (outward && what === 'start' && OUTWARD[code]) return OUTWARD[code];
   const list = (what === 'start' && START[code]) || TURN[code]?.[speed(line)];
@@ -108,13 +114,14 @@ function pick(t, code, line, what, minute) {
     return null;
   }
   const key = (no) => `${t.sys}${code}${no === '=' ? line : no}`;
-  if (what === 'start') {
+  if (what === 'start' && !startsEmpty(t)) {
     for (const no of list) {
       const w = waiting.get(key(no)) || [];
-      const i = w.findIndex((q) => (q.trip.d & t.d) === t.d && q.trip.c === t.c && q.trip.r === t.r && minute - q.at >= TURN_MIN && minute - q.at <= TURN_MAX);
+      const i = w.findIndex((q) => (q.trip.d & t.d) === t.d && fits(q.trip, t, code) && minute - q.at >= TURN_MIN && minute - q.at <= TURN_MAX);
       if (i < 0 || clash(key(no), w[i].at + AFTER, minute, t.d)) continue;
       const [{ trip, at }] = w.splice(i, 1);
       trip.nx = t.n;
+      t.r = trip.r;
       book(key(no), at + AFTER, minute + 1, t.d, t.n);
       count(code, no, 'start');
       return no === '=' ? null : loopId(t, no, code);
@@ -199,7 +206,12 @@ const out = routed.map(({ start, end, ...t }) => {
 const onHarbour = new Set(harbourTrips().trips.map((t) => t.n));
 const own = out.filter((t) => t.sys !== 'WR' || t.k !== 'L' || !onHarbour.has(t.n));
 const harbour = harbourTrips(own);
-fs.writeFileSync(`${ROOT}/public/data/trips.json`, JSON.stringify([...own, ...harbour.trips]));
+const all = [...own, ...harbour.trips];
+const empties = emptyRuns(all);
+fs.writeFileSync(`${ROOT}/public/data/trips.json`, JSON.stringify([...all, ...empties]));
+const time = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+const ways = Map.groupBy(empties, (t) => `${t.sys} ${t.s[0][0]} > ${t.to}`);
+process.stdout.write(`empty runs: ${empties.length}\n${[...ways].map(([w, l]) => `  ${w}: ${l.map((t) => time(t.nx ? t.as[1] : t.s[0][1])).join(' ')}`).join('\n')}\n`);
 process.stdout.write(`Harbour trains: ${harbour.trips.length}, that find their platform taken: ${harbour.crowded.length} ${harbour.crowded.join(', ')}\n`);
 process.stdout.write(`long-distance trains that find the throat of their platform shut: ${crowded.length} ${crowded.join(', ')}\n`);
 process.stdout.write(

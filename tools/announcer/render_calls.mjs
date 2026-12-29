@@ -23,7 +23,7 @@ const executablePath = fs
 
 /** runs in the page: one announcement as 16-bit samples, base64 */
 async function renderInPage({ call, on = 'near', level = 0.66, crowd = 0, second }) {
-  const { Announcer, sentence } = await import('/src/audio/announce.js');
+  const { Announcer, schedule, sentence } = await import('/src/audio/announce.js');
   const { Sound } = await import('/src/audio/audio.js');
   const RATE = 32000;
   const make = async (seconds) => {
@@ -32,18 +32,14 @@ async function renderInPage({ call, on = 'near', level = 0.66, crowd = 0, second
     sound.out = sound.gain(1, ctx.destination);
     const ann = new Announcer(sound);
     await ann.say(call, { on, level });
-    let at = 0.08;
-    const marks = [];
-    for (const { file, gap } of sentence(call, await ann.ready())) {
-      const { from, to } = await ann.clip(file);
-      marks.push(`${(at += gap).toFixed(3)} ${file}`);
-      at += to - from;
-    }
+    const parts = sentence(call, await ann.ready());
+    const { starts } = schedule(await Promise.all(parts.map((x) => ann.clip(x.file))), parts, 0.08);
+    const marks = parts.map(({ file }, i) => `${starts[i].toFixed(3)} ${file}`);
     if (second) {
       ann.speakers.far.level(0.3, undefined, 0.01);
       const parts = sentence(second.call, await ann.ready());
       const clips = await Promise.all(parts.map((x) => ann.clip(x.file)));
-      ann.speakers.far.play(clips, parts.map((x) => x.gap), second.after); // prettier-ignore
+      ann.speakers.far.play(clips, parts, second.after);
     }
     if (crowd) {
       const src = ctx.createBufferSource();

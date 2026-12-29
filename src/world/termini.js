@@ -18,7 +18,7 @@ const goesOn = (lines, line, p) =>
  */
 export function buffers(k, lines, islands) {
   const seen = [];
-  for (const line of lines)
+  for (const line of lines.filter((l) => !l.yard))
     for (const s of [0, line.len]) {
       if (line.loop && line.bay !== (s ? 1 : -1)) continue; // a loop that joins other tracks at this end
       const p = line.at(s, {});

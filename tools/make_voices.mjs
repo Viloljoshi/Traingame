@@ -130,7 +130,7 @@ async function main(limit = Infinity, folder = '') {
   const wanted = new Set(list.map((x) => x[0]));
   for (const n of names(`${OUT}/made`)) if (!wanted.has(n)) rmSync(`${OUT}/made/${n}.mp3`);
   writeFileSync(DONE, JSON.stringify(Object.fromEntries(list.filter((x) => done[x[0]]).map((x) => [x[0], done[x[0]]])), null, 1));
-  writeFileSync(`${OUT}/index.json`, JSON.stringify({ real, made: names(`${OUT}/made`) }));
+  writeFileSync(`${OUT}/index.json`, JSON.stringify({ real, made: names(`${OUT}/made`), fit: names(`${OUT}/fit`) }));
   if (missed.length) process.stdout.write(`not said whole, run again: ${missed.join(', ')}\n`);
   process.stdout.write(`${made} said, ${todo.length + missed.length} left, ${without} without a wav, ${list.length} phrases by the computer, ${real.length} real\n`);
 }

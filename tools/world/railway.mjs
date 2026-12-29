@@ -17,11 +17,15 @@ export function platformsOf(net) {
     .filter((p) => p.shape)
     .map(({ code, shape }) => ({ code, two: shape.two, rows: shape.rows }));
 }
-/** @returns {{net: Network, data: object, lines: object[], index: TrackIndex, platforms: object[]}} */
-export function railway() {
-  const data = J('net.json');
+/**
+ * @param {{roads?: boolean}} [o] roads: false leaves out the sidings that trains run into, for the tool that lays the sidings
+ * @returns {{net: Network, data: object, lines: object[], index: TrackIndex, platforms: object[]}}
+ */
+export function railway({ roads = true } = {}) {
+  const all = J('net.json');
+  const data = roads ? all : { ...all, roads: [], yards: [] };
   const net = new Network(data);
-  const trips = J('trips.json');
+  const trips = J('trips.json').filter((t) => roads || t.k !== 'E');
   for (const sys of ['CR', 'WR', 'HB']) survey(net, trips, sys);
   const lines = Object.values(net.lines).filter((l) => !(l.loop && l.dir < 0));
   return { net, data, lines, index: new TrackIndex(lines, [...net.jns.values()]), platforms: platformsOf(net) };

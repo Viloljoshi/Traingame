@@ -11,7 +11,7 @@ const ROOT = new URL('../public/audio/voice/', import.meta.url);
 const have = clipSets(JSON.parse(fs.readFileSync(new URL('index.json', ROOT))));
 const net = makeNet();
 const locals = trips.filter((t) => t.k === 'L');
-const onDisk = new Set(['real', 'made'].flatMap((d) => fs.readdirSync(new URL(`${d}/`, ROOT)).map((f) => `${d}/${f}`)));
+const onDisk = new Set(['real', 'made', 'fit'].flatMap((d) => fs.readdirSync(new URL(`${d}/`, ROOT)).map((f) => `${d}/${f}`)));
 const missing = (call) =>
   sentence(call, have)
     .map((x) => `${x.file}.mp3`)
@@ -22,7 +22,7 @@ const allThere = (calls) => assert.deepEqual([...new Set(calls.flatMap(missing))
 const platforms = [...new Set([...Object.values(net.pf).flatMap((x) => Object.values(x)), ...Object.values(net.lines).map((l) => l.no).filter(Boolean)])]; // prettier-ignore
 
 test('the list of clips is the list of files', () => {
-  const listed = [...have.real].map((n) => `real/${n}.mp3`).concat([...have.made].map((n) => `made/${n}.mp3`));
+  const listed = ['real', 'made', 'fit'].flatMap((kind) => [...have[kind]].map((n) => `${kind}/${n}.mp3`));
   assert.deepEqual(
     listed.filter((f) => !onDisk.has(f)),
     [],
@@ -140,10 +140,10 @@ test('the Western announcer has her own words', () => {
   assert.ok(words({ sys: 'WR', pf: '2' }, ['hi']).includes('real/c12w-f-hi'), 'fast is जलद, not तेज');
 });
 
-test('one stop is a stop, several are stations', () => {
+test('one stop is named alone, the last of several after "and"', () => {
   const last = (halts) => sentence({ kind: 'runs', langs: ['en'], sys: 'CR', halts }, have).at(-1).file;
-  assert.equal(last(['BY']), 'made/n-BY-en');
-  assert.equal(last(['DR', 'BY']), 'made/halts-en');
+  assert.equal(last(['BY']), 'made/fin-BY-en');
+  assert.equal(last(['DR', 'BY']), 'made/an-BY-en');
 });
 
 test('Marathi first, then Hindi, then English, on both railways', () => {

@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { net, trips } from './helpers.js';
+import { enter, sidings } from '../src/world/yards/layout.js';
 import { survey } from '../src/sim/survey.js';
 import { TrackIndex } from '../src/world/trackIndex.js';
 import { shapeGround } from '../src/world/ground.js';
@@ -11,6 +13,11 @@ const N = net();
 for (const sys of ['CR', 'WR', 'HB']) survey(N, trips, sys);
 const all = Object.values(N.lines);
 const index = new TrackIndex(all, [...N.jns.values()]);
+const used = new Set(all.map((l) => l.siding));
+enter(
+  index,
+  sidings(JSON.parse(fs.readFileSync(new URL('../public/data/yards.json', import.meta.url)))).filter((t) => used.has(t.id)),
+);
 const tunnels = bores(all);
 const name = (l, s) => `${l.id} at ${Math.round(s)} m`;
 

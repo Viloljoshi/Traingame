@@ -159,6 +159,7 @@ export class Track {
       m.setMatrixAt(m.count++, M.compose(P.set(p.x, p.z, -p.y), q, one));
     };
     for (const l of this.lines) {
+      if (l.yard) continue;
       const r = l.project(x, y);
       if (r.d > NEAR) continue;
       const h = Math.sqrt(NEAR ** 2 - r.d ** 2);
@@ -181,6 +182,7 @@ export class Track {
       S = this.samples(l, a, b),
       o = S[S.length >> 1],
       g = new THREE.Group();
+    if (l.yard) return this.starters(l, a, b, o);
     const r = new Mesher(o.x, o.y),
       t = new Mesher(o.x, o.y),
       m = new Mesher(o.x, o.y),
@@ -213,6 +215,7 @@ export class Track {
     for (const [q, mat] of [[r, railMat], [ri, this.within.rail], [t, this.ballast], [ti, this.within.ballast]]) if (!q.empty) g.add(q.mesh(mat)); // prettier-ignore
     this.ohe(m, w, l, a, b, S);
     this.signals(m, g, l, a, b);
+    if (l.loop) this.signals(m, g, l.twin, l.len - b, l.len - a);
     this.posts(m, g, l, a, b);
     if (!m.empty) g.add(m.mesh(solid2, { cast: true }));
     if (w.length) {
@@ -317,6 +320,14 @@ export class Track {
         m.bar(P(c, i % 2 ? H : H + 0.6), P(d, i % 2 ? H + 0.6 : H), 0.06, col);
       }
     }
+  }
+  /** of a siding only the signals: the yards draw the track */
+  starters(l, a, b, o) {
+    const g = new THREE.Group();
+    const m = new Mesher(o.x, o.y);
+    for (const [line, from, to] of [[l, a, b], [l.twin, l.len - b, l.len - a]]) this.signals(m, g, line, from, to); // prettier-ignore
+    if (!m.empty) g.add(m.mesh(solid2, { cast: true }));
+    return g;
   }
   signals(m, g, l, a, b) {
     for (const s of l.sig) {

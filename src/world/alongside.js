@@ -3,7 +3,7 @@ export function alongside(lines, line, s, reach = 60) {
   const a = line.at(s, {});
   const out = [{ line, off: 0, s, z: a.z }];
   for (const l of lines) {
-    if (l === line || l === line.twin || (l.loop && l.dir < 0)) continue;
+    if (l === line || l === line.twin || (l.loop && l.dir < 0) || l.yard) continue;
     const q = l.project(a.x, a.y);
     if (q.d > reach || q.s < 5 || q.s > l.len - 5) continue;
     const b = l.at(q.s, {});

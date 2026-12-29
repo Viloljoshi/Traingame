@@ -24,6 +24,7 @@ export function nextService(sim, t) {
   const take = (q) => (q && taken.add(q.n), (t.forms = q || null));
   const named = t.trip.nx && !taken.has(t.trip.nx) && sim.trips.find((q) => q.n === t.trip.nx);
   if (named) return take(named);
+  if (t.player && t.trip.nx && sim.after?.n === t.trip.nx) return take(sim.after);
   const end = t.stops.at(-1);
   const due = end.a + Math.max(0, t.delay || 0);
   const free = ([at, q]) =>

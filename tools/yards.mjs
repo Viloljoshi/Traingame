@@ -10,7 +10,7 @@ import { fit, heights, nearest, fromPicture, onTheGround, STEP, ROOM } from './y
 import { SEEN } from './yards/satellite.mjs';
 import { holdsOf, standing, NAMES } from './yards/stock.mjs';
 
-const world = railway();
+const world = railway({ roads: false });
 const { net, platforms } = world;
 const index = onTheGround(world.index);
 const site = { index, platform: platformDistance(platforms) };

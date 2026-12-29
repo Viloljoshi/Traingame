@@ -11,6 +11,7 @@ import { Demand } from './pax.js';
 import { rng } from './random.js';
 import { holdFor, nodesOf } from './nodes.js';
 import { dawdle, makesWay, runTime } from './timekeeping.js';
+import { awaited, bedsDown, comesEmpty, handOver, isEmpty, leavesAt, settling, toSidings } from './empties.js';
 export { rng };
 const TERM = new Set(['CSMT', 'CCG', 'KHPI', 'KSRA', 'VR', 'PNVL']); // elsewhere, starting and terminating rakes use bays/sidings and only call briefly at the running platform
 const V = (k) => k / 3.6;
@@ -154,13 +155,17 @@ export class Sim {
       });
     }
     this.points = new Interlocking(this);
-    const today = trips.filter((t) => t.sys === o.sys && (t.d >> this.o.day) & 1);
+    const running = trips.filter((t) => t.sys === o.sys && (t.d >> this.o.day) & 1);
+    const today = running.filter((t) => !isEmpty(t));
     this.staying = new Map(); // number of the second part of such a train -> the passengers who stay on board
     this.demand = new Demand(net, this.o.day > 4, today);
     this.by1010 = workedBy1010(today, this.o.seed, o.skip);
     this.today = today;
-    const other = today.find((t) => t.n === o.skip && t.at)?.nx; // a train that changes direction at Wadala Road is two trips of one rake, and the player has it
-    this.trips = today.filter((t) => t.n !== o.skip && t.n !== other && !(t.at && t.nx === o.skip));
+    const oneRake = (t) => t.at || isEmpty(t); // a train that changes direction at Wadala Road, or comes empty from the sidings, is two trips of one rake, and the player has it
+    const own = running.find((t) => t.n === o.skip);
+    const other = own && (oneRake(own) || toSidings(own)) ? own.nx : undefined;
+    this.after = running.find((t) => t.n === other && (isEmpty(own) || isEmpty(t))); // what the player's rake does next, and no other rake
+    this.trips = running.filter((t) => t.n !== o.skip && t.n !== other && !(o.skip && oneRake(t) && t.nx === o.skip));
     this.acc = 0;
     this.nextEvent = this.t + 240 + this.rand() * 400;
     this.prepare();
@@ -179,7 +184,7 @@ export class Sim {
     const roads = this.net.roads(line, code);
     let b = null;
     for (const t of this.trains) {
-      if (t.sys !== line.sys || !roads.some((l) => l.dir === t.dir)) continue;
+      if (isEmpty(t.trip) || t.sys !== line.sys || !roads.some((l) => l.dir === t.dir)) continue;
       for (let i = Math.max(0, t.si); i < t.stops.length && i < t.si + 14; i++) {
         const s = t.stops[i];
         if (s.c !== code) continue;
@@ -190,12 +195,11 @@ export class Sim {
         break;
       }
     }
-    if (!b)
-      for (const [, q] of this.queue.slice(0, 60))
-        if (q.k === 'L' && q.s[0][0] === code && roads.some((l) => l.id === q.l[0][0])) {
-          b = { eta: Math.max(0, q.s[0][1] * 60 - this.t), q, s: { a: q.s[0][1] * 60 } };
-          break;
-        }
+    const starts = this.queue.slice(0, 60).find(([, q]) => q.k === 'L' && q.s[0][0] === code && roads.some((l) => l.id === q.l[0][0]));
+    if (starts) {
+      const a = leavesAt(starts[1]);
+      if (!b || (a - this.t < b.eta && !awaited(this, starts[1]))) b = { eta: Math.max(0, a - this.t), q: starts[1], s: { a } };
+    }
     if (!b || b.eta > 5400) return null;
     const tp = b.t ? b.t.trip : b.q,
       m = Math.round(b.s.a / 60) % 1440;
@@ -231,7 +235,7 @@ export class Sim {
       const a = this.startTime(t);
       let b = t.s.at(-1)[1] * 60;
       if (t.k === 'X') b += 1800;
-      if (a - 170 > now) {
+      if (a - 170 > now || (isEmpty(t) && leavesAt(t) > now)) {
         wait.push([a, t]);
         continue;
       }
@@ -302,7 +306,7 @@ export class Sim {
     return false;
   }
   preload(tr) {
-    if (tr.express) return;
+    if (tr.express || isEmpty(tr.trip)) return;
     const codes = tr.stops.map((q) => q.c);
     tr.pax = this.demand.aboard(tr.sys, tr.dir, codes, tr.si, this.t / 60, tr.cap);
   }
@@ -382,7 +386,7 @@ export class Sim {
     for (const l of this.lines)
       for (let i = l.sig.length - 1; i >= 0; i--) {
         const g = l.sig[i];
-        g.asp = g.fail || g.apr > this.t || l.occ[i + 1] || l.hold[i + 1] ? RED : i === l.sig.length - 1 ? YEL : Math.min(3, l.sig[i + 1].asp + 1);
+        g.asp = l.yard || g.fail || g.apr > this.t || l.occ[i + 1] || l.hold[i + 1] ? RED : i === l.sig.length - 1 ? YEL : Math.min(3, l.sig[i + 1].asp + 1);
       }
   }
   /** aspect as seen by one train (knows its own route through junctions) */
@@ -529,7 +533,7 @@ export class Sim {
     if (s.late < 240) this.stats.onTime++;
     const ahead = tr.stops.slice(tr.si + 1).map((x) => x.c);
     let need = 60;
-    if (!tr.express) {
+    if (!tr.express && !isEmpty(tr.trip)) {
       const onward = tr.trip.at ? this.secondPart(tr) : [];
       const x = this.demand.exchange(tr.sys, s.c, tr.dir, this.t / 60, tr.pax, tr.cap, [...ahead, ...onward]);
       tr.pax += x.on - x.off;
@@ -541,7 +545,7 @@ export class Sim {
     }
     tr.state = 'dwell';
     tr.arr = this.t;
-    tr.dwellEnd = ahead.length ? Math.max(this.t + need, s.d - (tr.express ? 0 : 20)) : this.t + (TERM.has(s.c) ? 75 : 45);
+    tr.dwellEnd = ahead.length ? Math.max(this.t + need, s.d - (tr.express ? 0 : 20)) : this.t + (settling(tr) || (TERM.has(s.c) ? 75 : 45));
     tr.minDwell = this.t + need;
   }
   /** the stations a train that changes direction on its way calls at after that */
@@ -569,10 +573,16 @@ export class Sim {
         if (this.t >= tr.dwellEnd) {
           tr.si++;
           if (tr.si >= tr.stops.length) {
+            const on = handOver(this, tr);
+            if (on) {
+              tr.gone = true;
+              this.trains.push(on);
+              continue;
+            }
             if (tr.trip.y && !tr.endP) tr.endP = tr.p + TO_SIDINGS;
             if ((tr.express || tr.trip.y) && tr.endP > tr.p + 50 && (tr.trip.y || tr.end !== tr.stops.at(-1).c)) {
               tr.state = 'run';
-            } else if (this.t < this.formsAt(tr)) tr.si--;
+            } else if (this.t < this.formsAt(tr) || (bedsDown(tr) && this.keep?.(tr))) tr.si--;
             else if (!this.keep?.(tr) || this.t > tr.dwellEnd + 150) tr.gone = true;
             else tr.si--;
           } else tr.state = 'run';
@@ -618,14 +628,15 @@ export class Sim {
     for (let i = 0; i < Q.length && n < 40; i++, n++) {
       const [a, t] = Q[i];
       if (a - LEAD > this.t) break;
-      const lead = t.k === 'X' ? 0 : TERM.has(t.s[0][0]) || this.net.lines[t.l[0][0]].loop ? LEAD : 42;
+      const lead = t.k === 'X' ? 0 : comesEmpty(this, t) || TERM.has(t.s[0][0]) || this.net.lines[t.l[0][0]].loop ? LEAD : 42;
       if (a - lead > this.t) continue;
-      if (this.t - a > 1500) {
+      if (this.t - Math.max(a, isEmpty(t) ? leavesAt(t) : 0) > 1500) {
         Q.splice(i--, 1);
         this.stats.cancelled++;
         this.say('info', `${t.n} to ${this.net.stations[t.to]?.n || t.to} cancelled`);
         continue;
       }
+      if (awaited(this, t)) continue;
       const tr = new Train(this, t);
       if (t.k === 'X' && t.l[0][1] !== t.s[0][0]) {
         tr.p = Math.max(tr.len * 0 + 420, tr.path.pOf(t.l[0][1]) ?? 420);
@@ -638,15 +649,19 @@ export class Sim {
       this.preload(tr);
       if (tr.state === 'dwell') {
         tr.pax = this.staying.get(t.n) || tr.pax;
-        this.arrive(tr);
-        tr.dwellEnd = Math.max(tr.dwellEnd, tr.stops[0].d + (this.o.chaos && inPeak(this.t / 60) ? this.rand() * 50 * this.o.chaos : 0), this.t + 20);
-        this.stats.stops--;
-        this.stats.onTime--;
+        this.stand(tr);
       }
       this.trains.push(tr);
       for (const q of tr.span(tr.spans)) q.line.tr.push(q); // the next one in this list has to see it
       Q.splice(i--, 1);
     }
+  }
+  /** a train stands at its first station until it is due out */
+  stand(tr) {
+    this.arrive(tr);
+    tr.dwellEnd = Math.max(tr.dwellEnd, tr.stops[0].d + (this.o.chaos && inPeak(this.t / 60) ? this.rand() * 50 * this.o.chaos : 0), this.t + 20);
+    this.stats.stops--;
+    this.stats.onTime--;
   }
   chaos() {
     this.events = this.events.filter((e) => {

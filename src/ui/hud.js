@@ -2,6 +2,7 @@
 import { h, hm } from './dom.js';
 import { nextService } from '../sim/turnaround.js';
 import { changeAhead } from '../world/routeLights.js';
+import { isEmpty } from '../sim/empties.js';
 import { alongside } from '../world/alongside.js';
 import { DriveBar } from './driveBar.js';
 
@@ -34,6 +35,11 @@ const LAMPS = [[3], [2], [0, 2], [1]];
 const SHOWN = 6;
 const away = (d) => (d > 1000 ? `${(d / 1000).toFixed(1)} km` : `${Math.max(0, Math.round(d / 10) * 10)} m`);
 
+/** the button that goes on with the same rake as its next train, where that needs no other */
+function onwards(trip, net) {
+  if (trip.at) return [['Change ends and go on', 'onward']];
+  return trip.k === 'E' && trip.nx ? [[`Drive the ${hm(trip.as[1])} to ${net.stations[trip.as[0]].n}`, 'onward']] : [];
+}
 export class Hud {
   constructor(root, cb) {
     this.cb = cb;
@@ -128,10 +134,12 @@ export class Hud {
         : t.doorWait
           ? 'Press D to open the doors'
           : last
-            ? t.pax > 0
-              ? `Everyone gets off here: ${t.pax.toLocaleString('en-IN')} still on board`
-              : 'All passengers are off'
-            : `Boarding, due out ${hm(n.d / 60)}`
+            ? isEmpty(t.trip)
+              ? 'The rake is in'
+              : t.pax > 0
+                ? `Everyone gets off here: ${t.pax.toLocaleString('en-IN')} still on board`
+                : 'All passengers are off'
+            : `${isEmpty(t.trip) ? 'Empty rake' : 'Boarding'}, due out ${hm(n.d / 60)}`
       : `${away(n.p - t.p)}, due ${hm(n.a / 60)}${n.pf ? `, platform ${n.pf}` : ''}`;
   }
   /** the line ahead: solid dots are halts, hollow ones are run through */
@@ -142,9 +150,9 @@ export class Hud {
     const key = `${i}`;
     if (key === this.lineKey) return;
     this.lineKey = key;
-    const fast = !!p.t.trip.f;
+    const kind = isEmpty(p.t.trip) ? 'Empty' : p.t.trip.f ? 'Fast' : 'Slow';
     this.line.replaceChildren(
-      h(`li.kind${fast ? '.f' : '.s'}`, {}, fast ? 'Fast' : 'Slow'),
+      h(`li.kind${kind === 'Fast' ? '.f' : '.s'}`, {}, kind),
       ...(i < 0
         ? []
         : this.points.slice(i, i + SHOWN).map((q) => h(q.halt ? 'li.halt' : 'li.skip', {}, this.net.stations[q.c].n, q.halt ? '' : h('small', {}, 'no stop')))),
@@ -176,7 +184,8 @@ export class Hud {
   time(p, sim, warp) {
     const t = p.t;
     const n = p.next;
-    const late = t.state === 'dwell' ? t.delay : n ? sim.t + Math.max(0, (n.p - t.p) / 13) - n.a : 0;
+    const waits = isEmpty(t.trip) && t.state === 'dwell' && t.si === 0; // on the siding since long before it is due to leave
+    const late = waits ? Math.max(0, sim.t - n.d) : t.state === 'dwell' ? t.delay : n ? sim.t + Math.max(0, (n.p - t.p) / 13) - n.a : 0;
     const m = Math.round(late / 60);
     this.clock.textContent = `${hm(sim.t / 60)}:${String(Math.floor(sim.t % 60)).padStart(2, '0')}`;
     this.delay.textContent = m > 0 ? `${m} min late` : m < -1 ? 'early' : 'on time';
@@ -328,8 +337,9 @@ export class Hud {
   }
   /** what the rake does after its last stop */
   after(t, sim, net) {
-    if (t.trip.y) return [this.row('This rake', 'goes to the sidings')];
+    if (t.trip.y || (isEmpty(t.trip) && !t.trip.nx)) return [this.row('This rake', 'goes to the sidings')];
     const next = nextService(sim, t);
+    if (isEmpty(next)) return [this.row('This rake', `goes empty to ${net.stations[next.to].n}`)];
     return next ? [this.row('This rake next forms', `${hm(next.s[0][1])} to ${net.stations[next.to]?.n || next.to}`)] : [];
   }
   report(p, net) {
@@ -348,7 +358,7 @@ export class Hud {
         this.row('Distance', `${r.km.toFixed(1)} km`),
         ...this.after(p.t, p.sim, net),
       ],
-      [...(p.t.trip.at ? [['Change ends and go on', 'onward']] : []), ['Drive another', 'menu'], ['Again', 'restart']],
+      [...onwards(p.t.trip, net), ['Drive another', 'menu'], ['Again', 'restart']],
     );
   }
   crash(c, p) {

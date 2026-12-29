@@ -14,7 +14,7 @@ export class TrackIndex {
     this.hills = new Map();
     for (const b of bores(lines)) this.hill(b);
     for (const l of lines) {
-      if (l.loop && l.dir < 0) continue; // the same rails as its twin
+      if ((l.loop && l.dir < 0) || l.yard) continue; // the same rails as its twin; the sidings are entered with the other yards
       let a = l.at(0, {});
       for (let s = STEP; a; s += STEP) {
         const at = Math.min(s, l.len);

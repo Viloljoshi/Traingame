@@ -2,6 +2,7 @@
 // them before the train stands still.
 import { layoutFor } from '../cargeo.js';
 import { inPeak } from '../../sim/traffic.js';
+import { isEmpty, toSidings } from '../../sim/empties.js';
 
 /** height of the coach floor over the rails, metres */
 export const FLOOR = 1.16;
@@ -92,8 +93,9 @@ export function beforeHalt(t, code, minute) {
 }
 /** may anybody get on where the train is about to stop? Not at the end of its run, unless the crowd jumps in for the next one; never into an empty rake bound for the sidings */
 export function boards(t, code, minute) {
+  if (isEmpty(t.trip)) return false;
   if (t.si < t.stops.length - 1) return true;
-  return !t.trip?.y && beforeHalt(t, code, minute).on > 0;
+  return !toSidings(t.trip) && beforeHalt(t, code, minute).on > 0;
 }
 /** how many people are seen in the train: the simulation counts them off at the moment it stops, here they go one after another */
 export const aboard = (t) => t.aboard ?? t.pax;

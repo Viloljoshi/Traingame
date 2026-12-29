@@ -13,7 +13,10 @@ const yards = sidings(J('yards.json'));
 const names = J('world/index.json').tiles;
 const tile = (k) => J(`world/${k}.json`);
 const CAR = 3.66;
-const nearest = (x, y, z = 450, r = 12) => index.clearance(x, y, z - 550, z + 5.5) < r && index.clearance(x, y, z - 550, z + 5.5); // a flyover above does not count
+const nearest = (x, y, z = 450, r = 12, tracks = index) => {
+  const d = tracks.clearance(x, y, z - 550, z + 5.5);
+  return d < r && d;
+}; // a flyover above does not count
 
 test('sidings of Badlapur and Ambernath are there, measured on the satellite picture', () => {
   for (const [code, n] of [
@@ -29,9 +32,12 @@ test('sidings of Badlapur and Ambernath are there, measured on the satellite pic
   }
 });
 test('sidings keep 3 m from the centre of every running line, except at their points', () => {
+  const own = new Set(Object.values(net.lines).map((l) => l.siding));
+  const without = railway({ roads: false }).index; // the points of a siding lie on it, those of the others must not
   for (const t of yards)
-    t.P.slice(t.clear[0], t.clear[1] + 1).forEach((p) => {
-      const d = nearest(p.x, p.y, p.z);
+    t.P.slice(t.clear[0], t.clear[1] + 1).forEach((p, i, { length }) => {
+      const atEnd = i < 2 || i > length - 3;
+      const d = nearest(p.x, p.y, p.z, 12, own.has(t.id) || atEnd ? without : index);
       assert.ok(d === false || d - 0.838 > 3 - 0.01, `${t.code} ${t.id}: ${d} m`);
     });
 });

@@ -8,6 +8,7 @@ import { groundMaterial } from './landcolour.js';
 import { Ranges } from './ranges.js';
 import { flats } from './flats.js';
 import { Retry } from './retry.js';
+import { Stock, along } from './stock.js';
 import { buildings } from './mapped.js';
 import { facade, skyC } from './facade.js';
 import { cityBlocks, density } from './city.js';
@@ -27,6 +28,7 @@ export class Tiles {
   /** @param {{index: import('./trackIndex.js').TrackIndex, tunnels: object, tell?: (lost: boolean) => void}} rails where the tracks and tunnels are, and whom to tell when scenery stops coming */
   constructor(scene, net, { index, tunnels, tell }) {
     this.retry = new Retry(tell);
+    this.stock = new Stock((k) => fetch(`data/world/${k}.json`, { signal: AbortSignal.timeout(PATIENCE) }));
     this.index = index;
     this.tunnels = tunnels;
     this.group = new THREE.Group();
@@ -47,6 +49,10 @@ export class Tiles {
     this.have = new Set(idx.tiles);
     this.demData = new Int16Array(dem);
     this.ranges.ready(this.demData, { has: (k) => this.have.has(k) && !this.retry.gone.has(k) });
+  }
+  /** takes in the scenery of the whole run in the background @param {import('../sim/network.js').Path} path @param {number} from metres */
+  provide(path, from) {
+    return this.stock.fill(along(path, { from, has: (k) => this.have.has(k), size: T, reach: VIEW }));
   }
   get ready() {
     return this.wanted && this.wanted.every((k) => this.live.has(k) || this.retry.gone.has(k));
@@ -96,9 +102,7 @@ export class Tiles {
   async load(k) {
     this.busy.add(k);
     try {
-      const r = await fetch(`data/world/${k}.json`, { signal: AbortSignal.timeout(PATIENCE) });
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      const data = await r.json();
+      const data = await this.stock.get(k);
       await this.turn();
       const g = await this.build(k, data);
       this.group.add(g);

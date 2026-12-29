@@ -69,12 +69,14 @@ Kalyan's platforms have the length and width of their outlines on OpenStreetMap 
 
 The tunnels between Kalwa and Mumbra have closed bores: the light fades inside, and the outside cameras stay under the roof.
 
-If scenery stops loading, the game asks again until it comes and says so on the screen. Lanes and drains under the Western line are short bridges, measured on satellite pictures (`tools/short_bridges.mjs`).
+The scenery of the whole run is fetched in the background while the train sets off, so the line stays complete even if the game server stops on the way. If scenery is missing all the same, the game asks again until it comes and says so on the screen. Lanes and drains under the Western line are short bridges, measured on satellite pictures (`tools/short_bridges.mjs`).
+
+Some first trains of the day come in empty from the sidings at Vangani, Badlapur and Ambernath, stand at the platform, and only then become a local; some last ones go back there. You can drive those runs too. The 06:15 and 08:10 from Badlapur come from Vangani and leave from platform 3; the rest is worked out from the timetable, as no list is published.
 
 There are no goods trains. The announcer's phrases in `public/audio/voice/real` are cut from recordings; those in `made` are computer voices put through
 the same loudspeaker sound: Marathi and Hindi by the SYSPIN VITS Marathi voice ([VoiceAPI-Models](https://huggingface.co/Harshil748/VoiceAPI-Models), CC BY 4.0), English by the Mac's Indian English voice, Tara.
 Every call is made in Marathi first, then Hindi, then English. The Western Railway has the words of its own announcer, taken from the second half of the first recording ("the local arriving on platform ...", then the stretches it is fast between); the Central one names the stops.
-Every local is announced with the stops it makes and the longest stretches it runs through. A sentence is always in one voice: the recorded announcer wherever all its words are on tape, otherwise the computer. In the train every stop is named before it comes, and a fast train says after each stop between which stations it does not halt. A station is only heard at your own stops. Track, motor, brake and horn sounds are worked out as you drive from speed, rail
+Every local is announced with the stops it makes and the longest stretches it runs through. A sentence is always in one voice: the recorded announcer wherever its words are on tape, otherwise the computer. In the Central list of stops the few names that are not on tape are computer names in `fit`, brought to the announcer's pitch, pace and echo, as long as most names of the list are recorded. In the train every stop is named before it comes, and a fast train says after each stop between which stations it does not halt. A station is only heard at your own stops. Track, motor, brake and horn sounds are worked out as you drive from speed, rail
 joints, points, curves and the rake, balanced against recordings made aboard the trains (most of a knock lies between 200 and 800 Hz), so they do not loop: every kind of train has its own knocks and floor, and every stretch of track its own sleepers and joints.
 
 ## Licences
@@ -101,9 +103,9 @@ Only needed when the track or timetable data changes. Run from this folder, in t
 1. `tools/lines.mjs`, `tools/build_net.mjs`, `tools/space_lines.mjs`, `tools/level_lines.mjs`: the running lines. `tools/harbour/trace.mjs`, `tools/harbour/build.mjs`: those of the Harbour and Trans-Harbour lines
 2. `tools/platform_faces.mjs`, `tools/build_loops.mjs`, `tools/short_bridges.mjs`: platforms, station tracks and lanes under the line
 3. `tools/build_trips.mjs`, `tools/assign_platforms.mjs`: services and their platforms
-4. `tools/yards.mjs`, then `node --max-old-space-size=6000 tools/build_world.mjs` (about 2 minutes): sidings, city and land
+4. `tools/yards.mjs`, `tools/yard_roads.mjs` and `tools/assign_platforms.mjs` once more: sidings, those that empty rakes run from, and their runs. Then `node --max-old-space-size=6000 tools/build_world.mjs` (about 2 minutes): city and land
 5. `tools/build_station_looks.mjs`: stations
-6. `tools/make_voices.mjs` (macOS, ffmpeg): announcer clips. Marathi and Hindi phrases from `tools/announcer/script.mjs` have to be said beforehand with the SYSPIN models, one wav each (until then Lekha, a voice of the Mac, says them); then `tools/announcer/clear_names.py`, once, swaps slurred station names for the best take
+6. `tools/make_voices.mjs` (macOS, ffmpeg): announcer clips. Marathi and Hindi phrases from `tools/announcer/script.mjs` have to be said beforehand with the SYSPIN models, one wav each (until then Lekha, a voice of the Mac, says them); then `tools/announcer/clear_names.py`, once, swaps slurred station names for the best take, and `tools/announcer/fit_names.mjs` fits the missing names of the Central stop lists to the recorded ones
 
 ## Checking
 

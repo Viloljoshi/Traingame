@@ -1,6 +1,7 @@
 // The departures board: pick a line, a service from the real timetable, a rake and the conditions.
 import { h, hm } from './dom.js';
 import { RAKES, PLAYABLE } from '../sim/rakes.js';
+import { isEmpty, leavesAt } from '../sim/empties.js';
 import { PICKS, ROUTES, routeOf } from './routes.js';
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -17,6 +18,7 @@ export class Menu {
   constructor(root, net, trips, o) {
     this.net = net;
     this.trips = trips.filter((t) => t.k === 'L');
+    this.empties = trips.filter((t) => isEmpty(t) && t.nx);
     this.cb = o;
     const now = new Date();
     this.st = {
@@ -44,6 +46,21 @@ export class Menu {
   }
   name(c) {
     return this.net.stations[c]?.n || c;
+  }
+  /** the run that brings the rake of a train from the sidings, if it has one */
+  bringing(t) {
+    return this.empties.find((q) => q.nx === t.n && q.sys === t.sys);
+  }
+  /** @returns {object} what was chosen, ready to start: with the empty run in place of the train where the player takes over on the sidings */
+  chosen(auto) {
+    const s = { ...this.st, auto };
+    return s.startStop < 0 ? { ...s, trip: this.bringing(s.trip), startStop: 0 } : s;
+  }
+  /** the places where the player can take over, the sidings first */
+  places(t) {
+    const e = this.bringing(t);
+    const stops = t.s.slice(0, -1).map(([c, m], i) => [i, `${hm(m)} ${this.name(c)}`]);
+    return e ? [[-1, `${hm(leavesAt(e) / 60)} ${this.name(e.s[0][0])}, empty to ${this.name(e.to)}`], ...stops] : stops;
   }
   list() {
     const s = this.st;
@@ -180,7 +197,7 @@ export class Menu {
         h(
           'div.svc',
           {},
-          h('p.big', {}, `${hm(t.s[s.startStop][1])} ${this.name(t.to)}`),
+          h('p.big', {}, `${hm(t.s[Math.max(0, s.startStop)][1])} ${this.name(t.to)}`),
           h('p', {}, `${t.n}, ${t.f ? 'fast' : 'slow'}, ${t.s.length} stops, ${t.at ? `changes direction at ${this.name(t.at)}` : 'arrives'} ${hm(t.s.at(-1)[1])}`),
           h(
             'label.time',
@@ -189,7 +206,7 @@ export class Menu {
             h(
               'select',
               { onchange: (e) => this.set({ startStop: +e.target.value }) },
-              t.s.slice(0, -1).map(([c, m], i) => h('option', { value: i, selected: i === s.startStop }, `${hm(m)} ${this.name(c)}`)),
+              this.places(t).map(([i, text]) => h('option', { value: i, selected: i === s.startStop }, text)),
             ),
           ),
         ),
@@ -288,8 +305,8 @@ export class Menu {
         h(
           'div.go',
           {},
-          h('button.drive', { onclick: () => this.cb.start({ ...s, auto: false }) }, 'Drive'),
-          h('button.watch', { onclick: () => this.cb.start({ ...s, auto: true }) }, 'Watch the autopilot'),
+          h('button.drive', { onclick: () => this.cb.start(this.chosen(false)) }, 'Drive'),
+          h('button.watch', { onclick: () => this.cb.start(this.chosen(true)) }, 'Watch the autopilot'),
         ),
       ],
     );

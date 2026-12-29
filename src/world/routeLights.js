@@ -13,7 +13,7 @@ export function leadsTo(j) {
 }
 const ROADS = { DS: 'slow line', US: 'slow line', DF: 'fast line', UF: 'fast line', D5: '5th line', U6: '6th line' };
 /** the name of the track a crossing leads to, as told to the driver */
-export const roadName = (line) => (line.loop ? `platform ${line.no}` : ROADS[line.id.slice(2)] || 'next line');
+export const roadName = (line) => (line.yard ? 'the sidings' : line.loop ? `platform ${line.no}` : ROADS[line.id.slice(2)] || 'next line');
 
 const LOOK = 3; // signals ahead that are searched for a change of track
 /**

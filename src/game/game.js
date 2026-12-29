@@ -1,6 +1,7 @@
 // One run: owns the simulation, the world and the cameras, and moves them forward together.
 import * as THREE from 'three';
 import { Neighbours } from '../sim/neighbours.js';
+import { isEmpty, leavesAt } from '../sim/empties.js';
 import { Sim } from '../sim/traffic.js';
 import { Env, U } from '../world/env.js';
 import { Tiles } from '../world/tiles.js';
@@ -44,7 +45,7 @@ export class Game {
         const k = JSON.stringify([t.l, t.to]);
         if (!seen.has(k)) seen.add(k);
       }
-    const at = o.trip.s[o.startStop][1] * 60 - 50;
+    const at = (o.startStop ? o.trip.s[o.startStop][1] * 60 : leavesAt(o.trip)) - 50;
     const day = { sys: o.trip.sys, day: o.day, t0: (at - WARM) / 60, chaos: o.chaos, wet: o.wet, skip: o.trip.n, seed: (Date.now() % 1e6) | 0 };
     this.neighbours = new Neighbours(net, trips, day);
     this.sim = new Sim(net, trips, { ...day, joined: true });
@@ -244,13 +245,14 @@ export class Game {
     }
     status('Bringing out the rakes');
     await this.trains.warm([...this.sim.kinds(), ...this.neighbours.kinds(BESIDE)]);
-    this.yards.stock(this.trains, this.sim.kinds());
+    this.yards.stock(this.trains, this.sim.kinds(), this.sim);
     this.yards.update(a.x, a.y);
     await this.renderer.compileAsync(this.scene, this.cam);
     this.go = true;
+    this.tiles.provide(this.p.t.path, this.p.t.p);
     const t = this.p.t.trip;
     setTimeout(() => {
-      if (this.go) this.ann.depart(t.to, t.f, this.cams.inside ? 1 : 0.45);
+      if (this.go && !isEmpty(t)) this.ann.depart(t.to, t.f, this.cams.inside ? 1 : 0.45);
     }, 2500);
   }
   resize() {
@@ -469,6 +471,7 @@ export class Game {
     this.go = false;
     this.unbind();
     this.ann.stop();
+    this.tiles.stock.stop();
     this.sound.horn(false);
     this.sound.pause(true);
     this.renderer.shadowMap.autoUpdate = true;

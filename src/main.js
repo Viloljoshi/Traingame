@@ -96,7 +96,7 @@ async function boot() {
   load.classList.add('out');
   const q = new URLSearchParams(location.search);
   if (q.has('train')) {
-    const t = trips.find((x) => x.n === q.get('train') && x.k === 'L');
+    const t = trips.find((x) => x.n === q.get('train') && x.k !== 'X');
     if (t)
       start({
         ...menu.st,

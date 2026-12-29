@@ -1,5 +1,6 @@
 // Which train is that? In an outside view, press I or click one: a small quiet line over it says what it is and where it goes.
 import { keptWaiting } from '../sim/precedence.js';
+import { isEmpty, leavesAt } from '../sim/empties.js';
 import * as THREE from 'three';
 import { carFrame } from '../world/trains.js';
 import { h, hm } from '../ui/dom.js';
@@ -15,10 +16,25 @@ const ray = new THREE.Raycaster();
 const spot = new THREE.Vector3();
 const local = new THREE.Ray();
 
+/** the same for a rake that carries nobody */
+function emptyRake({ trip }, name) {
+  const [from, to] = [trip.s[0][0], trip.to].map(name);
+  const forms = trip.as ? `, then the ${hm(trip.as[1])} to ${name(trip.as[0])}` : ', done for the day';
+  return {
+    title: `Empty rake, ${trip.c} cars`,
+    short: 'Empty rake',
+    from,
+    to: to + forms,
+    left: hm(leavesAt(trip) / 60),
+    due: hm(trip.s.at(-1)[1]),
+    now: 'Takes no passengers',
+  };
+}
 /** the words on the label */
 export function describe(train, net, now = 0) {
   const { trip } = train;
   const name = (c) => net.stations[c]?.n || c;
+  if (isEmpty(trip)) return emptyRake(train, name);
   const kind = trip.k === 'X' ? trip.nm || 'Express' : `${trip.f ? 'Fast' : 'Slow'} local, ${trip.c} cars`;
   const next = train.next?.();
   const late = Math.round((train.delay || 0) / 60);

@@ -1,10 +1,13 @@
 // The announcer: which recorded phrases make up a call, and the loudspeakers they are heard from.
 // Clips lie in public/audio/voice: real/ is cut from recordings of the station announcer, made/ is the computer's voice for what was never recorded.
-// A sentence is always wholly one voice or the other. Every call goes Marathi, Hindi, English.
+// fit/ is that voice brought to the pitch, pace and echo of the recorded one, for the odd station name missing from a recorded list of stops.
+// Apart from those names a sentence is always wholly one voice or the other. Every call goes Marathi, Hindi, English.
 export const LANGS = ['mr', 'hi', 'en'];
 
 const PAUSE = { word: 0, clause: 0.05, sentence: 0.34, language: 0.75 }; // seconds, beside the little silence every clip ends with
 const LATE = [5, 10, 15, 20, 30]; // minutes that can be said
+/** Seconds between the end of the voice, not of its echo, and the next clip in a list of stops; `on` is measured on the recordings */
+const FLOW = { on: 0.06, next: 0.3 };
 export const SAFETY = ['tracks', 'moving', 'edge', 'roof', 'bags', 'door'];
 
 /** Named expresses: clip name and how the timetable spells the train. The first that fits is used. */
@@ -111,16 +114,21 @@ function thisLocal(t, rest, made) {
     ['loc', ...rest],
     ['locw', ...rest],
   ];
-  return clause(west(t) ? ways.reverse() : ways, [made, ...rest], PAUSE.sentence);
+  return { ...clause(west(t) ? ways.reverse() : ways, [made, ...rest], PAUSE.sentence), flow: true };
 }
+/** names as English lists them: "Kurla, Dadar and Byculla." */
+const listed = (codes) => [...codes.slice(0, -1).map((c) => `n-${c}`), `${codes.length > 1 ? 'an' : 'fin'}-${codes.at(-1)}`];
 /** the stations a train calls at, by name */
 function haltClause(t, lang) {
-  const rest = [...t.halts.map((c) => `n-${c}`), ...(lang === 'en' && t.halts.length === 1 ? [] : ['halts'])]; // "stations" after a single name would be wrong
-  if (!t.upTo) return thisLocal(t, rest, 'loc');
-  return clause([['then', ...rest]], [lang === 'en' ? 'then' : 'loc', ...rest], PAUSE.sentence);
+  const rest = lang === 'en' ? listed(t.halts) : [...t.halts.map((c) => `n-${c}`), 'halts'];
+  const said = t.upTo ? clause([['then', ...rest]], [lang === 'en' ? 'then' : 'loc', ...rest], PAUSE.sentence) : thisLocal(t, rest, 'loc');
+  return { ...said, flow: true, lend: true };
 }
 /** where a train stops from here on, and then where it does not */
 function stopClauses(t, lang) {
+  return stopParts(t, lang).map((c, i) => (i ? { ...c, after: FLOW.next } : c));
+}
+function stopParts(t, lang) {
   if (t.all) return [one('all', PAUSE.sentence)];
   const out = [];
   if (t.upTo) out.push(thisLocal(t, [`upto-${t.upTo}`], 'loc'));
@@ -136,7 +144,8 @@ function skipClause(t, lang, have) {
   const whole = [`g-${a}-${b}`, 'nohalt'];
   const ends = [`n-${a}`, `n-${b}`, 'nohalt'];
   const { ways } = thisLocal(t, whole, 'locw');
-  return clause([...ways, ...thisLocal(t, ends, 'locw').ways], ['locw', ...(have.made.has(`g-${a}-${b}-${lang}`) ? whole : ends)], PAUSE.sentence);
+  const made = ['locw', ...(have.made.has(`g-${a}-${b}-${lang}`) ? whole : ends)];
+  return { ...clause([...ways, ...thisLocal(t, ends, 'locw').ways], made, PAUSE.sentence), flow: true };
 }
 /** the time, where it is recorded, or where the computer's voice speaks anyway */
 const timeIf = (t, lang, have, beside) => {
@@ -199,10 +208,16 @@ export const CALLS = {
 export const sayableDelay = (minutes) => LATE.reduce((a, b) => (Math.abs(b - minutes) < Math.abs(a - minutes) ? b : a));
 
 const NONE = new Set();
+/** a list of stops may borrow names that are not on the recordings, as long as most of it is */
+function borrowed(ways, on, fit) {
+  const names = (w) => w.filter((n) => n.startsWith('n-'));
+  return ways.find((w) => w.every((n) => on(n) || (n.startsWith('n-') && fit(n))) && names(w).filter(on).length * 2 >= names(w).length);
+}
 /** the first way that is recorded in full, otherwise the computer's voice for the whole clause */
-function voiceOf({ ways, made }, lang, have) {
-  const real = ways.find((w) => w.every((n) => have.real.has(`${n}-${lang}`)));
-  return (real || made).map((n) => `${real ? 'real' : 'made'}/${n}-${lang}`);
+function voiceOf({ ways, made, lend }, lang, have) {
+  const on = (n) => have.real.has(`${n}-${lang}`);
+  const real = ways.find((w) => w.every(on)) || (lend && borrowed(ways, on, (n) => have.fit.has(`${n}-${lang}`)));
+  return (real || made).map((n) => `${!real ? 'made' : on(n) ? 'real' : 'fit'}/${n}-${lang}`);
 }
 
 /** clauses gathered into sentences: a long pause begins a new one */
@@ -213,7 +228,7 @@ const sentences = (clauses) => clauses.reduce((all, c) => (all.length && c.gap <
  * recordings, otherwise the computer's. English has too little on tape to change voices within a call.
  */
 function spoken(call, lang, have) {
-  const say = (clips) => sentences(CALLS[call.kind](call, lang, clips).map((c) => ({ gap: c.gap, files: voiceOf(c, lang, clips) })));
+  const say = (clips) => sentences(CALLS[call.kind](call, lang, clips).map((c) => ({ gap: c.gap, flow: c.flow, after: c.after, files: voiceOf(c, lang, clips) })));
   const isReal = (s) => s.every((c) => c.files[0].startsWith('real/'));
   const real = say(have);
   if (real.every(isReal)) return real.flat();
@@ -224,23 +239,40 @@ function spoken(call, lang, have) {
 /**
  * A call as the files to play, one after another.
  * @param {{kind: string, langs?: string[]}} call its kind (a key of CALLS) and what that kind needs to know
- * @param {{real: Set<string>, made: Set<string>}} have clips on disk
- * @returns {{file: string, gap: number, lang: string}[]} gap: seconds of silence before the file
+ * @param {{real: Set<string>, made: Set<string>, fit: Set<string>}} have clips on disk
+ * @returns {{file: string, gap: number, lang: string, after?: number}[]} gap: seconds of silence before the file; after: instead, seconds from the end of the voice before it, whose echo goes on beneath
  */
 export function sentence(call, have) {
   const out = [];
   for (const lang of call.langs || LANGS) {
     let first = true;
-    for (const { files, gap } of spoken(call, lang, have)) {
-      files.forEach((file, i) => out.push({ file, gap: i ? PAUSE.word : first ? PAUSE.language : gap, lang }));
+    for (const { files, gap, flow, after } of spoken(call, lang, have)) {
+      const close = (i) => (i ? flow && FLOW.on : !first && after) || undefined;
+      files.forEach((file, i) => out.push({ file, gap: i ? PAUSE.word : first ? PAUSE.language : gap, lang, after: close(i) }));
       first = false;
     }
   }
   if (out.length) out[0].gap = 0;
   return out;
 }
-/** @returns {{real: Set<string>, made: Set<string>}} */
-export const clipSets = (index) => ({ real: new Set(index.real), made: new Set(index.made) });
+/** @returns {{real: Set<string>, made: Set<string>, fit: Set<string>}} */
+export const clipSets = (index) => ({ real: new Set(index.real), made: new Set(index.made), fit: new Set(index.fit) });
+/**
+ * When each clip of a call begins.
+ * @param {{from: number, said: number, to: number}[]} clips where in the clip the sound begins, the voice ends and its echo has died away
+ * @param {{gap: number, after?: number}[]} parts of sentence() @param {number} [at] when to begin @returns {{starts: number[], end: number}} seconds
+ */
+export function schedule(clips, parts, at = 0) {
+  let [voice, end] = [at, at];
+  const starts = clips.map(({ from, said, to }, i) => {
+    const { gap, after } = parts[i];
+    const start = after === undefined ? end + gap : voice + after;
+    voice = start + said - from;
+    end = Math.max(end, start + to - from);
+    return start;
+  });
+  return { starts, end };
+}
 
 /* ---------- loudspeakers ---------- */
 
@@ -329,9 +361,10 @@ class Speaker {
     this.out.gain.setTargetAtTime(v, this.c.currentTime, t);
     this.wall.frequency.setTargetAtTime(muffle, this.c.currentTime, t);
   }
-  /** @param {{buffer: AudioBuffer, from: number, to: number}[]} clips @param {number[]} gaps */
-  play(clips, gaps, wait = 0.08) {
-    let at = this.c.currentTime + wait;
+  /** @param {{buffer: AudioBuffer, from: number, said: number, to: number}[]} clips @param {object[]} parts of sentence() */
+  play(clips, parts, wait = 0.08) {
+    const at = this.c.currentTime + wait;
+    const { starts, end } = schedule(clips, parts, at);
     this.hiss.cancelScheduledValues(0);
     this.hiss.setTargetAtTime(HISS, at, 0.02);
     this.voices.reverse();
@@ -342,13 +375,11 @@ class Speaker {
       const src = this.c.createBufferSource();
       src.buffer = buffer;
       src.connect(voice);
-      at += gaps[i];
-      src.start(at, from, to - from);
-      at += to - from;
+      src.start(starts[i], from, to - from);
       return src;
     });
-    this.hiss.setTargetAtTime(0, at + 0.15, 0.03);
-    this.until = at;
+    this.hiss.setTargetAtTime(0, end + 0.15, 0.03);
+    this.until = end;
   }
   /** ends what is being said with a short fade */
   hush(t = 0.08) {
@@ -364,6 +395,13 @@ class Speaker {
 }
 
 const QUIET = 0.004; // below this a clip has not begun yet
+const ECHO = 0.04; // of the loudest moment: what is weaker after the last word is only the echo
+/** where the voice itself ends, before its echo @param {Float32Array} d @param {number} n samples in a hundredth of a second */
+function voiceEnd(d, n) {
+  const loud = Array.from({ length: Math.floor(d.length / n) }, (_, i) => Math.sqrt(d.subarray(i * n, (i + 1) * n).reduce((s, v) => s + v * v, 0) / n));
+  const top = Math.max(...loud);
+  return (loud.findLastIndex((v) => v > top * ECHO) + 1) * n;
+}
 /** where the speech in a clip begins and ends; mp3 adds a little silence at both ends */
 function speech(buffer) {
   const d = buffer.getChannelData(0);
@@ -371,7 +409,9 @@ function speech(buffer) {
   let b = d.length - 1;
   while (a < b && Math.abs(d[a]) < QUIET) a++;
   while (b > a && Math.abs(d[b]) < QUIET) b--;
-  return { buffer, from: Math.max(0, a / buffer.sampleRate - 0.004), to: Math.min(buffer.duration, b / buffer.sampleRate + 0.012) };
+  const to = Math.min(buffer.duration, b / buffer.sampleRate + 0.012);
+  const said = Math.min(to, voiceEnd(d, Math.round(buffer.sampleRate / 100)) / buffer.sampleRate);
+  return { buffer, from: Math.max(0, a / buffer.sampleRate - 0.004), said, to };
 }
 
 /** noise dying away: the air under a platform roof */
@@ -441,7 +481,7 @@ export class Announcer {
       const sp = this.speakers[on];
       sp.hush(0.02);
       sp.level(level, muffle, 0.01);
-      sp.play(clips, list.map((x) => x.gap)); // prettier-ignore
+      sp.play(clips, list);
     } catch (e) {
       console.error('Announcement could not be played', e);
     } finally {
