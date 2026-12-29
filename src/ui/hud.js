@@ -28,6 +28,7 @@ const KEYS = [
   ['N', 'Map of the trains around you'],
   ['H', 'Hide or show the panels'],
   ['M', 'Mute'],
+  ['K', 'Save the game'],
   ['Esc', 'Pause, and silence everything'],
 ];
 const ASP = ['Red', 'Yellow', 'Double yellow', 'Green'];
@@ -40,6 +41,13 @@ function onwards(trip, net) {
   if (trip.at) return [['Change ends and go on', 'onward']];
   return trip.k === 'E' && trip.nx ? [[`Drive the ${hm(trip.as[1])} to ${net.stations[trip.as[0]].n}`, 'onward']] : [];
 }
+/** what happens at the doors: from a jammed platform only a few get into a train that is full already */
+const FEW = 400;
+const boarding = ({ lastX: x, pax, cap }) => {
+  if (!x?.left || pax <= cap) return 'Boarding';
+  return x.on > FEW ? 'Jammed full' : `Jammed, only ${x.on} got in`;
+};
+
 export class Hud {
   constructor(root, cb) {
     this.cb = cb;
@@ -139,7 +147,7 @@ export class Hud {
               : t.pax > 0
                 ? `Everyone gets off here: ${t.pax.toLocaleString('en-IN')} still on board`
                 : 'All passengers are off'
-            : `${isEmpty(t.trip) ? 'Empty rake' : 'Boarding'}, due out ${hm(n.d / 60)}`
+            : `${isEmpty(t.trip) ? 'Empty rake' : boarding(t)}, due out ${hm(n.d / 60)}`
       : `${away(n.p - t.p)}, due ${hm(n.a / 60)}${n.pf ? `, platform ${n.pf}` : ''}`;
   }
   /** the line ahead: solid dots are halts, hollow ones are run through */
@@ -299,10 +307,18 @@ export class Hud {
       ],
       [
         ['Continue', 'resume'],
+        ['Save the game', 'save'],
         ['Restart', 'restart'],
         ['Leave the train', 'menu'],
       ],
     );
+  }
+  /** saves, and says on the button itself how it went */
+  saved(button) {
+    const { ok, text } = this.cb.action('save');
+    button.textContent = text;
+    button.classList.toggle('done', ok);
+    button.setAttribute('role', 'status');
   }
   dialog(title, body, acts) {
     this.panel.replaceChildren(
@@ -318,7 +334,8 @@ export class Hud {
             h(
               i ? 'button' : 'button.drive',
               {
-                onclick: () => {
+                onclick: (e) => {
+                  if (a === 'save') return this.saved(e.currentTarget);
                   this.panel.hidden = true;
                   this.cb.action(a);
                 },

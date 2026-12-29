@@ -17,7 +17,8 @@ const spot = new THREE.Vector3();
 const local = new THREE.Ray();
 
 /** the same for a rake that carries nobody */
-function emptyRake({ trip }, name) {
+function emptyRake(train, name, now) {
+  const { trip } = train;
   const [from, to] = [trip.s[0][0], trip.to].map(name);
   const forms = trip.as ? `, then the ${hm(trip.as[1])} to ${name(trip.as[0])}` : ', done for the day';
   return {
@@ -27,14 +28,16 @@ function emptyRake({ trip }, name) {
     to: to + forms,
     left: hm(leavesAt(trip) / 60),
     due: hm(trip.s.at(-1)[1]),
-    now: 'Takes no passengers',
+    now: waiting(train, now) || 'Takes no passengers',
   };
 }
+/** whom a train at a red signal waits for, or '' */
+const waiting = (train, now) => (train.heldFor?.first && train.heldFor.until > now && keptWaiting(train, now) ? `Waiting: ${train.heldFor.why}` : '');
 /** the words on the label */
 export function describe(train, net, now = 0) {
   const { trip } = train;
   const name = (c) => net.stations[c]?.n || c;
-  if (isEmpty(trip)) return emptyRake(train, name);
+  if (isEmpty(trip)) return emptyRake(train, name, now);
   const kind = trip.k === 'X' ? trip.nm || 'Express' : `${trip.f ? 'Fast' : 'Slow'} local, ${trip.c} cars`;
   const next = train.next?.();
   const late = Math.round((train.delay || 0) / 60);
@@ -45,10 +48,7 @@ export function describe(train, net, now = 0) {
     to: name(trip.to) + (trip.at ? `, change at ${name(trip.at)}` : ''),
     left: hm(trip.s[0][1]),
     due: hm(trip.s.at(-1)[1]),
-    now:
-      train.heldFor?.first && train.heldFor.until > now && keptWaiting(train, now)
-        ? `Waiting: ${train.heldFor.why}`
-        : `${next ? `Next ${name(next.c)}, ` : ''}${late > 0 ? `${late} min late` : 'on time'}`,
+    now: waiting(train, now) || `${next ? `Next ${name(next.c)}, ` : ''}${late > 0 ? `${late} min late` : 'on time'}`,
   };
 }
 export class TrainTag {

@@ -5,6 +5,7 @@ import { Sim } from '../src/sim/traffic.js';
 import { Crowd } from '../src/world/crowd.js';
 import { platformShape } from '../src/world/platformShape.js';
 import { aboard, beforeHalt, boards, doorsOpen, settleAboard, trainDoors } from '../src/world/people/doors.js';
+import { placesFor } from '../src/world/people/dock.js';
 import { APART, M } from '../src/world/people/walkers.js';
 import { KEEP } from '../src/world/people/ground.js';
 
@@ -165,4 +166,9 @@ test('an empty run to the sidings: everybody gets down at its last stop, nobody 
   Object.assign(t, { state: 'run', v: 2 });
   settleAboard(t, 0.1);
   assert.equal(aboard(t), 0);
+});
+test('into a jammed train only as many are seen getting in as find room', () => {
+  assert.equal(placesFor({ on: 40, left: 3000 }, [1, 0, 2]), 25);
+  assert.equal(placesFor({ on: 40, left: 0 }, [1, 0, 2]), Infinity);
+  assert.equal(placesFor({ on: 0, left: 500 }, []), 0);
 });

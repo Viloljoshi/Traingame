@@ -7,6 +7,7 @@ import { APART, Interlocking, LEAVES } from './junctions.js';
 import { Path, platEnds } from './network.js';
 import { RAKES } from './rakes.js';
 import { accel } from './physics.js';
+import { roomIn } from './load.js';
 import { Demand } from './pax.js';
 import { rng } from './random.js';
 import { holdFor, nodesOf } from './nodes.js';
@@ -47,6 +48,8 @@ const FLOODS = {
 };
 /** termini where the line ends at a buffer stop just beyond the platform */
 export const BUFFERS = new Set(['CSMT', 'CCG', 'KHPI']);
+const sizeOf = (trip) => roomIn(RAKES[trip.r], trip.c);
+
 export class Train {
   constructor(sim, trip, o = {}) {
     this.trip = trip;
@@ -87,7 +90,7 @@ export class Train {
     this.state = 'dwell';
     this.dwellEnd = this.stops[0].d;
     this.pax = X ? this.cars * 60 : 0;
-    this.cap = X ? this.cars * 75 || 1 : this.cars * this.rake.crush;
+    Object.assign(this, X ? { cap: this.cars * 75 || 1, jam: this.cars * 75 || 1 } : roomIn(this.rake, this.cars));
     this.delay = 0;
     this.id = trip.n;
     this.sys = trip.sys;
@@ -159,6 +162,7 @@ export class Sim {
     const today = running.filter((t) => !isEmpty(t));
     this.staying = new Map(); // number of the second part of such a train -> the passengers who stay on board
     this.demand = new Demand(net, this.o.day > 4, today);
+    this.under = this.demand.before(today, this.t / 60, sizeOf); // the trains that are on their way when the game starts
     this.by1010 = workedBy1010(today, this.o.seed, o.skip);
     this.today = today;
     const oneRake = (t) => t.at || isEmpty(t); // a train that changes direction at Wadala Road, or comes empty from the sidings, is two trips of one rake, and the player has it
@@ -308,7 +312,9 @@ export class Sim {
   preload(tr) {
     if (tr.express || isEmpty(tr.trip)) return;
     const codes = tr.stops.map((q) => q.c);
-    tr.pax = this.demand.aboard(tr.sys, tr.dir, codes, tr.si, this.t / 60, tr.cap);
+    const known = this.under.get(tr.trip.n);
+    if (known?.calls === tr.si) return void Object.assign(tr, { pax: Math.min(known.pax, tr.jam), bound: known.bound });
+    Object.assign(tr, this.demand.aboard(tr.sys, tr.dir, codes, tr.si, this.t / 60, tr));
   }
   clear(tr, gap) {
     const s = tr.span([]);
@@ -535,10 +541,11 @@ export class Sim {
     let need = 60;
     if (!tr.express && !isEmpty(tr.trip)) {
       const onward = tr.trip.at ? this.secondPart(tr) : [];
-      const x = this.demand.exchange(tr.sys, s.c, tr.dir, this.t / 60, tr.pax, tr.cap, [...ahead, ...onward]);
+      const { bound, ...x } = this.demand.exchange(tr.sys, s.c, tr.dir, this.t / 60, tr, [...ahead, ...onward]);
       tr.pax += x.on - x.off;
+      tr.bound = bound;
       tr.lastX = x;
-      if (onward.length && !ahead.length) this.staying.set(tr.trip.nx, tr.pax);
+      if (onward.length && !ahead.length) this.staying.set(tr.trip.nx, { pax: tr.pax, bound: tr.bound });
       const f = tr.pax / tr.cap;
       need = Math.min(85, 15 + (x.on + x.off) / (tr.cars * tr.rake.doors * (f > 0.85 ? 1.3 : 2)) + (tr.rake.autoDoors ? 8 : 0) + this.rand() * 5);
       if (this.o.chaos && f > 0.97 && this.rand() < 0.06 * this.o.chaos) need += 20;
@@ -648,7 +655,7 @@ export class Sim {
       tr.sync();
       this.preload(tr);
       if (tr.state === 'dwell') {
-        tr.pax = this.staying.get(t.n) || tr.pax;
+        Object.assign(tr, this.staying.get(t.n));
         this.stand(tr);
       }
       this.trains.push(tr);

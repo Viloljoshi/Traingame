@@ -12,6 +12,8 @@ const QUEUE = 18; // places beside one door
 const SHOWN = 0.55; // share of the real number of passengers that is drawn
 const MOST = 8; // people getting down at one door
 const P = {};
+/** how many people are seen getting in: as many as found room, and those who only stepped out of the doorway to make way. Everybody, where nobody is left behind */
+export const placesFor = ({ on, left }, staying) => (left ? Math.round(on * SHOWN) + staying.reduce((a, b) => a + b, 0) : Infinity);
 
 export class Dock {
   /** @param {object} side platform edge from stations.js, @param {object} ground, @param {object} near, @param {string} code, @param {object} sim */
@@ -58,6 +60,7 @@ export class Dock {
     this.out.fill(0);
     this.queue.fill(0);
     for (let i = 0; i < this.q.n; i++) this.fix[i] = this.bow(i, pc);
+    this.places = t.pax > t.cap ? 0 : Infinity; // nobody jumps into a train that is jammed; once it stands it is known how many find room
     this.expect(this.last ? MOST : BUSY.has(this.code) ? 4 : 2);
     this.move(1, true);
     return true;
@@ -118,6 +121,7 @@ export class Dock {
     if (this.halted && !this.counted && t.lastX && here) {
       this.counted = true;
       this.expect((t.lastX.off * SHOWN) / this.q.n);
+      this.places = placesFor(t.lastX, this.staying.subarray(0, this.q.n));
     }
     if (this.halted && (!here || t.v > 0.25)) this.parting = true;
     if (this.parting && (t.v > 2.4 || Math.abs(t.p - this.stop) > 14)) return this.end();
@@ -210,7 +214,7 @@ export class Dock {
   /** of those beside each door the nearest goes next, if there is room in the doorway */
   callUp() {
     const { q } = this;
-    if (this.parting || !this.open || (!this.halted && !(this.early.on > 0 && this.t.v < this.early.on + 0.25))) return;
+    if (this.places <= 0 || this.parting || !this.open || (!this.halted && !(this.early.on > 0 && this.t.v < this.early.on + 0.25))) return;
     this.best.fill(null);
     for (const a of this.side.people) {
       if (a.m !== M.stage || a.gone) continue;
@@ -226,7 +230,8 @@ export class Dock {
       const clear = this.total[i] <= this.out[i] && !(this.leaving[i * 2] + this.leaving[i * 2 + 1]);
       if (!clear && !(this.split(i) && !this.leaving[i * 2 + 1])) continue;
       const lane = clear && this.entering[i * 2] < this.entering[i * 2 + 1] ? 0 : 1;
-      if (this.entering[i * 2 + lane] > 1) continue;
+      if (this.entering[i * 2 + lane] > 1 || this.places <= 0) continue;
+      this.places--;
       a.m = M.enter;
       a.lane = lane;
       a.lx = (lane ? 1 : -1) * this.lane;

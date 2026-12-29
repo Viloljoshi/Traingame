@@ -1,3 +1,4 @@
+import { board, ride, room, without } from './load.js';
 // Passenger demand. Daily boardings (thousands) and workplace share are modelled estimates, shaped by hour and direction.
 const B = {
   CSMT: [310, 0.95],
@@ -138,6 +139,8 @@ const NONE = [5, 0.3]; // a station without figures of its own
 const PATIENCE = 25; // minutes' worth of arrivals that a platform holds at most; the others go by road or another way
 const TAKES = 0.92; // of those a train is good for, how many want to get on this one
 const DAY = 1440;
+const LOOK = 120; // minutes before the start of the game from which the platforms are followed
+const RUNNING = 60; // and trains that were on their way by then
 
 /** which stations can be reached from each, and how many trains an hour call there, by direction */
 class Service {
@@ -231,47 +234,77 @@ export class Demand {
     return b * (p.am * w + p.pm * (1 - w) + p.ot * 0.5 + 1e-5);
   }
   /**
-   * What a train is good for: the share of those on the platform who can use it, and the share of those on board who get down here,
+   * What a train is good for: the share of those on the platform who can use it, how many of them want to get out at each of its stops,
    * and how many minutes' worth of arrivals have gathered for it since the trains before.
    * People for the far end of the line have only the few trains that go there, so those are fuller than the ones that turn back early.
    */
   use(sys, c, dir, min, ahead) {
+    if (!ahead.length) return { on: 0, minutes: 0, to: new Map() };
     const h = (min / 60) % 24;
     const p = profile(h, this.weekend);
+    const pull = (list) => [...list].reduce((all, x) => all + this.pull(sys, x, p), 0);
     const each = (x) => this.pull(sys, x, p) / this.service.trains(sys, x, dir, h);
-    let served = 0;
-    let there = 0;
-    for (const x of ahead) {
-      served += this.pull(sys, x, p);
-      there += each(x);
-    }
-    let all = 0;
-    for (const x of this.service.beyond.get(sys + c + dir) || ahead) all += this.pull(sys, x, p);
-    if (!ahead.length) return { on: 0, off: 1, minutes: 0 };
-    const here = each(c);
-    return { on: Math.min(1, served / (all || served)), off: here / (there + here), minutes: (60 * there) / (all || served) };
+    const all = pull(this.service.beyond.get(sys + c + dir) || ahead);
+    const served = pull(ahead);
+    const there = ahead.reduce((sum, x) => sum + each(x), 0);
+    const to = new Map(ahead.map((x) => [x, each(x) * ride(this.metres(c, x))]));
+    return { on: Math.min(1, served / (all || served)), minutes: (60 * there) / (all || served), to };
   }
-  /** passengers in a train that is already on its way, before it calls at the i-th of its stations */
-  aboard(sys, dir, codes, i, min, cap) {
-    let load = 0;
+  /**
+   * Plays the hours before the game by the timetable, so that whoever was left behind on a platform still stands there.
+   * @param {object[]} trips of the day @param {number} now minutes @param {(trip: object) => {cap: number, jam: number}} size of a train
+   * @returns {Map<string, {pax: number, bound: Map<string, number>, calls: number}>} who is in each train after that many calls, by number
+   */
+  before(trips, now, size) {
+    const trains = new Map();
+    const calls = trips
+      .filter((t) => t.k === 'L' && t.s[0][1] < now && t.s[0][1] > now - LOOK - RUNNING)
+      .flatMap((t) => t.s.map(([c, at], i) => ({ t, c, at, i })))
+      .filter(({ at }) => at < now)
+      .sort((a, b) => a.at - b.at);
+    for (const { t, c, at, i } of calls) {
+      const codes = t.s.map((x) => x[0]);
+      const train = trains.get(t.n) || { ...size(t), pax: 0 };
+      const x = this.exchange(t.sys, c, t.dir, at, train, codes.slice(i + 1));
+      trains.set(t.n, { ...train, pax: train.pax + x.on - x.off, bound: x.bound, calls: i + 1 });
+    }
+    return trains;
+  }
+  metres(a, b) {
+    const [p, q] = [this.net.stations[a], this.net.stations[b]];
+    return p && q ? Math.hypot(p.x - q.x, p.y - q.y) : 0;
+  }
+  /** passengers in a train that is already on its way, before it calls at the i-th of its stations @param {{cap: number, jam?: number}} train @returns {{pax: number, bound: Map<string, number>}} */
+  aboard(sys, dir, codes, i, min, train) {
+    let pax = 0;
+    let bound = new Map();
     for (let k = 0; k < i; k++) {
       const c = codes[k];
       const q = this.use(sys, c, dir, min, codes.slice(k + 1));
-      load = Math.min(cap, load * (1 - q.off) + this.rate(sys, c, dir, min) * Math.min(PATIENCE, q.minutes) * TAKES);
+      const off = Math.round(bound.get(c) || 0);
+      const want = this.rate(sys, c, dir, min) * Math.min(PATIENCE, q.minutes) * TAKES;
+      const on = Math.round(Math.min(want, room(pax - off, train, off, !k)));
+      pax += on - off;
+      bound = board(without(bound, c), on, q.to);
     }
-    return Math.round(load);
+    return { pax, bound };
   }
-  /** exchange passengers for a train; returns { on, off, left } */
-  exchange(sys, c, dir, min, load, cap, stopsAhead) {
+  /**
+   * Exchanges passengers with a train at a station.
+   * @param {{pax: number, cap: number, jam?: number, bound?: Map<string, number>}} train those on board, by the station they are going to; where that is not known they are spread over the stops ahead
+   * @returns {{on: number, off: number, left: number, bound: Map<string, number>}} left: those who wanted to get in and could not
+   */
+  exchange(sys, c, dir, min, train, stopsAhead) {
     const k = c + dir,
       W = this.waiting(sys, c, dir, min),
       q = this.use(sys, c, dir, min, stopsAhead);
-    const off = Math.round(load * q.off);
+    const known = train.bound || board(new Map(), train.pax, q.to);
+    const off = stopsAhead.length ? Math.min(train.pax, Math.round(known.get(c) || 0)) : train.pax;
+    const stay = train.pax - off;
     const want = W * TAKES * q.on;
-    const on = Math.round(Math.min(want, Math.max(0, cap - (load - off))));
+    const on = Math.round(Math.min(want, room(stay, train, off, !train.pax)));
     this.wait[k] = Math.min(Math.max(0, W - on), this.rate(sys, c, dir, min) * PATIENCE);
     this.last[k] = min;
-    return { on, off, left: Math.round(want - on) };
+    return { on, off, left: Math.round(want - on), bound: board(without(known, c), on, q.to) };
   }
 }
-export const crowdWord = (f) => (f < 0.25 ? 'Light' : f < 0.5 ? 'Seats full' : f < 0.75 ? 'Crowded' : f < 0.95 ? 'Packed' : 'Super dense crush');

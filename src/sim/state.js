@@ -1,0 +1,136 @@
+// A railway put into plain data and brought back: every train where it is, who holds which points, what has failed, who waits on the platforms.
+// What can be worked out again (tracks, timetable, routes) is not written down, only named. If a name is not known any more the data is from another version of the game, and that is an error.
+import { rng } from './random.js';
+import { Train } from './traffic.js';
+
+const OBJECTS = ['bound', 'lastX', 'heldFor']; // of a train: plain data to be taken along whole
+const LOOKS = new Set(['aboard', 'aboardAt', 'manNo', 'honked', 'gone']); // what the picture and the sound note on a train for themselves
+const STOP = ['late', 'called'];
+const CROSSING = ['since', 'pend', 'futile'];
+
+const plain = (v) => v === null || ['number', 'string', 'boolean'].includes(typeof v);
+const known = (v, what) => {
+  if (v === undefined || v === null) throw new Error(`Unknown ${what} in the saved game`);
+  return v;
+};
+/** plain data for JSON: maps, and numbers that JSON has no word for */
+export const pack = (v) => {
+  if (v instanceof Map) return { $map: [...v].map(([k, x]) => [k, pack(x)]) };
+  if (v === Infinity) return { $num: 'Infinity' };
+  if (Array.isArray(v)) return v.map(pack);
+  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, pack(x)]));
+  return v;
+};
+/** what pack() made, as it was @param {*} v */
+export const unpack = (v) => {
+  if (Array.isArray(v)) return v.map(unpack);
+  if (!v || typeof v !== 'object') return v;
+  if (v.$map) return new Map(v.$map.map(([k, x]) => [k, unpack(x)]));
+  if (v.$num) return Infinity;
+  return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, unpack(x)]));
+};
+/**
+ * The train with a number that runs on a day of the week: some numbers stand twice in the timetable, with other coaches at the weekend.
+ * @param {object[]} trips @param {string} sys @param {string} n @param {number} day 0 Monday .. 6 @returns {object | undefined}
+ */
+export function tripOf(trips, sys, n, day) {
+  const all = trips.filter((t) => t.sys === sys && t.n === n);
+  return all.find((t) => (t.d >> day) & 1) || all[0];
+}
+/** the simple values among the fields of an object @param {object} o @param {Set<string>} [skip] */
+export const values = (o, skip = new Set()) => Object.fromEntries(Object.entries(o).filter(([k, v]) => plain(v) && v !== Infinity && !skip.has(k)));
+
+/** @param {Train} t @returns {object} */
+export function packTrain(t) {
+  const { sig } = t.path;
+  return {
+    n: t.trip.n,
+    rake: t.rakeId,
+    cars: t.cars,
+    is: values(t, LOOKS),
+    has: pack(Object.fromEntries(OBJECTS.filter((k) => t[k]).map((k) => [k, t[k]]))),
+    stops: t.stops.map((s) => STOP.map((k) => s[k] ?? null)),
+    forms: t.forms === undefined ? 0 : t.forms && t.forms.n,
+    passRed: t.passRed ? sig.indexOf(t.passRed) : -1,
+    seen: sig.flatMap((q, i) => (q.seen ? [i] : [])),
+    gaveWay: [...(t.gaveWay || [])].map(([j, since]) => [j.key, since]),
+    yields: t.yields && { j: t.yields.j.key, to: t.yields.to },
+  };
+}
+/** gives a new train the state of a saved one; its points are looked up later, when all routes are laid */
+export function restoreTrain(t, d, find) {
+  Object.assign(t, d.is, unpack(d.has));
+  if (d.stops.length !== t.stops.length) throw new Error(`Other stops for ${d.n} in the saved game`);
+  d.stops.forEach((s, i) => STOP.forEach((k, m) => (t.stops[i][k] = s[m] ?? (k === 'late' ? null : undefined))));
+  if (d.forms !== 0) t.forms = d.forms && find(d.forms);
+  t.passRed = d.passRed < 0 ? null : known(t.path.sig[d.passRed], 'signal');
+  for (const i of d.seen) known(t.path.sig[i], 'signal').seen = true;
+  return t;
+}
+const packCrossing = (j, trains) => ({
+  key: j.key,
+  is: Object.fromEntries(CROSSING.map((k) => [k, j[k]])),
+  owner: trains.indexOf(j.owner),
+  want: trains.indexOf(j.want),
+  road: j.road && [j.road.line.id, j.road.lo, j.road.hi],
+  foul: j.foul.map((f) => [f.pend ? 1 : 0, f.done ? 1 : 0]),
+});
+function restoreCrossing(j, d, trains, net) {
+  Object.assign(j, d.is, { owner: trains[d.owner] || null, want: trains[d.want] || null });
+  j.road = d.road ? { line: known(net.lines[d.road[0]], 'line'), lo: d.road[1], hi: d.road[2] } : undefined;
+  if (d.foul.length !== j.foul.length) throw new Error(`Other rails at ${d.key} in the saved game`);
+  j.foul.forEach((f, i) => Object.assign(f, { pend: !!d.foul[i][0], done: !!d.foul[i][1] }));
+}
+/** @param {import('./traffic.js').Sim} sim @returns {object} plain data */
+export function packSim(sim) {
+  const { trains } = sim;
+  return {
+    t: sim.t,
+    rand: sim.rand.at(),
+    nextEvent: sim.nextEvent,
+    stats: { ...sim.stats },
+    trains: trains.map(packTrain),
+    queue: sim.queue.map(([at, t]) => [at, t.n]),
+    formed: [...(sim.formed || [])],
+    staying: pack(sim.staying),
+    wait: { ...sim.demand.wait },
+    last: { ...sim.demand.last },
+    events: sim.events.map(({ sig, ...e }) => ({ ...e, sig: sig ? sig.i : -1 })),
+    signals: sim.lines.flatMap((l) => l.sig.flatMap((g) => (g.apr > sim.t - 240 && g.apr ? [[l.id, g.i, g.apr]] : []))),
+    crossings: sim.points.crossings.filter((j) => j.owner || j.want).map((j) => packCrossing(j, trains)),
+  };
+}
+/**
+ * Gives a railway, just made for the same day and hour, the state of a saved one.
+ * @param {import('./traffic.js').Sim} sim @param {object} d from packSim @param {object[]} trips the timetable
+ * @param {(d: object) => Train | undefined} [mine] a train that is there already, the player's
+ */
+export function restoreSim(sim, d, trips, mine = () => undefined) {
+  const { net } = sim;
+  const today = (t) => +!!((t.d >> sim.o.day) & 1);
+  const byNumber = new Map(
+    trips
+      .filter((t) => t.sys === sim.sys)
+      .sort((a, b) => today(a) - today(b))
+      .map((t) => [t.n, t]),
+  ); // today's come last and win
+  const find = (n) => known(byNumber.get(n), `train ${n}`);
+  for (const j of sim.points.crossings) sim.points.free(j);
+  Object.assign(sim, { t: d.t, rand: rng(d.rand), nextEvent: d.nextEvent, stats: { ...d.stats }, formed: new Set(d.formed), staying: unpack(d.staying) });
+  Object.assign(sim.demand, { wait: { ...d.wait }, last: { ...d.last } });
+  sim.queue = d.queue.map(([at, n]) => [at, find(n)]);
+  sim.trains = d.trains.map((x) => restoreTrain(mine(x) || new Train(sim, find(x.n), { rake: x.rake, cars: x.cars }), x, find));
+  const signal = (line, i) => known(net.lines[line]?.sig[i], 'signal');
+  for (const l of sim.lines) for (const g of l.sig) Object.assign(g, { fail: false, apr: 0 });
+  for (const [line, i, apr] of d.signals) signal(line, i).apr = apr;
+  sim.events = d.events.map(({ sig, ...e }) => (sig < 0 ? e : { ...e, sig: signal(e.line, sig) }));
+  for (const e of sim.events) if (e.sig) e.sig.fail = true;
+  const crossing = (key) => known(net.jns.get(key), 'points');
+  d.trains.forEach((x, i) => {
+    const t = sim.trains[i];
+    if (x.gaveWay.length) t.gaveWay = new Map(x.gaveWay.map(([key, since]) => [crossing(key), since]));
+    if (x.yields) t.yields = { j: crossing(x.yields.j), to: x.yields.to };
+  });
+  for (const c of d.crossings) restoreCrossing(crossing(c.key), c, sim.trains, net);
+  sim.mark();
+}

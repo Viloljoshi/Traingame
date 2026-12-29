@@ -129,7 +129,7 @@ export class Tiles {
   }
   /** waits for a frame of its own, so that scenery is never built twice in one frame */
   turn() {
-    this.queue = (this.queue || Promise.resolve()).then(() => new Promise((r) => setTimeout(r, 24)));
+    this.queue = (this.queue || Promise.resolve()).then(() => document.hidden || new Promise((r) => setTimeout(r, 24))); // unseen there is no picture to keep smooth, and timers are slow
     return this.queue;
   }
   /** built a part at a time over several frames */

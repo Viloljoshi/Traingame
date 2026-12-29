@@ -1,10 +1,14 @@
+import { whileHidden } from './game/background.js';
 import './ui/style.css';
+import './ui/saves.css';
 import * as THREE from 'three';
 import { Network } from './sim/network.js';
 import { Menu } from './ui/menu.js';
 import { Hud } from './ui/hud.js';
 import { h } from './ui/dom.js';
 import { Game } from './game/game.js';
+import { Saves, browserStore } from './game/saves.js';
+import { tripOf } from './sim/state.js';
 import { Yard } from './game/yard.js';
 import { Sound } from './audio/audio.js';
 
@@ -36,7 +40,8 @@ async function boot() {
   renderer.toneMappingExposure = 1.05;
   const net = new Network(netData),
     sound = new Sound(),
-    yard = new Yard(renderer);
+    yard = new Yard(renderer),
+    saves = new Saves(browserStore());
   let game = null,
     last = null,
     prev = performance.now();
@@ -54,7 +59,7 @@ async function boot() {
     await new Promise((r) => setTimeout(r, 40));
     game?.dispose();
     try {
-      game = new Game({ renderer, net, netData, trips, hud, sound, options: o });
+      game = new Game({ renderer, net, netData, trips, hud, sound, saves, options: o });
       if (import.meta.env.DEV) window.__game = game;
       size();
       hud.show(true);
@@ -70,14 +75,27 @@ async function boot() {
       hud.message({ kind: 'alert', text: 'That run could not be started: ' + e.message });
     }
   };
+  /** goes on with a saved game */
+  const resume = (id) => {
+    try {
+      const saved = saves.load(id);
+      const trip = tripOf(trips, ...saved.train, saved.chosen.day);
+      if (!trip) throw new Error('its train is not in the timetable any more');
+      start({ ...menu.st, ...saved.chosen, trip, startStop: 0, saved, slot: id });
+    } catch (e) {
+      hud.message({ kind: 'alert', text: `This game could not be opened: ${e.message}` });
+    }
+  };
   const action = (a) => {
     if (a === 'resume') game?.pause(false);
-    else if (a === 'restart') start(last);
+    else if (a === 'save') return game?.keeper.save();
+    else if (a === 'restart') start({ ...last, saved: undefined, slot: undefined, from: undefined, startStop: last.from ?? last.startStop });
     else if (a === 'onward') {
       // the second half of a train that changes direction
-      const trip = trips.find((t) => t.sys === last.trip.sys && t.n === last.trip.nx);
-      start({ ...last, trip: trip || last.trip, startStop: 0, aboard: trip && game?.p.t.pax });
+      const trip = tripOf(trips, last.trip.sys, last.trip.nx, last.day);
+      start({ ...last, saved: undefined, slot: undefined, from: undefined, trip: trip || last.trip, startStop: 0, aboard: trip && game?.p.t.pax });
     } else {
+      game?.keeper.auto();
       game?.dispose();
       game = null;
       hud.show(false);
@@ -90,8 +108,9 @@ async function boot() {
     notch: (n) => game && !game.paused && game.p.setNotch(n),
     horn: (on) => sound.horn(on && !game?.paused),
   });
-  const menu = new Menu(ui, net, trips, { start, preview: (id, cars, sys) => yard.show(id, cars, sys) });
+  const menu = new Menu(ui, net, trips, { start, resume, saves, preview: (id, cars, sys) => yard.show(id, cars, sys) });
   addEventListener('resize', size);
+  addEventListener('pagehide', () => game?.keeper.auto());
   size();
   load.classList.add('out');
   const q = new URLSearchParams(location.search);
@@ -114,8 +133,9 @@ async function boot() {
       });
   }
   if (import.meta.env.DEV) Object.assign(window, { __yard: yard, __menu: menu, __r: renderer });
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden && game?.go && !game.paused) game.pause(true);
+  whileHidden((dt) => {
+    prev = performance.now();
+    game?.frame(dt, false);
   });
   renderer.setAnimationLoop((now) => {
     const dt = Math.min(0.1, (now - prev) / 1000);

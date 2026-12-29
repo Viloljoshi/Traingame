@@ -8,7 +8,8 @@ const LOAD = [
   [0.5, 'Seats full'],
   [0.75, 'Crowded'],
   [0.95, 'Packed'],
-  [9, 'Super dense crush'],
+  [1.05, 'Super dense crush'],
+  [9, 'Jammed, hardly anybody gets in'],
 ];
 const away = (d) => (d > 1000 ? `${(d / 1000).toFixed(1)} km` : `${Math.max(0, Math.round(d / 10) * 10)} m`);
 const named = (n) => (n > 0 ? `Power ${n}` : n < 0 ? `Brake ${-n}` : 'Coasting');

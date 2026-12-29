@@ -2,6 +2,7 @@
 import { h, hm } from './dom.js';
 import { RAKES, PLAYABLE } from '../sim/rakes.js';
 import { isEmpty, leavesAt } from '../sim/empties.js';
+import { AUTO } from '../game/saves.js';
 import { PICKS, ROUTES, routeOf } from './routes.js';
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -14,6 +15,7 @@ const credit = () =>
     h('a', { href: 'https://www.openstreetmap.org/copyright', target: '_blank', rel: 'noopener' }, 'OpenStreetMap contributors'),
     '. A fan-made game, not connected with Indian Railways.',
   );
+const saidWhen = (at) => new Date(at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
 export class Menu {
   constructor(root, net, trips, o) {
     this.net = net;
@@ -310,10 +312,38 @@ export class Menu {
         ),
       ],
     );
-    this.el.replaceChildren(board, h('div.mid', {}, picks, credit()), side);
+    this.el.replaceChildren(board, h('div.mid', {}, this.saved(), picks, credit()), side);
     this.el.querySelector('.rows').scrollTop = keep;
   }
+  /** the games that can be gone on with, or nothing */
+  saved() {
+    const all = this.cb.saves.list();
+    if (!all.length) return null;
+    const remove = (id) => {
+      this.cb.saves.remove(id);
+      this.draw();
+    };
+    return h(
+      'section.saves',
+      { 'aria-label': 'Saved games' },
+      h('h2', {}, 'Go on with'),
+      all.map((s) =>
+        h(
+          'div',
+          {},
+          h(
+            'button.on',
+            { type: 'button', onclick: () => this.cb.resume(s.id) },
+            h('b', {}, s.title),
+            h('span', {}, s.where, h('small', {}, s.id === AUTO ? 'last run' : `saved ${saidWhen(s.at)}`)),
+          ),
+          h('button.off', { type: 'button', 'aria-label': `Remove ${s.title}`, title: 'Remove', onclick: () => remove(s.id) }, '×'),
+        ),
+      ),
+    );
+  }
   show(v) {
+    if (v) this.draw();
     this.el.hidden = !v;
   }
 }

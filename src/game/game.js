@@ -28,13 +28,15 @@ import { meet } from '../audio/drive.js';
 import { dispose } from '../world/mesher.js';
 import { callingPoints } from '../sim/route.js';
 import { PlatformCalls } from './platformCalls.js';
+import { Keeper } from './keeper.js';
+import { restoreGame } from './snapshot.js';
 import { Pace } from './pace.js';
 
 const WARM = 300;
 const BESIDE = 1.5; // hours of the other railways' rakes that are made ready
 const HABITS = [[0.22], [0.2, 0.25], [0.9], [0.18, 0.7], [1.5], [0.3, 0.2, 0.2]]; // how different motormen use the horn: seconds per blast
 export class Game {
-  constructor({ renderer, net, netData, trips, hud, sound, options: o }) {
+  constructor({ renderer, net, netData, trips, hud, sound, saves, options: o }) {
     Object.assign(this, { renderer, net, hud, sound, o });
     this.lines = Object.values(net.lines).filter((l) => l.sys === o.trip.sys);
     this.ann = new Announcer(sound);
@@ -46,18 +48,22 @@ export class Game {
         if (!seen.has(k)) seen.add(k);
       }
     const at = (o.startStop ? o.trip.s[o.startStop][1] * 60 : leavesAt(o.trip)) - 50;
-    const day = { sys: o.trip.sys, day: o.day, t0: (at - WARM) / 60, chaos: o.chaos, wet: o.wet, skip: o.trip.n, seed: (Date.now() % 1e6) | 0 };
+    const { saved } = o; // a game to go on with, see snapshot.js
+    const t0 = saved ? saved.own.t / 60 : (at - WARM) / 60;
+    const day = { sys: o.trip.sys, day: o.day, t0, chaos: o.chaos, wet: o.wet, skip: o.trip.n, seed: saved?.seed ?? (Date.now() % 1e6) | 0 };
     this.neighbours = new Neighbours(net, trips, day);
     this.sim = new Sim(net, trips, { ...day, joined: true });
     this.sim.keep = (t) => this.visible(t);
     this.neighbours.keepWhile(this.sim.keep);
     this.sim.beside = () => this.neighbours.trains;
-    for (let i = 0; i < WARM * 2; i++) {
+    for (let i = 0; i < WARM * 2 && !saved; i++) {
       this.sim.step(0.5);
       this.neighbours.step(0.5, false);
     }
     this.p = new Player(this.sim, o.trip, o);
-    this.neighbours.makeRoom(this.p.t);
+    if (saved) restoreGame(this, saved, trips);
+    else this.neighbours.makeRoom(this.p.t);
+    this.keeper = new Keeper(this, saves, o.slot);
     this.scene = new THREE.Scene();
     this.cam = new THREE.PerspectiveCamera(62, 1, 0.12, 16000);
     this.env = new Env(this.scene, { wet: o.wet, shadows: o.quality !== 'low', renderer });
@@ -94,6 +100,7 @@ export class Game {
     this.calls = new PlatformCalls(this);
     this.route = callingPoints(this.p.t);
     this.hud.route(this.route, net);
+    if (saved) this.cams.set(saved.view);
   }
   /** every train that can be seen or heard from here: those of the own railway, and of the others where their tracks are near */
   get traffic() {
@@ -188,6 +195,11 @@ export class Game {
       return;
     }
     if (this.paused || p.crashed) return;
+    if (k === 'k') {
+      const { ok, text } = this.keeper.save();
+      this.hud.message({ kind: ok ? 'clear' : 'warn', text });
+      return;
+    }
     if (/^[1-9]$/.test(k)) {
       this.cams.pick(k);
       return;
@@ -251,6 +263,7 @@ export class Game {
     this.go = true;
     this.tiles.provide(this.p.t.path, this.p.t.p);
     const t = this.p.t.trip;
+    if (this.o.saved) return this.hud.message({ kind: 'info', text: 'The game goes on where you saved it' });
     setTimeout(() => {
       if (this.go && !isEmpty(t)) this.ann.depart(t.to, t.f, this.cams.inside ? 1 : 0.45);
     }, 2500);
@@ -298,7 +311,8 @@ export class Game {
         this.crashT = 0;
         this.ann.stop();
         this.tag.el.remove();
-      } else if (e.type === 'finish')
+      } else if (e.type === 'finish') {
+        this.keeper.over();
         setTimeout(() => {
           if (this.go) {
             this.paused = true;
@@ -306,11 +320,13 @@ export class Game {
             this.hud.report(p, this.net);
           }
         }, 5000);
+      }
     }
   }
-  frame(dt) {
-    if (!this.go) return;
-    if (!this.paused) this.pace.frame(dt * 1000);
+  /** @param {number} dt seconds @param {boolean} [seen] is anybody looking? In a hidden tab everything goes on, sound too, but nothing is drawn */
+  frame(dt, seen = true) {
+    if (!this.go || (this.paused && !seen)) return;
+    if (!this.paused && seen) this.pace.frame(dt * 1000);
     const p = this.p;
     if (!this.paused) {
       let n = this.warp,
@@ -327,6 +343,7 @@ export class Game {
       this.neighbours.step(n * d, this.beside.shown);
       U.uTime.value = (U.uTime.value + dt) % 3600;
       this.events();
+      this.keeper.update(dt);
       if (p.crashed) {
         this.crashT += dt;
         if (this.crashT > 9 && !this.shown) {
@@ -335,9 +352,9 @@ export class Game {
         }
       }
     }
-    this.draw(this.paused ? 0 : dt);
+    this.draw(this.paused ? 0 : dt, seen);
   }
-  draw(dt) {
+  draw(dt, seen = true) {
     const p = this.p,
       t = p.t,
       C = this.cams,
@@ -391,6 +408,7 @@ export class Game {
       this.tag.update(dt);
       this.hud.update(dt, p, this.sim, this.net, this.warp, this.lines, C.label);
     }
+    if (!seen) return;
     this.renderer.toneMappingExposure = 0.98 + nt * 0.35;
     if (this.post) this.post.render(this.scene, this.cam);
     else this.renderer.render(this.scene, this.cam);

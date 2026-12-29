@@ -31,9 +31,16 @@ Then open http://localhost:5230. `npm run build` writes a static copy to `dist/`
 | Q                  | acknowledge the warning                                     | N      | map of the trains nearby                                                                |
 | D                  | doors (AC trains)                                           | H      | hide the display                                                                        |
 | L / V / B          | headlight / wipers / bell                                   | A / T  | autopilot / faster time                                                                 |
-| M                  | mute                                                        | Esc    | pause, everything goes silent                                                           |
+| M                  | mute                                                        | K      | save the game                                                                           |
+| Esc                | pause, everything goes silent                               |        |                                                                                         |
 
 In the outside views, `I` (or a click on a train) shows one quiet line over it: number, where it comes from and where it goes. `I` again takes it away.
+
+### Saving
+
+`K`, or "Save the game" while paused, keeps the game as it is: your train, the desk, every other train, the signals and who waits on the platforms. The first page then lists it under "Go on with". Up to five games are kept by hand, and the last run is kept by itself every 30 seconds and when the page is closed. They lie in the browser's own storage on this computer. A game saved in a version with another timetable or other tracks is refused with a message.
+
+The game does not stop when another tab is in front: trains, sound and announcements go on, only the pictures are left out. `Esc` is the pause.
 
 ## What is real and what is modelled
 
@@ -46,6 +53,8 @@ In the outside views, `I` (or a click on a train) shows one quiet line over it: 
 | Platform numbers: etrain.info, station articles and people who ride the line                                                                                         | Platforms with no published number, given by the traffic rules in `tools/assign_platforms.mjs` |
 
 Trains fill up from the traffic itself: each station has a daily number of passengers, spread over the hours and directions, and the people for a far station crowd into the few trains that go there. That is why Badlapur and Karjat trains leave Thane packed in the evening. The numbers follow press reports of station footfall.
+
+Everybody on board has a destination (`src/sim/load.js`), and hardly anybody takes a train for one or two stations. In the rush a train crams in up to 1.3 times its crush load at its first stations, 6,240 people in twelve coaches, and from then on takes only the few who find a foothold; the others stay on the platform. So the 08:10 from Badlapur is jammed when it leaves, hardly takes anybody at Ambarnath, Ulhasnagar and Vithalwadi and a few at Kalyan. That pattern comes from people who ride it: no count by station is published. Trains with closing doors take no more than the crush load.
 
 ### First come, first served
 
