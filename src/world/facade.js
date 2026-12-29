@@ -18,7 +18,8 @@ float cov(float a,float b,float x,float w){w=max(w,1e-4);return mix(clamp((min(x
 float bars(float x,float n,float duty,float w){return cov(.5-duty*.5,.5+duty*.5,fract(x*n),w*n);}
 /* paints as they are sold here, sun-bleached: green, ochre, blue, brick, cream, pink */
 vec3 paint(float h){h*=6.;return h<1.?vec3(.16,.34,.27):h<2.?vec3(.56,.38,.13):h<3.?vec3(.17,.31,.45):h<4.?vec3(.45,.16,.1):h<5.?vec3(.6,.54,.41):vec3(.5,.25,.27);}
-vec3 board(vec2 slot,vec2 size,vec2 f,vec2 dx,vec2 dy){vec2 at=(slot+vec2(f.x,1.-f.y))*size;return textureGrad(tSign,vec2(at.x,1.-at.y),dx*size,dy*size).rgb;}
+/* on walls whose length is counted from right to left the picture is turned round, or the writing would be mirrored */
+vec3 board(vec2 slot,vec2 size,vec2 f,vec2 dx,vec2 dy){if(dx.x*dy.y<dx.y*dy.x){f.x=1.-f.x;dx.x=-dx.x;dy.x=-dy.x;}vec2 at=(slot+vec2(f.x,1.-f.y))*size;return textureGrad(tSign,vec2(at.x,1.-at.y),dx*size,dy*size).rgb;}
 `;
 const WALLS = `
 /* black damp running down from ledges, patches of newer paint */

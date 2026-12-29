@@ -5,10 +5,14 @@ import { drawArms } from './routeLights.js';
 import { portal, postOffset } from './wayside.js';
 import { inTunnel } from './tunnelLight.js';
 import { Mesher, solid, solid2, dispose, canvasTex } from './mesher.js';
+import { lineside, mastNumber } from './trackwork/lineside.js';
+import { Plates } from './trackwork/plates.js';
+import { bend, drawTurnout } from './trackwork/turnout.js';
 
 const CH = 400,
   VIEW = 1500,
   NEAR = 260,
+  FINE = 600, // metres to the middle of a stretch up to which its bolts and boards are drawn
   GAUGE = 0.838 + 0.036;
 const RAIL = [
   [-0.075, -0.17],
@@ -93,7 +97,7 @@ export class Track {
     sg.box(0, -0.874, -0.18, 0.2, 0.3, 0.035, 0, '#54392b');
     this.sleeper = sg.geometry();
     this.sleepers = this.many(solid, 12000);
-    this.within = { sleepers: this.many(inTunnel(solid), 4000), ballast: inTunnel(this.ballast), rail: inTunnel(railMat) }; // the same things in a tunnel
+    this.within = { sleepers: this.many(inTunnel(solid), 4000), ballast: inTunnel(this.ballast), rail: inTunnel(railMat), small: inTunnel(solid2) }; // the same things in a tunnel
     this.kmTex = new Map();
   }
   many(mat, most) {
@@ -141,6 +145,7 @@ export class Track {
         dispose(g);
         this.live.delete(id);
       }
+    for (const { userData: u } of this.live.values()) if (u.small) u.small.visible = Math.hypot(u.x - x, u.y - y) < FINE;
     this.junctions(x, y);
     this.nearSleepers(x, y);
   }
@@ -213,7 +218,14 @@ export class Track {
       i = j;
     }
     for (const [q, mat] of [[r, railMat], [ri, this.within.rail], [t, this.ballast], [ti, this.within.ballast]]) if (!q.empty) g.add(q.mesh(mat)); // prettier-ignore
-    this.ohe(m, w, l, a, b, S);
+    const near = { m: new Mesher(o.x, o.y), inside: new Mesher(o.x, o.y), plates: new Plates(o.x, o.y), index: this.index, tunnels: this.tunnels };
+    this.ohe(m, w, l, a, b, near);
+    lineside(near, l, k, a, b, S);
+    const small = new THREE.Group();
+    for (const [q, mat] of [[near.m, solid2], [near.inside, this.within.small]]) if (!q.empty) small.add(q.mesh(mat)); // prettier-ignore
+    near.plates.into(small);
+    g.add(small);
+    g.userData = { small, x: o.x, y: o.y };
     this.signals(m, g, l, a, b);
     if (l.loop) this.signals(m, g, l.twin, l.len - b, l.len - a);
     this.posts(m, g, l, a, b);
@@ -269,7 +281,7 @@ export class Track {
     }
   }
   /** portals across every parallel track, contact and catenary wires over this one */
-  ohe(m, w, l, a, b, S) {
+  ohe(m, w, l, a, b, near) {
     const step = 50,
       low = (s) => this.tunnels.inside(l, s, 60),
       h = (s) => (low(s) ? 5.0 : 5.6),
@@ -311,6 +323,7 @@ export class Track {
         m.box(q[0], q[1], p.z + gz, 0.28, 0.24, H + 0.7 - gz, yaw, col);
         m.box(q[0], q[1], p.z + gz, 0.7, 0.7, 0.5, yaw, '#b5afa2');
       }
+      mastNumber(near, p, L, s);
       m.bar(P(L, H), P(R, H), 0.12, col);
       m.bar(P(L, H + 0.6), P(R, H + 0.6), 0.12, col);
       const N = Math.max(2, Math.round((R - L) / 1.4));
@@ -400,11 +413,11 @@ export class Track {
   }
   junctions(x, y) {
     for (const [key, j] of this.net.jns) {
-      if (!this.railways.has(j.A.sys)) continue;
+      if (!j.used || !this.railways.has(j.A.sys)) continue;
       const id = 'J' + key,
         p = j.B.at(j.sB, {}),
-        near = Math.hypot(p.x - x, p.y - y) < 900;
-      if (!near) {
+        far = Math.hypot(p.x - x, p.y - y);
+      if (far >= 900) {
         const g = this.live.get(id);
         if (g) {
           this.group.remove(g);
@@ -413,12 +426,14 @@ export class Track {
         }
         continue;
       }
-      if (this.live.has(id)) continue;
+      if (this.live.has(id)) {
+        this.points(this.live.get(id), j, far);
+        continue;
+      }
       const S = blendSamples(j),
         o = S[S.length >> 1],
         r = new Mesher(o.x, o.y),
         t = new Mesher(o.x, o.y),
-        m = new Mesher(o.x, o.y),
         g = new THREE.Group();
       this.rails(r, S);
       g.add(r.mesh(railMat));
@@ -434,11 +449,21 @@ export class Track {
         5.2,
       );
       g.add(t.mesh(this.ballast));
-      for (const e of [S[1], S.at(-2)]) m.box(e.x + e.ty * 2.1, e.y - e.tx * 2.1, e.z - 0.25, 0.9, 0.5, 0.35, Math.atan2(e.ty, e.tx), '#5d6367'); // point machines
-      g.add(m.mesh(solid));
+      this.points(g, j, far);
       this.live.set(id, g);
       this.group.add(g);
     }
+  }
+  /** sleepers, blades and crossings of a pair of points, made when the camera first comes near */
+  points(g, j, far) {
+    if (far < FINE && !g.userData.points) {
+      const o = j.B.at(j.sB, {});
+      const m = new Mesher(o.x, o.y);
+      drawTurnout(m, j, this.index);
+      g.userData.points = m.mesh(solid2);
+      g.add(g.userData.points);
+    }
+    if (g.userData.points) g.userData.points.visible = far < FINE;
   }
 }
 export function blendSamples(j) {
@@ -450,7 +475,7 @@ export function blendSamples(j) {
       b = j.B.at(j.sB + d, {}),
       u = i / n,
       w = u * u * (3 - 2 * u);
-    S.push({ x: a.x + (b.x - a.x) * w, y: a.y + (b.y - a.y) * w, z: a.z + (b.z - a.z) * w, d });
+    S.push({ x: a.x + (b.x - a.x) * w, y: a.y + (b.y - a.y) * w, z: a.z + (b.z - a.z) * w, d, roll: bend(j, d).roll });
   }
   S.forEach((p, i) => {
     const a = S[Math.max(0, i - 1)],

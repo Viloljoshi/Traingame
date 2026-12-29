@@ -49,11 +49,11 @@ export class Mesher {
     const k = [a, b, c, d].map((q, i) => this.vert(q[0], q[1], q[2], nx, ny, nz, col, t[i][0], t[i][1]));
     this.i.push(k[0], k[1], k[2], k[0], k[2], k[3]);
   }
-  /** box centred on (x,y), standing on z; l along yaw, w across */
-  box(x, y, z, l, w, h, yaw, hex) {
+  /** box centred on (x,y), standing on z; l along yaw, w across; roll as in sweep: positive raises the right side */
+  box(x, y, z, l, w, h, yaw, hex, roll = 0) {
     const c = Math.cos(yaw),
       s = Math.sin(yaw),
-      q = (a, b, e) => [x + (a * l * c - b * w * s) / 2, y + (a * l * s + b * w * c) / 2, z + e];
+      q = (a, b, e) => [x + (a * l * c - b * w * s) / 2, y + (a * l * s + b * w * c) / 2, z + e - (b * w * roll) / 2];
     const A = q(-1, -1, 0),
       B = q(1, -1, 0),
       C = q(1, 1, 0),

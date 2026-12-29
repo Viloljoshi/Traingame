@@ -36,6 +36,10 @@ Then open http://localhost:5230. `npm run build` writes a static copy to `dist/`
 
 In the outside views, `I` (or a click on a train) shows one quiet line over it: number, where it comes from and where it goes. `I` again takes it away.
 
+### Along the track
+
+Points have long sleepers, blades, rods, a motor and a crossing with check rails (`src/world/trackwork`). Rail joints are drawn where the wheels knock. Yellow boards give the speed allowed from there on, W/L and सी/फा ask for the whistle before tunnels and long bridges, small posts tell the slope, and each mast carries its kilometre and number. The kilometres are counted from the start of each line in the game, not from the railway's own posts.
+
 ### Saving
 
 `K`, or "Save the game" while paused, keeps the game as it is: your train, the desk, every other train, the signals and who waits on the platforms. The first page then lists it under "Go on with". Up to five games are kept by hand, and the last run is kept by itself every 30 seconds and when the page is closed. They lie in the browser's own storage on this computer. A game saved in a version with another timetable or other tracks is refused with a message.

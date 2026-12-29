@@ -386,6 +386,7 @@ export class Path {
         a = this.pc[i - 1];
       const sg = this.sig.filter((x) => x.p < c.p0 - 5 && x.line === a.line).at(-1);
       const j = net.junction(a.line, a.s1, c.line, c.s0, c.bl);
+      if (c.p0 < this.len) j.used = true; // some routes are written down further than their train goes
       const o = { j, p: c.p0, end: c.p0 + c.bl + 25, sig: sg, line0: () => a.line };
       if (sg) sg.j = o;
       this.jn.push(o);
@@ -471,6 +472,7 @@ export class Path {
     const c = this.piece(p),
       s = c.s0 + p - c.p0;
     c.line.at(s, o);
+    o.roll = c.line.roll(s);
     const d = p - c.p0;
     if (c.bl && d < c.bl) {
       const a = this.pc[this.pc.indexOf(c) - 1];
@@ -480,8 +482,9 @@ export class Path {
       o.x = q.x + (o.x - q.x) * w;
       o.y = q.y + (o.y - q.y) * w;
       o.z = q.z + (o.z - q.z) * w;
+      const roll = a.line.roll(a.s1 + d);
+      o.roll = roll + (o.roll - roll) * w;
     }
-    o.roll = c.line.roll(s) * (c.bl && d < c.bl ? d / c.bl : 1);
     o.line = c.line;
     o.s = s;
     return o;

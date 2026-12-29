@@ -67,7 +67,10 @@ export class Game {
     this.scene = new THREE.Scene();
     this.cam = new THREE.PerspectiveCamera(62, 1, 0.12, 16000);
     this.env = new Env(this.scene, { wet: o.wet, shadows: o.quality !== 'low', renderer });
-    const index = new TrackIndex(Object.values(net.lines), [...net.jns.values()]);
+    const index = new TrackIndex(
+      Object.values(net.lines),
+      [...net.jns.values()].filter((j) => j.used),
+    );
     const tunnels = (this.tunnels = new Tunnels(this.scene, this.lines));
     this.tiles = new Tiles(this.scene, netData, { index, tunnels, tell: (lost) => this.scenery(lost) });
     clearSites(this.tiles);
