@@ -5,7 +5,7 @@ import { accel } from '../sim/physics.js';
 import { NOTCHES } from '../sim/notches.js';
 import { platEnds } from '../sim/network.js';
 import { findContact, impact, overturnSpeed } from '../sim/collision.js';
-import { isEmpty } from '../sim/empties.js';
+import { isEmpty, settling, takeOver } from '../sim/empties.js';
 import { Drive, Notching, Pilot, stopCurve, tuned } from './handle.js';
 
 const KMH = 3.6,
@@ -38,9 +38,7 @@ export class Player {
     sim.mark();
     if (t.si > 0) sim.preload(t);
     if (o.aboard) t.pax = o.aboard; // who stayed on when the train changed direction
-    sim.arrive(t);
-    t.dwellEnd = Math.max(sim.t + 25, t.stops[t.si].d);
-    sim.stats.stops--;
+    this.board();
     Object.assign(this, {
       lever: 0,
       power: 0,
@@ -74,6 +72,13 @@ export class Player {
     this.redWait = 0;
     this.still = this.off = this.riders = 0;
     this.buffer = this.bufferAt();
+  }
+  /** a train at the station it starts from: people get on until it is due out */
+  board() {
+    const { t, sim } = this;
+    sim.arrive(t);
+    t.dwellEnd = Math.max(sim.t + 25, t.stops[t.si].d);
+    sim.stats.stops--;
   }
   /** nobody else may be standing where the player starts, or already be on the way into that platform */
   clearSpot() {
@@ -375,6 +380,7 @@ export class Player {
     const t = this.t;
     if (this.finished || t.doorWait || !(this.doors || t.doorsOpen)) return;
     this.off += dt;
+    if (isEmpty(t.trip) && t.v < 0.05 && this.off >= settling(t) && this.takeOver()) return;
     const need = Math.max(20, t.minDwell - t.arr);
     if (!t.trip.at) t.pax = Math.round(this.riders * Math.max(0, 1 - this.off / need) ** 1.3);
     if (this.off < need) return;
@@ -382,6 +388,23 @@ export class Player {
     this.ready = true;
     this.emit('msg', { kind: 'clear', text: endWords(t.trip) });
     this.emit('finish');
+  }
+  /** the empty rake is in: from now on it is the train it forms, and the run goes on with that @returns {boolean} */
+  takeOver() {
+    const { sim, t: from } = this;
+    const t = takeOver(sim, from);
+    if (!t) return false;
+    Object.assign(t, { player: true, rake: from.rake, doorsOpen: from.doorsOpen });
+    t.sync();
+    t.span(t.spans);
+    this.t = t;
+    sim.mark();
+    this.board();
+    Object.assign(this, { ready: false, redWait: 0, still: 0, off: 0, riders: 0, lastSg: t.sg, awsWarn: null, awsLimit: null, seen: undefined, warned: undefined });
+    this.pilot = new Pilot();
+    this.buffer = this.bufferAt();
+    this.emit('becomes', { from, turned: from.dir !== t.dir });
+    return true;
   }
   depart() {
     const t = this.t;
@@ -536,6 +559,6 @@ export class Player {
           (this.crashed ? 60 : 0),
       ),
     );
-    return { pts, acc, late, ...s, comfort: Math.round(this.comfort), km: this.dist / 1000 };
+    return { ...s, pts, acc, late, comfort: Math.round(this.comfort), km: this.dist / 1000 };
   }
 }

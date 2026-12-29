@@ -28,6 +28,7 @@ import { meet } from '../audio/drive.js';
 import { dispose } from '../world/mesher.js';
 import { callingPoints } from '../sim/route.js';
 import { PlatformCalls } from './platformCalls.js';
+import { hm } from '../ui/dom.js';
 import { Keeper } from './keeper.js';
 import { restoreGame } from './snapshot.js';
 import { Pace } from './pace.js';
@@ -265,11 +266,32 @@ export class Game {
     await this.renderer.compileAsync(this.scene, this.cam);
     this.go = true;
     this.tiles.provide(this.p.t.path, this.p.t.p);
-    const t = this.p.t.trip;
     if (this.o.saved) return this.hud.message({ kind: 'info', text: 'The game goes on where you saved it' });
+    this.welcome();
+  }
+  /** the announcer in the train says where it goes, a moment after it has become that train */
+  welcome() {
+    const { trip } = this.p.t;
+    if (isEmpty(trip)) return;
     setTimeout(() => {
-      if (this.go && !isEmpty(t)) this.ann.depart(t.to, t.f, this.cams.inside ? 1 : 0.45);
+      if (this.go && this.p.t.trip === trip) this.ann.depart(trip.to, trip.f, this.cams.inside ? 1 : 0.45);
     }, 2500);
+  }
+  /** the player's empty rake has become the train it forms: whatever followed the old one follows the new one @param {{from: object, turned: boolean}} e */
+  becomes({ from, turned }) {
+    const { t } = this.p;
+    const { trip } = t;
+    if (this.tag.on?.t === from) this.tag.hide();
+    if (turned) this.cams.reset(); // the driver walks to the other end
+    this.route = callingPoints(t);
+    this.hud.route(this.route, this.net);
+    this.tiles.provide(t.path, t.p);
+    const kind = trip.f ? 'fast' : 'slow';
+    this.hud.message({
+      kind: 'clear',
+      text: `This is now the ${hm(trip.s[0][1])} ${kind} to ${this.net.stations[trip.to].n}. People are getting on.${turned ? ' You have changed ends.' : ''}`,
+    });
+    this.welcome();
   }
   resize() {
     this.cam.aspect = innerWidth / innerHeight;
@@ -304,7 +326,8 @@ export class Game {
           kind: e.err > 8 ? 'warn' : 'clear',
           text: `${this.net.stations[e.stop.c].n}: stopped ${e.err.toFixed(1)} m ${e.d > 0 ? 'short' : 'past'}, ${l > 45 ? Math.round(l / 60) + ' min late' : 'on time'}`,
         });
-      } else if (e.type === 'doors') {
+      } else if (e.type === 'becomes') this.becomes(e);
+      else if (e.type === 'doors') {
         s.doorsMoving();
       } else if (e.type === 'bump') s.hit(110, 0.7, 1.6);
       else if (e.type === 'crash') {

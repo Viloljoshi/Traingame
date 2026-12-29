@@ -22,7 +22,7 @@ export class Card {
   /** writes the card again when the train has moved on to another stop */
   write(p, net) {
     const t = p.t;
-    const key = t.si + t.state;
+    const key = `${t.id} ${t.si} ${t.state}`;
     if (this.key === key) return;
     this.key = key;
     const g = this.canvas.getContext('2d');

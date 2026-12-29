@@ -3,7 +3,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Sim, Train } from '../src/sim/traffic.js';
 import { bedsDown, isEmpty } from '../src/sim/empties.js';
-import { callingPoints } from '../src/sim/route.js';
 import { Player } from '../src/game/player.js';
 import { nextService } from '../src/sim/turnaround.js';
 import { boardWords } from '../src/world/boards.js';
@@ -131,23 +130,6 @@ test('the last trains at Badlapur go back to the sidings, and stand there', () =
   assert.equal(e.path.piece(e.p).line.siding, '1501441982');
   assert.ok(e.path.pc.at(-1).line.len - e.path.at(e.p, {}).s > 1, 'it stops before the buffer');
   assert.equal(e.pax, 0);
-});
-test('a player can bring the empty rake in, and nobody else brings it or takes the train away', () => {
-  const e = of('E95204');
-  const s = sim(at(7, 40), { skip: 'E95204' });
-  assert.ok(!s.trips.some((t) => t.n === '95204' || t.n === 'E95204'));
-  const p = new Player(s, e, { rake: e.r, cars: e.c, auto: true });
-  assert.deepEqual(callingPoints(p.t).map((q) => q.c), ['VGIY', 'BUD']); // prettier-ignore
-  const said = [];
-  for (let i = 0; i < 45 * 600 && !p.finished && !p.crashed; i++) {
-    s.step(0.1);
-    p.update(0.1, {});
-    said.push(...p.events.splice(0).map((x) => x.type));
-  }
-  assert.ok(p.finished && !p.crashed);
-  assert.equal(p.t.pax, 0);
-  assert.equal(p.report().spad, 0);
-  assert.ok(!said.includes('announce'), 'an empty train has nobody to tell');
 });
 test('a player who starts with the 08:10 has the platform to themself', () => {
   const s = sim(at(8, 4), { skip: '95204' });

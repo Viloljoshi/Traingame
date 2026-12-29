@@ -92,8 +92,9 @@ async function boot() {
     else if (a === 'restart') start({ ...last, saved: undefined, slot: undefined, from: undefined, startStop: last.from ?? last.startStop });
     else if (a === 'onward') {
       // the second half of a train that changes direction
-      const trip = tripOf(trips, last.trip.sys, last.trip.nx, last.day);
-      start({ ...last, saved: undefined, slot: undefined, from: undefined, trip: trip || last.trip, startStop: 0, aboard: trip && game?.p.t.pax });
+      const own = game?.p.t.trip || last.trip; // a rake from the sidings has become another train since the start
+      const trip = tripOf(trips, own.sys, own.nx, last.day);
+      start({ ...last, saved: undefined, slot: undefined, from: undefined, trip: trip || own, startStop: 0, aboard: trip && game?.p.t.pax });
     } else {
       game?.keeper.auto();
       game?.dispose();

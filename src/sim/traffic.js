@@ -13,7 +13,7 @@ import { Demand } from './pax.js';
 import { rng } from './random.js';
 import { holdFor, nodesOf } from './nodes.js';
 import { dawdle, makesWay, runTime } from './timekeeping.js';
-import { awaited, bedsDown, comesEmpty, handOver, inTheWay, isEmpty, leavesAt, settling, toSidings } from './empties.js';
+import { awaited, bedsDown, comesEmpty, goesOnAs, handOver, inTheWay, isEmpty, leavesAt, oneRake, settling } from './empties.js';
 export { rng };
 const TERM = new Set(['CSMT', 'CCG', 'KHPI', 'KSRA', 'VR', 'PNVL']); // elsewhere, starting and terminating rakes use bays/sidings and only call briefly at the running platform
 const V = (k) => k / 3.6;
@@ -178,14 +178,20 @@ export class Sim {
     this.by1010 = workedBy1010(today, this.o.seed, o.skip);
     this.today = today;
     this.behind = lateToday(today, this.o.seed, this.o.chaos); // expresses that run late, in seconds
-    const oneRake = (t) => t.at || isEmpty(t); // a train that changes direction at Wadala Road, or comes empty from the sidings, is two trips of one rake, and the player has it
-    const own = running.find((t) => t.n === o.skip);
-    const other = own && (oneRake(own) || toSidings(own)) ? own.nx : undefined;
-    this.after = running.find((t) => t.n === other && (isEmpty(own) || isEmpty(t))); // what the player's rake does next, and no other rake
-    this.trips = running.filter((t) => t.n !== o.skip && t.n !== other && !(o.skip && oneRake(t) && t.nx === o.skip));
+    this.trips = running.filter((t) => t.n !== o.skip && !(o.skip && oneRake(t) && t.nx === o.skip));
+    this.queue = [];
+    this.keepForPlayer(running.find((t) => t.n === o.skip));
     this.acc = 0;
     this.nextEvent = this.t + 240 + this.rand() * 400;
     this.prepare();
+  }
+  /** what the player's rake does after this trip, no other rake may do @param {object} [own] the trip the player drives */
+  keepForPlayer(own) {
+    const other = goesOnAs(own);
+    const next = other && this.trips.find((t) => t.n === other);
+    this.after = next && (isEmpty(own) || isEmpty(next)) ? next : undefined;
+    this.trips = this.trips.filter((t) => t !== next);
+    this.queue = this.queue.filter(([, t]) => t !== next);
   }
   /** every sort of rake due out in the next few hours, as [id, rake] */
   kinds(hours = 3) {
@@ -384,8 +390,9 @@ export class Sim {
       t.span(t.spans);
       t.single = false;
       for (const s of t.spans) {
-        const a = s.line.block(s.a),
-          b = s.line.block(s.b);
+        const from = this.points.reaches(t, s);
+        const a = s.line.block(from),
+          b = from > s.b ? -1 : s.line.block(s.b); // still on the turnout: the points keep its place on the line free
         for (let k = a; k <= b; k++) s.line.occ[k] = 1;
         s.line.tr.push(s);
         if (this.onSingle(s.line, s.line.dir > 0 ? s.b : s.a)) t.single = true;

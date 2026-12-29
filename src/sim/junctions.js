@@ -188,6 +188,11 @@ export class Interlocking {
     const q = tr.path.jn.find((x) => x.p === c.p0);
     return q?.j.foul.find((f) => f.line === c.line && !f.whole)?.lo ?? -Infinity;
   }
+  /** from where on a train is really on the line of one of its spans: a turnout runs beside that line for a while before it reaches it */
+  reaches(tr, span) {
+    const q = tr.path.jn.find((x) => x.j.B === span.line);
+    return Math.max(span.a, q?.j.foul.find((f) => f.line === span.line && !f.whole)?.lo ?? span.a);
+  }
   /** would the train come to a stand with its tail still across the points? */
   noRoomBeyond(tr, q) {
     const { B, sB, bl } = q.j;

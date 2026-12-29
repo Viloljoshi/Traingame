@@ -14,6 +14,7 @@ export const leavesAt = ({ s: [[, come, go = come]] }) => go * 60;
 export const formedBy = (sim, trip) => (isEmpty(trip) && trip.nx ? sim.today.find((q) => q.n === trip.nx) : undefined);
 /** does this train end its run on a siding? */
 export const bedsDown = (tr) => !!tr.path.pc.at(-1).line.yard;
+const PAST = 30; // metres past its mark at which a train may begin at most; further on nobody would come to its doors
 const SOON = 300; // seconds before a rake is made ready on a siding from which on nobody else may stand there
 /** does it stand across the points somebody else is waiting for, on the way to the siding behind? */
 const acrossPoints = (sim, tr) =>
@@ -31,6 +32,10 @@ export function inTheWay(sim, tr) {
     sim.queue.some(([at, q]) => at < sim.t + SOON && isEmpty(q) && uses(q.l[0][0]))
   );
 }
+/** a train that changes direction at Wadala Road, or comes empty from the sidings, is two trips of one rake */
+export const oneRake = (trip) => !!trip.at || isEmpty(trip);
+/** @param {?object} trip @returns {string|undefined} the number under which the very same rake goes on after this trip */
+export const goesOnAs = (trip) => (trip && (oneRake(trip) || toSidings(trip)) ? trip.nx : undefined);
 /** @returns {Map<string, object>} the empty runs that bring a rake, by the number of the train it forms */
 const bringing = (sim) => (sim.bringing ||= new Map(sim.trips.filter((q) => isEmpty(q) && q.nx).map((q) => [q.nx, q])));
 /** does the rake of this train come from the sidings? */
@@ -49,6 +54,37 @@ function continues(sim, tr) {
   const next = sim.queue[at][1];
   return isEmpty(tr.trip) || isEmpty(next) ? { at, next } : null;
 }
+/** the same coaches under another number: rake, painted number and those seen aboard stay as they are */
+function renumbered(sim, tr, trip) {
+  const to = new Train(sim, trip, { rake: tr.rakeId, cars: tr.cars });
+  if (tr.unit) to.unit = tr.unit;
+  to.aboard = tr.aboard ?? tr.pax;
+  return to;
+}
+/** puts a train that was made for the same coaches where they stand; a train that goes back the way it came has its front where the other had its tail */
+function standAs(tr, to) {
+  const { x, y } = tr.path.at(tr.dir === to.dir ? tr.p : Math.max(0, tr.p - tr.len), {});
+  const { line, s0, p0 } = to.path.piece(to.p);
+  const first = to.path.pc[0];
+  const signal = to.path.sig.find((g) => g.p > to.p)?.p ?? Infinity;
+  const there = Math.min(p0 + line.project(x, y).s - s0, signal - 2, to.p + PAST); // after a bad stop it is moved a little: it has to begin before its first signal
+  to.p = Math.max(first.p0 - first.s0 + to.len + 1, there); // with every coach on the rails
+}
+/**
+ * The empty rake the player has brought to its platform becomes the train it forms, in the same place; the player's train is always the player's to replace.
+ * @param {object} sim @param {Train} tr the player's train @returns {?Train} the new train, or null where the rake forms none
+ */
+export function takeOver(sim, tr) {
+  const trip = sim.after;
+  if (!isEmpty(tr.trip) || !trip || trip.n !== tr.trip.nx) return null;
+  const to = renumbered(sim, tr, trip);
+  standAs(tr, to);
+  sim.points.forget(tr);
+  tr.gone = true;
+  sim.trains = [...sim.trains.filter((t) => t !== tr), to];
+  sim.keepForPlayer(trip);
+  return to;
+}
 /**
  * An empty rake that has come to its platform becomes the train it forms, and the last train of a rake that goes to the sidings becomes an empty one.
  * Nothing moves: the same coaches stand in the same place.
@@ -57,8 +93,7 @@ function continues(sim, tr) {
 export function handOver(sim, tr) {
   const found = continues(sim, tr);
   if (!found) return null;
-  const to = new Train(sim, found.next, { rake: tr.rakeId, cars: tr.cars });
-  if (tr.unit) to.unit = tr.unit;
+  const to = renumbered(sim, tr, found.next);
   sim.queue.splice(found.at, 1);
   to.sync();
   sim.stand(to);
