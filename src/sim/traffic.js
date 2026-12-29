@@ -1,9 +1,10 @@
 // Whole-railway simulation. SI units; time in seconds of the day.
 import { partRailways } from './shared.js';
-import { touchesNeighbour } from './throat.js';
+import { touchesNeighbour, wellAway } from './throat.js';
 import { endOf, survey } from './survey.js';
 import { RAKE_1010, workedBy1010 } from './rake1010.js';
 import { APART, Interlocking, LEAVES } from './junctions.js';
+import { lateToday } from './lateness.js';
 import { Path, platEnds } from './network.js';
 import { RAKES } from './rakes.js';
 import { accel } from './physics.js';
@@ -102,7 +103,7 @@ export class Train {
     this.dwellEnd = this.stops[0].d;
     this.pax = X ? this.cars * 60 : 0;
     Object.assign(this, X ? { cap: this.cars * 75 || 1, jam: this.cars * 75 || 1 } : roomIn(this.rake, this.cars));
-    this.delay = 0;
+    this.delay = sim.behind?.get(trip.n) || 0;
     this.id = trip.n;
     this.sys = trip.sys;
     this.dir = trip.dir;
@@ -176,6 +177,7 @@ export class Sim {
     this.under = this.demand.before(today, this.t / 60, sizeOf); // the trains that are on their way when the game starts
     this.by1010 = workedBy1010(today, this.o.seed, o.skip);
     this.today = today;
+    this.behind = lateToday(today, this.o.seed, this.o.chaos); // expresses that run late, in seconds
     const oneRake = (t) => t.at || isEmpty(t); // a train that changes direction at Wadala Road, or comes empty from the sidings, is two trips of one rake, and the player has it
     const own = running.find((t) => t.n === o.skip);
     const other = own && (oneRake(own) || toSidings(own)) ? own.nx : undefined;
@@ -237,7 +239,7 @@ export class Sim {
   }
   /** when a train appears: locals at their first station, expresses at the edge of the map in time for their first call */
   startTime(t) {
-    const due = t.s[0][1] * 60;
+    const due = t.s[0][1] * 60 + (this.behind.get(t.n) || 0);
     if (t.k !== 'X' || t.l[0][1] === t.s[0][0]) return due;
     const path = this.pathFor(t, t.l.at(-1)[1]);
     return due - runTime(path, path.pOf(t.l[0][1]) ?? 420, path.pOf(t.s[0][0]), RAKES[t.r].maxV);
@@ -249,7 +251,7 @@ export class Sim {
     for (const t of this.trips) {
       const a = this.startTime(t);
       let b = t.s.at(-1)[1] * 60;
-      if (t.k === 'X') b += 1800;
+      if (t.k === 'X') b += 1800 + (this.behind.get(t.n) || 0);
       if (a - 170 > now || (isEmpty(t) && leavesAt(t) > now)) {
         wait.push([a, t]);
         continue;
@@ -267,7 +269,7 @@ export class Sim {
     const L = [];
     for (const t of live) {
       const tr = new Train(this, t);
-      if (!this.placeAt(tr, now - this.rand() * base * this.o.chaos)) continue;
+      if (!this.placeAt(tr, now - tr.delay - this.rand() * base * this.o.chaos)) continue;
       L.push(tr);
     }
     L.sort((a, b) => b.p - a.p);
@@ -365,11 +367,11 @@ export class Sim {
   metOnSingle(tr) {
     return this.trains.some((t) => t !== tr && t.single && t.dir !== tr.dir);
   }
+  /** an express comes off the line from Pune, not from Khopoli: a local that is far down the branch is not in its way */
   singleOk(tr, spans) {
     const S = spans || tr.span([]);
     if (!S.some((r) => this.onSingle(r.line, r.line.dir > 0 ? r.b : r.a))) return true;
-    for (const o of this.trains) if (o !== tr && o.dir !== tr.dir && o.single) return false;
-    return true;
+    return !this.trains.some((o) => o !== tr && o.dir !== tr.dir && o.single && !(tr.express && wellAway(tr, o)));
   }
   mark() {
     for (const l of this.lines) {

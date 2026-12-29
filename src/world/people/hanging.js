@@ -13,8 +13,8 @@ export const ROWS = [1.8, 1.34];
 export const OUT = [
   [0.45, 2.0],
   [-0.45, 1.98],
-  [0.17, 1.68],
-  [-0.17, 1.35],
+  [0.2, 1.5],
+  [-0.36, 1.38],
 ];
 const SILL = 1.76; // where a shoe stands on the edge of the floor
 const RAIL = 0.09; // the grab rails are this far beyond the edges of the door
@@ -129,10 +129,10 @@ function hung(k, who, half) {
   return q;
 }
 /** standing in the doorway in place k, looking out */
-function idle(k, who, way, t) {
+function idle(k, who, way, t, inset) {
   stand(lazy, who, t);
   const x = (k % 2 ? 1 : -1) * FILE * way;
-  const y = ROWS[k >> 1];
+  const y = ROWS[k >> 1] - inset;
   if (k < 2) grip(lazy, x > 0 ? 1 : -1, who, x, y, Math.PI / 2, 0, POLE_Y + 0.02, 1.35);
   return x;
 }
@@ -151,12 +151,13 @@ function mirror(p) {
  * Somebody in a doorway.
  * @param {number} k place 0..3, @param {number} who, @param {number} side 1 left, -1 right, @param {number} way direction of the train along the platform
  * @param {number} hang 0 standing in the doorway .. 1 out of it, @param {number} half half the width of the door, @param {number} v m/s, @param {number} t seconds
+ * @param {number} [inset] metres further in than usual, where another train is close
  * @returns {{x: number, y: number, yaw: number, pose: Float32Array}} metres ahead of the middle of the door and to the left of the middle of the train; used again by the next call
  */
-export function inDoorway(k, who, side, way, hang, half, v, t) {
-  const x0 = idle(k, who, way, t);
+export function inDoorway(k, who, side, way, hang, half, v, t, inset = 0) {
+  const x0 = idle(k, who, way, t, inset);
   const p = out.pose;
-  let [x, y, yaw] = [x0, ROWS[k >> 1], Math.PI / 2];
+  let [x, y, yaw] = [x0, ROWS[k >> 1] - inset, Math.PI / 2];
   p.set(lazy);
   if (hang > 0) {
     // each goes to the place that is nearer to his file

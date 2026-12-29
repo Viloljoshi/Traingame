@@ -4,6 +4,7 @@ import { Boards } from './boards.js';
 import { buildLoco, halfW } from './cargeo.js';
 import { U } from './env.js';
 import { STYLE } from './livery.js';
+import { vehicles } from './people/beside.js';
 import { Riders } from './riders.js';
 import { Kind, ORIGIN } from './rolling/kind.js';
 import { Glows } from './rolling/glows.js';
@@ -143,6 +144,7 @@ export class Trains {
     this.cx = cam.x;
     this.cy = -cam.z;
     this.look = look;
+    this.riders.others = vehicles(trains, this.still, this.cx, this.cy);
     for (const t of trains) this.train(t, t === player ? view : -1);
     for (const c of this.still) this.parked(c);
     this.boards.end();

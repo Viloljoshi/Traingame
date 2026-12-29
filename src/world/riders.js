@@ -1,5 +1,6 @@
 // The passengers of the trains: packed inside, standing in the doorways, and in the rush hanging out of them.
 import { FLOOR, aboard, carDoors, doorFolk, doorman, doorway, hasCab, settleAboard, trainDoors, turned } from './people/doors.js';
+import { besideCoach, roomOutside } from './people/beside.js';
 import { inDoorway } from './people/hanging.js';
 import { VARIANTS, passengers } from './people/saloon.js';
 import { someone } from './people/wardrobe.js';
@@ -26,6 +27,7 @@ export class Riders {
   constructor(people) {
     this.people = people;
     this.clock = 0;
+    this.others = []; // the vehicles near the camera, see beside.js
   }
   /** once per picture, before the trains are drawn: the time of the railway in seconds */
   begin(now) {
@@ -76,6 +78,8 @@ export class Riders {
     if (!many) return;
     const hang = hanging(t, this.clock / 60);
     const shown = (t.shown ||= new Float32Array(200).fill(1));
+    const { f } = this;
+    const close = besideCoach(this.others, t, f);
     for (let j = 0; j < doors.length; j++) {
       const door = doors[j];
       const q = first + (flip > 0 ? doors.length - 1 - j : j);
@@ -94,9 +98,12 @@ export class Riders {
         else shown[n] = Math.min(1, shown[n] + this.dt * 0.9);
         if (shown[n] <= 0) continue;
         const back = (1 - shown[n]) * 0.8;
+        const along = door.x * flip;
+        const room = roomOutside(close, f.x + f.dx * along, f.y + f.dy * along, f, side);
+        const out = hang * (ladies ? 0.35 : 1) * room.lean;
         for (let k = 0; k < many; k++) {
           const who = someone(doorman(t, q, s, k), folk);
-          const p = inDoorway(k, who, side, gate?.way || 1, hang * (ladies ? 0.35 : 1), door.w / 2, t.v, this.clock);
+          const p = inDoorway(k, who, side, gate?.way || 1, out, door.w / 2, t.v, this.clock, room.inset);
           this.put(level, (door.x * flip + p.x) * flip, (p.y - side * back) * flip, this.yaw + p.yaw, who, p.pose);
         }
       }

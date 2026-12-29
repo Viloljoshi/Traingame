@@ -77,13 +77,24 @@ export class Menu {
       )
       .sort((a, b) => a.s[0][1] - b.s[0][1]);
   }
+  /** a number can stand for another train on another day, such as an AC one from Monday to Saturday only: takes over the one of the day */
+  ofTheDay() {
+    const { trip, day, rake } = this.st;
+    if (!trip || (trip.d >> day) & 1) return;
+    const twin = this.trips.find((t) => t.n === trip.n && t.sys === trip.sys && (t.d >> day) & 1);
+    if (!twin) return;
+    Object.assign(this.st, { trip: twin, rake: rake === trip.r ? twin.r : rake });
+    this.cb.preview(this.st.rake, this.st.cars, twin.sys);
+  }
   set(o) {
     Object.assign(this.st, o);
+    this.ofTheDay();
+    if (this.st.startStop < 0 && !this.bringing(this.st.trip)) this.st.startStop = 0; // not on this day
     this.draw();
   }
   choose(t) {
     const r = t.r;
-    Object.assign(this.st, { trip: t, rake: r, cars: t.c, startStop: 0 });
+    Object.assign(this.st, { trip: t, rake: r, cars: t.c, startStop: this.bringing(t) ? -1 : 0 });
     this.draw();
     this.cb.preview(this.st.rake, this.st.cars, t.sys);
   }

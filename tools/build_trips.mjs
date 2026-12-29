@@ -1,11 +1,10 @@
 // Timetable -> data-src/trips_base.json (assign_platforms.mjs makes public/data/trips.json from it). Assigns every service to real running lines.
 import fs from 'node:fs';
 import { src, ROOT, ROUTES, readCsv } from './lib.mjs';
+import { changed, printed15, retimed } from './changes_2026.mjs';
 const net = JSON.parse(fs.readFileSync(src('net_level.json')));
-const car15 = new Set([
-  ...JSON.parse(fs.readFileSync(src('cars15.json'))),
-  ...JSON.parse(fs.readFileSync(src('cr_ml_15car.json'))).tables.flatMap((t) => t.trains.map((x) => x.number)),
-]);
+// Western ones from its own list, Central ones only from the printed list of its 54 services
+const car15 = new Set([...JSON.parse(fs.readFileSync(src('cars15.json'))).filter((n) => /^9[0-4]/.test(n)), ...printed15.map((x) => x.n)]);
 const DAYS = { DAILY: 127, MON_SAT: 63, MON_FRI: 31, SAT_SUN: 96, SUN: 64, CR_MON_FRI: 31, CR_SAT_SUN: 96 };
 const SE = ROUTES.CR_SE.codes,
   NE = ROUTES.CR_NE.codes,
@@ -52,9 +51,10 @@ export function legs(sys, chain, stops, dir) {
   return { legs: out, cost: Math.min(...cost[N - 1]) };
 }
 const trips = [];
-const T = readCsv('trips.csv').filter((t) => /CENTRAL|WESTERN/.test(t.route_id) && !/^98/.test(t.trip_short_name)); // 98xxx are Harbour line trains printed in the WR sheet; they run on the separate Harbour tracks
+const printed = readCsv('trips.csv').filter((t) => /CENTRAL|WESTERN/.test(t.route_id) && !/^98/.test(t.trip_short_name)); // 98xxx are Harbour line trains printed in the WR sheet; they run on the separate Harbour tracks
 const ST = {};
 for (const s of readCsv('stop_times.csv')) (ST[s.trip_id] ||= []).push([s.stop_id, s.departure_time]);
+const { trips: T, stops: TIMES } = changed(printed, ST);
 const mm = (t) => {
   const [h, m] = t.split(':');
   return +h * 60 + +m;
@@ -64,7 +64,7 @@ const fixed = [];
 const lineCount = {};
 for (const t of T) {
   const sys = t.route_id.startsWith('WR') ? 'WR' : 'CR';
-  let s = ST[t.trip_id].map(([c, x]) => [c, mm(x)]).filter(([c]) => net.stations[c]);
+  let s = TIMES[t.trip_id].map(([c, x]) => [c, mm(x)]).filter(([c]) => net.stations[c]);
   {
     let prev = null;
     s = s
@@ -150,8 +150,7 @@ const KONKAN = new Set('PNVL MAO VSG ERS'.split(' ')),
 let kept = 0,
   skip = [];
 for (const [n, v] of Object.entries(ex)) {
-  const A = {};
-  for (const x of v) A[x.at] = [x.st === '--' ? null : mm(x.st), x.dt === '--' ? null : mm(x.dt)];
+  const A = retimed(n, Object.fromEntries(v.map((x) => [x.at, [x.st === '--' ? null : mm(x.st), x.dt === '--' ? null : mm(x.dt)]])));
   const o = v[0].s,
     d = v[0].d;
   const wr = [o, d].some((c) => ['MMCT', 'BDTS', 'DDR', 'BVI'].includes(c));

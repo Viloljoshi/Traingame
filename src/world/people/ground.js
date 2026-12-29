@@ -6,6 +6,7 @@ import { STEP } from '../platformShape.js';
 /** nobody comes nearer to an edge than this, unless they are going through a door */
 export const KEEP = 0.42;
 const BODY = 0.19; // half the depth of a person, for walls and pillars
+const ELBOW = 0.55; // from somebody on a bench to the nearest place to stand
 const BRIDGE = 7.52; // from the platform up to the footbridge
 const OPEN = /^(SHLU|PDI|KLY|DLV|LWJ|KE|OMB|THS|ATG|BVS|KDV)$/; // stations with a short roof
 const BUFFER = /^(CSMT|CCG)$/; // stations left by the end of the platform, not over a bridge
@@ -132,7 +133,7 @@ export class Ground {
       for (let e = 0.86; e < deep && e < 5; e += 0.66) {
         const [x, y] = [d + (R() - 0.5) * 0.2, e + (R() - 0.5) * 0.16];
         const o = far ? this.width(x) - y : y;
-        if (this.inside(x, o) > 0) continue;
+        if (this.inside(x, o) > 0 || seats.some((s) => Math.hypot(s.d - x, s.o - o) < ELBOW)) continue;
         out.push({ d: x, o, sit: 0, key: R() * (0.35 + e * 0.22 + (Math.abs(d - mid) / half) ** 2 * 0.9), taken: false });
       }
     }

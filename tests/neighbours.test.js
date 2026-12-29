@@ -49,7 +49,7 @@ test('at Goregaon a platform taken by one railway is shut for the other, and so 
   const { net, sim, neighbours } = city('HB', 3);
   const western = neighbours.sims.get('WR');
   const track = (s, id) => ({ s, line: net.lines[id], j: [...net.jns.values()].find((j) => j.B.id === id) });
-  const pair = [track(sim, 'H_D_GMN2'), track(western, 'W_D_GMN1')];
+  const pair = [track(sim, 'H_D_GMN2'), track(western, 'W_D_GMN2')];
   const [one, two] = [
     { path: { jn: [] }, p: 0, len: 250 },
     { path: { jn: [] }, p: 0, len: 250 },
@@ -100,5 +100,19 @@ test('the timetable never books a Harbour and a Western train on the same rails 
   for (const t of harbour) {
     const [from, to] = [t.s.at(-1)[1], byNumber.get(t.nx)?.s[0][1] ?? t.s.at(-1)[1] + 3];
     assert.ok(!western.some(([a, b]) => a < to && from < b), `${t.n} at ${from}`);
+  }
+});
+test('west of Mahim the Harbour trains keep to their own rails, and to platform 1 at Goregaon while it is free', () => {
+  const legsOf = (sys) => trips.filter((t) => t.sys === sys).flatMap((t) => t.l.map(([id]) => id).filter(Boolean));
+  assert.ok(legsOf('HB').every((id) => id.startsWith('H_')));
+  assert.ok(legsOf('WR').every((id) => id.startsWith('W_')));
+  const turning = trips.filter((t) => t.sys === 'HB' && t.to === 'GMN');
+  assert.ok(turning.filter((t) => /_GMN2$/.test(t.l.at(-1)[0])).length <= 3);
+  const map = makeNet();
+  const [own, slow] = ['H_DA', 'W_DS'].map((id) => map.lines[id]);
+  for (let s = own.st.BA; s < own.st.RMAR; s += 50) {
+    const p = own.at(s, {});
+    const q = slow.project(p.x, p.y);
+    assert.ok(q.d > 4 || Math.abs(slow.at(q.s, {}).z - p.z) > 5, `${s}: ${q.d.toFixed(1)} m`);
   }
 });

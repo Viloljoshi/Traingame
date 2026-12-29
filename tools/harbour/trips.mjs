@@ -15,8 +15,9 @@ const TURN = {
   BEPR: ['2'],
   VDLR: ['3'],
 };
-/** platforms that share their rails with one of another railway: Harbour 2 at Goregaon is Western 1 */
-export const SHARED = { GMN2: 'W_[DU]_GMN1' };
+/** platforms that share their rails with one of another railway: at Goregaon the locals from Churchgate turn round at platform 2 as well */
+export const SHARED = { GMN2: 'W_[DU]_GMN2' };
+const IN_ORDER = new Set(['GMN']); // the first platform whenever it is free, not the one that has been empty longest: 1 belongs to the Harbour line alone
 const APART = 3; // minutes between two trains of different railways on the same rails
 const THROUGH = 'VDLR'; // where trains between Goregaon and Panvel change direction
 const SOONEST = 3; // least and most minutes between the arrival of a rake and its next departure
@@ -141,7 +142,7 @@ function platforms(trips, busy) {
       continue;
     }
     if (!open.length) crowded.push(`${(q.end || q.start).n} ${q.key}`);
-    const no = [...(open.length ? open : names)].sort((a, b) => at(a) - at(b))[0]; // the one that has been empty longest
+    const no = open.length && IN_ORDER.has(q.key) ? open[0] : [...(open.length ? open : names)].sort((a, b) => at(a) - at(b))[0]; // the one that has been empty longest
     free.set(q.key + no, Math.max(at(no), q.to));
     if (q.end) q.end.ends = no;
     if (q.start) q.start.starts = no;

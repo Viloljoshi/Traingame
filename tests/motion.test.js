@@ -9,7 +9,7 @@ const { Motion } = await import('../src/game/motion.js');
 const sim = new Sim(makeNet(), trips, { sys: 'CR', day: 0, t0: 200, chaos: 0, seed: 5 });
 const { path } = new Train(
   sim,
-  trips.find((t) => t.n === '96301'),
+  trips.find((t) => t.n === '96333'),
 );
 /** how far the eye moves along one axis while running at `kmh` for a minute on straight track: mean and greatest, thousandths of a metre or radian */
 function ride(kmh, axis) {

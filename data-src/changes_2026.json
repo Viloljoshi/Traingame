@@ -1,0 +1,26 @@
+{
+  "fast15": {
+    "note": "Services of the Central main line with 15 coaches from 15.08.2026 are listed with all their times in cr_ml_15car.json. These three were slow trains before and got a new number.",
+    "replaces": { "95337": "96301", "95335": "96341", "95017": "96019" }
+  },
+  "ac": {
+    "from": "2026-06-29",
+    "source": "https://www.trainhelp.in/mumbai-local-ac-train/",
+    "note": "Air-conditioned from Monday to Saturday at the old times, not on Sundays",
+    "trains": ["96612", "97502", "97618", "97408", "97164", "97630", "96603", "97501", "97615", "97389", "97157", "97433"]
+  },
+  "express": {
+    "from": "2026-04-13",
+    "source": "https://www.freepressjournal.in/mumbai/central-railway-revises-timings-and-terminals-of-key-mail-express-trains-from-april-2026-check-details",
+    "note": "[arrival, departure] at the stations the notice names; times it does not name are kept. 22177: Dadar and Kalyan follow its departure, five minutes later than before",
+    "trains": {
+      "12111": { "CSMT": [null, "20:50"], "DR": ["21:02", "21:05"], "KYN": ["21:47", "21:50"] },
+      "12289": { "CSMT": [null, "20:35"] },
+      "12290": { "CSMT": ["07:50", null] },
+      "22108": { "CSMT": ["08:00", null] },
+      "12116": { "CSMT": ["06:30", null] },
+      "22144": { "CSMT": ["08:00", null] },
+      "22177": { "CSMT": [null, "00:15"], "DR": ["00:27", "00:30"], "KYN": ["01:17", "01:20"] }
+    }
+  }
+}

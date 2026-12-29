@@ -31,7 +31,7 @@ const TURN = {
   DDR: { F: ['5', '='] },
   BA: { S: ['2', '='] },
   ADH: { S: ['4', '='] },
-  GMN: { S: ['1', '='] },
+  GMN: { S: ['2', '='] },
   BVI: { S: ['2', '=', '6'], F: ['6', '8', '='] },
   BYR: { S: ['1', '3', '='] },
   BSR: { S: ['=', '6'], F: ['6', '='] },
@@ -96,6 +96,10 @@ const TURN_MAX = 15;
 const GOES_BACK = new Set(['BUD', 'ABH']);
 const fits = (from, to, code) => from.c === to.c && (from.r === to.r || (GOES_BACK.has(code) && !!RAKES[from.r].ac === !!RAKES[to.r].ac));
 
+const byNumber = Map.groupBy(trips, (t) => t.n);
+/** can this rake run the train on every day on which both run? A number may stand for an AC train in the week and for another one on Sundays, and a rake's next train is known by its number */
+const fitsDaily = (from, t, code) => byNumber.get(t.n).every((q) => !(q.d & from.d) || fits(from, q, code));
+
 function choices(t, code, line, what) {
   if (code === 'KJT' && (what === 'start') === t.dir > 0) return ['3']; // the Khopoli shuttles
   if (what === 'start' && platformAfter(t)) return [platformAfter(t)];
@@ -118,7 +122,7 @@ function pick(t, code, line, what, minute) {
   if (what === 'start' && !startsEmpty(t)) {
     for (const no of list) {
       const w = waiting.get(key(no)) || [];
-      const i = w.findIndex((q) => (q.trip.d & t.d) === t.d && fits(q.trip, t, code) && minute - q.at >= TURN_MIN && minute - q.at <= TURN_MAX);
+      const i = w.findIndex((q) => (q.trip.d & t.d) === t.d && fitsDaily(q.trip, t, code) && minute - q.at >= TURN_MIN && minute - q.at <= TURN_MAX);
       if (i < 0 || clash(key(no), w[i].at + AFTER, minute, t.d)) continue;
       const [{ trip, at }] = w.splice(i, 1);
       trip.nx = t.n;
