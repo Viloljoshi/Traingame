@@ -1,6 +1,8 @@
 // Empty rakes between the sidings and the first or last platform of their day.
 // The user knows that the 06:15 slow and the 08:10 fast come empty from Vangani and leave Badlapur from platform 3. Those and the others at Badlapur and Ambernath
-// are named here, because their platforms had to be chosen by hand; no list of them is published.
+// are named here, because their platforms had to be chosen by hand; empties/find.mjs works out the rest. No list of them is published.
+
+import { Finder } from './empties/find.mjs';
 
 /** station -> departures whose rake comes from the sidings: train, siding track, and '=' where it leaves from the running line */
 const OUT = {
@@ -29,7 +31,16 @@ const outs = new Map(listed);
 export const startsEmpty = (t) => outs.has(t.n) && outs.get(t.n).code === t.s[0][0];
 export const platformAfter = (t) => (startsEmpty(t) ? outs.get(t.n).from : undefined);
 
-const empty = (t, more) => ({ n: `E${t.n}`, d: t.d, sys: t.sys, k: 'E', c: t.c, r: t.r, f: 0, ...more });
+const empty = (t, more) => ({
+  n: `E${t.n}`,
+  d: t.d,
+  sys: t.sys,
+  k: 'E',
+  c: t.c,
+  r: t.r,
+  f: 0,
+  ...more,
+});
 function outOf(t) {
   const { road, code } = outs.get(t.n);
   const place = placeOf(road);
@@ -46,12 +57,37 @@ function backInto(t, road) {
   const legs = last === 'C_DF' ? [['C_DF', t.to]] : [[last, t.to], ['C_DF', t.to, 1]]; // prettier-ignore
   return empty(t, { dir: 1, to: place, s: [[t.to, leave], [place, leave + RUN[place]]], l: [...legs, [`C_D_${road}`, place]] }); // prettier-ignore
 }
+/** the runs nobody named, worked out from the timetable and the rails; the last trains are told of theirs */
+function found(trips, named, { net, sidings }) {
+  const roads = net.sidings;
+  const roadOf = (t) => {
+    const [id] = t.l.find(([line]) => net.lines[line].yard);
+    return roads.find((r) => id.endsWith(`_${r.code}${r.no}`));
+  };
+  const known = named.map((t) => ({
+    road: roadOf(t),
+    nx: t.nx,
+    d: t.d,
+    from: t.s.find(([c]) => c in RUN)[1],
+    to: t.s.find(([c]) => c in RUN).at(-1),
+  }));
+  const finder = new Finder(net, roads, sidings, trips, known);
+  const out = finder.starts().map((t) => finder.bring(t)).filter(Boolean); // prettier-ignore
+  const back = finder.ends().map((t) => finder.take(t)).filter(Boolean); // prettier-ignore
+  const runs = [
+    ...out.map(({ t, code, place, legs, dir, times: [from, leave, arrive] }) => empty(t, { f: t.f, dir, to: code, as: [t.to, t.s[0][1]], s: [[place, from, leave], [code, arrive]], l: legs, nx: t.n })),
+    ...back.map(({ t, code, place, legs, dir, times: [leave, arrive] }) => empty(t, { dir, to: place, s: [[code, leave], [place, arrive]], l: legs })),
+  ]; // prettier-ignore
+  for (const { t } of back) t.nx = `E${t.n}`;
+  return runs;
+}
 /**
  * The runs of empty rakes that belong to a timetable.
  * @param {object[]} trips the finished timetable; last trains that go to the sidings are given their empty run as next train (`nx`)
+ * @param {{net: object, sidings: object[]}} rails the network with its sidings, and those of yards.json
  * @returns {object[]} the empty runs, k: 'E'; `as` is the terminus and the minute of the train they form, `f` whether that one is fast
  */
-export function emptyRuns(trips) {
+export function emptyRuns(trips, rails) {
   const locals = trips.filter((t) => t.k === 'L' && t.sys === 'CR');
   const out = locals.filter(startsEmpty).map(outOf);
   const back = Object.entries(IN).flatMap(([code, roads]) => {
@@ -64,9 +100,10 @@ export function emptyRuns(trips) {
       return run;
     });
   });
-  const all = [...out, ...back];
-  const crowded = clashes(all);
+  const crowded = clashes([...out, ...back]);
   if (crowded.length) throw new Error(`two empty rakes on one siding: ${crowded.join(', ')}`);
+  const named = [...out, ...back];
+  const all = [...named, ...found(trips, named, rails)];
   const twice = all.filter((a, i) => all.some((b, j) => j > i && a.n === b.n && a.d & b.d));
   if (twice.length) throw new Error(`two empty runs of one number: ${twice.map((t) => t.n).join(', ')}`);
   return all;
@@ -76,7 +113,13 @@ function clashes(runs) {
   const stays = runs.map((t) => {
     const at = t.s.findIndex(([c]) => c in RUN);
     const [, from, to = from] = t.s[at];
-    return { n: t.n, d: t.d, road: t.l.find(([id]) => id.includes(t.s[at][0]))[0].slice(4), from, to };
+    return {
+      n: t.n,
+      d: t.d,
+      road: t.l.find(([id]) => id.includes(t.s[at][0]))[0].slice(4),
+      from,
+      to,
+    };
   });
   return stays.flatMap((a, i) => stays.slice(i + 1).filter((b) => a.d & b.d && a.road === b.road && a.from < b.to + BETWEEN && b.from < a.to + BETWEEN).map((b) => `${a.n}/${b.n}`)); // prettier-ignore
 }

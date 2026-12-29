@@ -14,7 +14,23 @@ export const leavesAt = ({ s: [[, come, go = come]] }) => go * 60;
 export const formedBy = (sim, trip) => (isEmpty(trip) && trip.nx ? sim.today.find((q) => q.n === trip.nx) : undefined);
 /** does this train end its run on a siding? */
 export const bedsDown = (tr) => !!tr.path.pc.at(-1).line.yard;
-
+const SOON = 300; // seconds before a rake is made ready on a siding from which on nobody else may stand there
+/** does it stand across the points somebody else is waiting for, on the way to the siding behind? */
+const acrossPoints = (sim, tr) =>
+  sim.points.crossings.some((j) => j.want && j.want !== tr && j.foul.some((f) => f.line.tr.some((z) => z.t === tr && z.b > f.lo && z.a < f.hi)));
+/**
+ * Is another train about to use the siding this rake was left on, or to pass it? Then it has to be out of the way, or the other would wait on the running line with everybody behind it.
+ * @param {object} sim @param {Train} tr a train that ended its run on a siding
+ */
+export function inTheWay(sim, tr) {
+  const { siding } = tr.path.pc.at(-1).line;
+  const uses = (id) => sim.net.lines[id].siding === siding;
+  return (
+    acrossPoints(sim, tr) ||
+    sim.trains.some((t) => t !== tr && !t.gone && (bedsDown(t) || isEmpty(t.trip)) && t.path.pc.some((c) => c.line.siding === siding)) ||
+    sim.queue.some(([at, q]) => at < sim.t + SOON && isEmpty(q) && uses(q.l[0][0]))
+  );
+}
 /** @returns {Map<string, object>} the empty runs that bring a rake, by the number of the train it forms */
 const bringing = (sim) => (sim.bringing ||= new Map(sim.trips.filter((q) => isEmpty(q) && q.nx).map((q) => [q.nx, q])));
 /** does the rake of this train come from the sidings? */

@@ -1,8 +1,9 @@
 // The sidings that trains really run out of and into: tracks like the platform loops, but without a platform, and with a place name of their own.
 // They are drawn with the rest of the yards (world/yards), from the same points.
 
-const FIRST = 110; // metres at the ends kept free of a standing train, for the points and the signal
-const RAKE = 270; // metres that a siding must leave for a train of twelve coaches, if it is short
+const FIRST = [80, 200]; // metres at the ends kept free of a standing train, for the points and the signal: the longer the siding the more, as that makes the points gentler
+const BUFFER = 15; // metres kept free where the track ends at a buffer
+const RAKE = 280; // metres left for a train of twelve coaches
 
 /**
  * One siding as the running lines see it in direction dir.
@@ -12,7 +13,7 @@ const RAKE = 270; // metres that a siding must leave for a train of twelve coach
 export function yardData(road, dir) {
   const pts = dir > 0 ? road.pts : Array.from({ length: road.n }, (_, i) => road.pts.slice((road.n - 1 - i) * 3, (road.n - i) * 3)).flat();
   const mid = ((road.n - 1) * 20) / 2;
-  const reach = mid - Math.min(FIRST, 2 * mid - RAKE);
+  const reach = mid - Math.max(FIRST[0], Math.min(FIRST[1], mid - RAKE / 2));
   return {
     sys: road.sys,
     dir,
@@ -20,7 +21,7 @@ export function yardData(road, dir) {
     pts,
     fl: '0'.repeat(road.n),
     st: { [road.code]: mid },
-    ends: { [road.code]: [reach, reach] },
+    ends: { [road.code]: [road.bay * dir < 0 ? mid - BUFFER : reach, road.bay * dir > 0 ? mid - BUFFER : reach] },
     loop: true,
     yard: true,
     out: road.out === dir, // trains leave for service this way

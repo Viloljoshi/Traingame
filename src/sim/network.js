@@ -381,6 +381,7 @@ export class Path {
     for (const c of this.pc)
       for (const g of c.line.sig) if (g.s > c.s0 + (c.bl ? c.bl * 0.6 : -1) && g.s <= c.s1 + 0.01) this.sig.push({ p: c.p0 + g.s - c.s0, g, line: c.line, j: null });
     this.jn = [];
+    const shunts = this.pc.some((c) => c.line.yard);
     for (let i = 1; i < this.pc.length; i++) {
       const c = this.pc[i],
         a = this.pc[i - 1];
@@ -389,8 +390,16 @@ export class Path {
       if (c.p0 < this.len) j.used = true; // some routes are written down further than their train goes
       const o = { j, p: c.p0, end: c.p0 + c.bl + 25, sig: sg, line0: () => a.line };
       if (sg) sg.j = o;
+      else if (shunts && i > 1) this.lead(this.jn.at(-1), o, a);
       this.jn.push(o);
     }
+  }
+  /** between a siding and its platform there may be no signal before the second points: then the one before the first keeps the train until both are set */
+  lead(first, o, between) {
+    if (!first.sig) return;
+    const { j } = first.sig;
+    j.also = [...(j.also || []), o];
+    Object.assign(o, { sig: first.sig, from: between.s0 });
   }
   /** where on `line` the switch for the next leg lies. A leg is [line, station, after]: change before that station, or after it if `after` is set */
   leaveAt(line, next, [, code, after], from) {

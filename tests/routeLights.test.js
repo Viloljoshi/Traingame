@@ -9,7 +9,8 @@ for (const sys of ['CR', 'WR', 'HB']) new Sim(N, trips, { sys, day: 0, t0: 500, 
 fitRouteLights(N);
 
 test('every track change has route lights on the signal before it', () => {
-  const bare = [...N.jns.values()].filter((j) => !j.A.sig.findLast((g) => g.s < j.sA - 5)?.arms?.has(leadsTo(j)));
+  const led = (j) => j.B.yard && !j.A.sig.some((g) => g.s < j.sA - 5); // no signal in between: the one at the platform holds the train until these points are set too
+  const bare = [...N.jns.values()].filter((j) => !led(j) && !j.A.sig.findLast((g) => g.s < j.sA - 5)?.arms?.has(leadsTo(j)));
   assert.deepEqual(
     bare.map((j) => j.key),
     [],

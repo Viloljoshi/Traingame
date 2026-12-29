@@ -20,7 +20,7 @@ test('trains call at the stations in the order of the line and stand at a number
     assert.equal(train.stops.length, t.s.length, `${t.n} misses a station`);
     train.stops.forEach((s, i) => {
       assert.ok(!i || s.p > train.stops[i - 1].p, `${t.n} reaches ${s.c} before ${train.stops[i - 1]?.c}`);
-      assert.ok(s.pf, `${t.n} has no platform at ${s.c}`);
+      assert.ok(s.pf || train.path.piece(s.p).line.yard, `${t.n} has no platform at ${s.c}`);
     });
   }
 });

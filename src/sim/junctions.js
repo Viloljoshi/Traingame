@@ -294,7 +294,7 @@ export class Interlocking {
       return;
     }
     // the rails between the signal and the points are needed as well
-    j.road = { line: j.A, lo: q.sig && q.sig.line === j.A ? q.sig.g.s : j.sA - 60, hi: j.sA + j.bl * 0.5 };
+    j.road = { line: j.A, lo: q.from ?? (q.sig && q.sig.line === j.A ? q.sig.g.s : j.sA - 60), hi: j.sA + j.bl * 0.5 };
     if (this.sim.ontoSingle(j) && this.sim.metOnSingle(tr)) return;
     if (behind) return;
     const rival = this.rival(tr, j);

@@ -33,7 +33,7 @@ test('on Central locals wait for expresses and expresses for locals, never for l
   assert.ok(pairs.has('local for express') && pairs.has('express for local'), [...pairs].join());
   assert.ok(Math.max(...waits.values()) < 600, `${Math.max(...waits.values())} s`);
   assert.equal(touched, 0);
-  for (const w of words) assert.match(w, /^Waiting: \d{5}.* goes first$/);
+  for (const w of words) assert.match(w, /^Waiting: (Empty rake )?\d{5}.* goes first$/);
 });
 test('the Western and Harbour lines name nobody', () => {
   for (const sys of ['WR', 'HB']) {

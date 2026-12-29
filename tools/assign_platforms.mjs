@@ -9,6 +9,7 @@ import { MOST_COACHES } from './station_config.mjs';
 import { harbourTrips } from './harbour/trips.mjs';
 import { emptyRuns, platformAfter, startsEmpty } from './empties.mjs';
 import { RAKES } from '../src/sim/rakes.js';
+import { sidings } from '../src/world/yards/layout.js';
 
 const net = new Network(JSON.parse(fs.readFileSync(`${ROOT}/public/data/net.json`)));
 const trips = JSON.parse(fs.readFileSync(src('trips_base.json')));
@@ -207,7 +208,7 @@ const onHarbour = new Set(harbourTrips().trips.map((t) => t.n));
 const own = out.filter((t) => t.sys !== 'WR' || t.k !== 'L' || !onHarbour.has(t.n));
 const harbour = harbourTrips(own);
 const all = [...own, ...harbour.trips];
-const empties = emptyRuns(all);
+const empties = emptyRuns(all, { net, sidings: sidings(JSON.parse(fs.readFileSync(`${ROOT}/public/data/yards.json`))) });
 fs.writeFileSync(`${ROOT}/public/data/trips.json`, JSON.stringify([...all, ...empties]));
 const time = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 const ways = Map.groupBy(empties, (t) => `${t.sys} ${t.s[0][0]} > ${t.to}`);

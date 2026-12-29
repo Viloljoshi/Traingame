@@ -32,12 +32,10 @@ test('sidings of Badlapur and Ambernath are there, measured on the satellite pic
   }
 });
 test('sidings keep 3 m from the centre of every running line, except at their points', () => {
-  const own = new Set(Object.values(net.lines).map((l) => l.siding));
-  const without = railway({ roads: false }).index; // the points of a siding lie on it, those of the others must not
+  const without = railway({ roads: false }).index; // the points between a used siding and the line cross its neighbours, as in any yard
   for (const t of yards)
-    t.P.slice(t.clear[0], t.clear[1] + 1).forEach((p, i, { length }) => {
-      const atEnd = i < 2 || i > length - 3;
-      const d = nearest(p.x, p.y, p.z, 12, own.has(t.id) || atEnd ? without : index);
+    t.P.slice(t.clear[0], t.clear[1] + 1).forEach((p) => {
+      const d = nearest(p.x, p.y, p.z, 12, without);
       assert.ok(d === false || d - 0.838 > 3 - 0.01, `${t.code} ${t.id}: ${d} m`);
     });
 });

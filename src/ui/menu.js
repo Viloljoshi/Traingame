@@ -51,7 +51,7 @@ export class Menu {
   }
   /** the run that brings the rake of a train from the sidings, if it has one */
   bringing(t) {
-    return this.empties.find((q) => q.nx === t.n && q.sys === t.sys);
+    return this.empties.find((q) => q.nx === t.n && q.sys === t.sys && (q.d >> this.st.day) & 1);
   }
   /** @returns {object} what was chosen, ready to start: with the empty run in place of the train where the player takes over on the sidings */
   chosen(auto) {

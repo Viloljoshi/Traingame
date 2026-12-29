@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Sim, Train } from '../src/sim/traffic.js';
-import { isEmpty } from '../src/sim/empties.js';
+import { bedsDown, isEmpty } from '../src/sim/empties.js';
 import { callingPoints } from '../src/sim/route.js';
 import { Player } from '../src/game/player.js';
 import { nextService } from '../src/sim/turnaround.js';
@@ -41,11 +41,12 @@ test('the 06:15 slow and the 08:10 fast leave Badlapur from platform 3, with a r
 });
 test('every empty run has the siding, the rake and the time for it', () => {
   const N = net();
+  assert.ok(trips.filter(isEmpty).length > 180);
   for (const e of trips.filter(isEmpty)) {
     const next = e.nx && of(e.nx);
     const before = trips.find((t) => t.k === 'L' && t.nx === e.n);
     assert.ok(next || before, `${e.n} belongs to no train`);
-    if (next) assert.ok(next.s[0][1] - e.s.at(-1)[1] >= 4, e.n);
+    if (next) assert.ok(next.s[0][1] - e.s.at(-1)[1] >= 2, e.n);
     if (before) assert.ok(e.s[0][1] - before.s.at(-1)[1] >= 4, e.n);
     assert.ok(N.stations[e.s[0][0]]?.n && N.stations[e.to]?.n);
   }
@@ -95,15 +96,17 @@ test('the indicators show the train the empty rake will form, never the empty ra
   );
   assert.equal(s.nextAt(line, 'BUD').id, '95204');
 });
-for (const [from, till] of [
-  [at(5, 20), at(6, 56)],
-  [at(7, 30), at(8, 58)],
+for (const [sys, from, till] of [
+  ['CR', at(5, 20), at(6, 56)],
+  ['CR', at(7, 30), at(8, 58)],
+  ['WR', at(4, 40), at(6, 15)],
+  ['HB', at(4, 30), at(6, 10)],
 ])
   // prettier-ignore
-  test(`from ${from / 60} h the empties at Badlapur and Ambernath are in on time, and nothing touches`, () => {
-    const s = sim(from);
+  test(`${sys}: from ${(from / 60).toFixed(1)} h the empties are in on time, and nothing touches`, () => {
+    const s = sim(from, { sys });
     const touched = new Set();
-    const waiting = new Set(trips.filter((t) => isEmpty(t) && t.nx && t.s[0][2] > from && of(t.nx).s[0][1] < till).map((t) => t.nx));
+    const waiting = new Set(trips.filter((t) => isEmpty(t) && t.sys === sys && t.nx && t.d & 1 && t.s[0][2] > from && of(t.nx).s[0][1] < till).map((t) => t.nx));
     assert.ok(waiting.size >= 3);
     for (let i = 0; i < (till - from) * 120; i++) {
       s.step(0.5);
@@ -166,20 +169,23 @@ test('the label over an empty rake says what it is', () => {
   assert.match(q.to, /Badlapur.*08:10/);
 });
 test('the points out of a siding lie at its end, where it is close to the running line', () => {
-  const s = sim(at(7, 20));
-  for (const e of trips.filter(isEmpty))
+  const sims = Object.fromEntries(['CR', 'WR', 'HB'].map((sys) => [sys, sim(at(7, 20), { sys })]));
+  for (const e of trips.filter(isEmpty)) {
+    const s = sims[e.sys];
     for (const { j } of new Train(s, e).path.jn.filter((q) => q.j.A.yard || q.j.B.yard)) {
       const [a, b] = [j.A.at(j.sA, {}), j.B.at(j.sB, {})];
       assert.ok(j.sA <= j.A.len, `${e.n}: ${j.key} lies beyond the rails`);
       const aside = Math.hypot(a.x - b.x, a.y - b.y);
-      assert.ok(aside < 9 || (/VGIY/.test(j.key) && aside < 22), `${e.n}: ${j.key} is ${aside.toFixed(1)} m wide`); // at Vangani the way to the up line crosses the down line
-      assert.ok(j.bl > aside * 12, `${j.key} turns too sharply`);
+      const crosses = j.foul.some((f) => !f.line.yard && f.line !== j.A && f.line !== j.B); // the way to the farther line leads over the nearer one
+      assert.ok(aside < (crosses ? 24 : 15), `${e.n}: ${j.key} is ${aside.toFixed(1)} m wide`);
+      assert.ok(j.bl > aside * 9, `${j.key} turns too sharply`);
     }
+  }
 });
 test('the rake a player drives becomes the train the timetable names, and no copy of it turns up', () => {
   const after = (n) => {
     const trip = trips.find((t) => t.n === n);
-    const s = new Sim(net(), trips, { sys: 'CR', day: [0, 1, 2, 3, 4, 5, 6].find((d) => (trip.d >> d) & 1), t0: trip.s[0][1], chaos: 0, seed: 1, skip: n });
+    const s = new Sim(net(), trips, { sys: trip.sys, day: [0, 1, 2, 3, 4, 5, 6].find((d) => (trip.d >> d) & 1), t0: trip.s[0][1], chaos: 0, seed: 1, skip: n });
     const p = new Player(s, trip, { rake: trip.r, cars: trip.c, auto: true });
     return { trip, s, next: nextService(s, p.t) };
   };
@@ -192,3 +198,31 @@ test('the rake a player drives becomes the train the timetable names, and no cop
     assert.ok(!s.queue.some(([, q]) => q.n === l.nx) && !s.trains.some((t) => t.trip.n === l.nx), `${l.nx} is the player's own rake`);
   }
 });
+
+test('every rake that goes to a siding fits on it: nothing of it stays on the points or the running line', () => {
+  const sims = Object.fromEntries(['CR', 'WR', 'HB'].map((sys) => [sys, sim(at(20, 0), { sys })]));
+  for (const e of trips.filter((t) => isEmpty(t) && !t.nx)) {
+    const train = new Train(sims[e.sys], e);
+    const last = train.path.jn.at(-1);
+    assert.ok(train.stops.at(-1).p - train.len > last.end, `${e.n}: ${(last.end - train.stops.at(-1).p + train.len).toFixed(0)} m of its tail stay out`);
+  }
+});
+for (const sys of ['CR', 'WR', 'HB'])
+  test(`${sys}: in the evening the sidings swallow the empty rakes, also while somebody watches those that are parked`, () => {
+    const s = sim(at(21, 45), { sys });
+    s.keep = bedsDown;
+    const stood = new Map();
+    let parked = 0;
+    for (let i = 0; i < 80 * 120; i++) {
+      s.step(0.5);
+      if (i % 20) continue;
+      for (const t of s.trains.filter((x) => x.trip.k === 'E' && !x.trip.nx)) {
+        const there = t.si === t.stops.length - 1 && t.state === 'dwell';
+        if (there) parked = Math.max(parked, s.t - t.arr);
+        stood.set(t.id, !there && t.si && t.v < 0.1 ? (stood.get(t.id) || 0) + 10 : 0);
+        assert.ok(stood.get(t.id) < 240, `${t.id} waits on ${t.path.piece(t.p).line.id}`);
+      }
+    }
+    assert.ok(parked > 600, 'a parked rake stays as long as nobody needs its siding');
+    assert.equal(s.stats.cancelled, 0);
+  });

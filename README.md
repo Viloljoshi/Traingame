@@ -84,7 +84,7 @@ The tunnels between Kalwa and Mumbra have closed bores: the light fades inside, 
 
 The scenery of the whole run is fetched in the background while the train sets off, so the line stays complete even if the game server stops on the way. If scenery is missing all the same, the game asks again until it comes and says so on the screen. Lanes and drains under the Western line are short bridges, measured on satellite pictures (`tools/short_bridges.mjs`).
 
-Some first trains of the day come in empty from the sidings at Vangani, Badlapur and Ambernath, stand at the platform, and only then become a local; some last ones go back there. You can drive those runs too. The 06:15 and 08:10 from Badlapur come from Vangani and leave from platform 3; the rest is worked out from the timetable, as no list is published.
+Many first trains of the day come in empty from a siding or car shed, stand at the platform, and only then become a local; many last ones go back there: Vangani, Badlapur, Ambernath, Karjat, Thakurli, Kalyan, Kalva and Vidyavihar on Central, Mumbai Central, Andheri, Goregaon, Kandivli, Dahisar, Bhayandar, Nallasopara and Virar on Western, Wadala, Goregaon, Sanpada, Belapur and Panvel on Harbour. You can drive those runs too. The 06:15 and 08:10 from Badlapur come from Vangani and leave from platform 3; the rest is worked out from the timetable and the tracks on the map (`tools/empties`), as no list is published. CSMT, Kasara, Asangaon, Titwala and Khopoli have none: the map shows no siding there that a rake could reach.
 
 There are no goods trains. The announcer's phrases in `public/audio/voice/real` are cut from recordings; those in `made` are computer voices put through
 the same loudspeaker sound: Marathi and Hindi by the SYSPIN VITS Marathi voice ([VoiceAPI-Models](https://huggingface.co/Harshil748/VoiceAPI-Models), CC BY 4.0), English by the Mac's Indian English voice, Tara.
@@ -116,7 +116,7 @@ Only needed when the track or timetable data changes. Run from this folder, in t
 1. `tools/lines.mjs`, `tools/build_net.mjs`, `tools/space_lines.mjs`, `tools/level_lines.mjs`: the running lines. `tools/harbour/trace.mjs`, `tools/harbour/build.mjs`: those of the Harbour and Trans-Harbour lines
 2. `tools/platform_faces.mjs`, `tools/build_loops.mjs`, `tools/short_bridges.mjs`: platforms, station tracks and lanes under the line
 3. `tools/build_trips.mjs`, `tools/assign_platforms.mjs`: services and their platforms
-4. `tools/yards.mjs`, `tools/yard_roads.mjs` and `tools/assign_platforms.mjs` once more: sidings, those that empty rakes run from, and their runs. Then `node --max-old-space-size=6000 tools/build_world.mjs` (about 2 minutes): city and land
+4. `tools/yards.mjs`, `tools/yard_roads.mjs` and `tools/assign_platforms.mjs` once more: sidings, those that empty rakes run from, and their runs. `tools/yards.mjs` again, so that nothing stands on their points, and `tools/clear_points.mjs` after the next step. Then `node --max-old-space-size=6000 tools/build_world.mjs` (about 2 minutes): city and land
 5. `tools/build_station_looks.mjs`: stations
 6. `tools/make_voices.mjs` (macOS, ffmpeg): announcer clips. Marathi and Hindi phrases from `tools/announcer/script.mjs` have to be said beforehand with the SYSPIN models, one wav each (until then Lekha, a voice of the Mac, says them); then `tools/announcer/clear_names.py`, once, swaps slurred station names for the best take, and `tools/announcer/fit_names.mjs` fits the missing names of the Central stop lists to the recorded ones
 

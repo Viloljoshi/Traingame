@@ -1,6 +1,7 @@
 // Lays out every yard and siding within 150 m of the running lines and writes public/data/yards.json.
 // Tracks: OpenStreetMap (ODbL), and for Ambernath and Badlapur, where the map has none, the satellite picture.
 // File: {yards: [{code, name, source, at: [x, y], tracks: [{id, kind, holds, source, from, to, clear: [first, last point], stand: [m, m] | null, cars, p: [x, y, z, ...]}]}]}
+// Run it again after yard_roads.mjs and assign_platforms.mjs, which decide what points there are: only the trains left standing change by that.
 // Points are in decimetres. `from` and `to` say how a track ends: join (points into another track), buffer, or cut (goes on out of reach).
 import fs from 'node:fs';
 import { ROOT } from './lib.mjs';
@@ -13,6 +14,7 @@ import { holdsOf, standing, NAMES } from './yards/stock.mjs';
 const world = railway({ roads: false });
 const { net, platforms } = world;
 const index = onTheGround(world.index);
+const busy = onTheGround(railway().index); // with the points of the sidings that trains use (net.json): nothing is left standing on those
 const site = { index, platform: platformDistance(platforms) };
 const ways = readRails().filter((w) => !w.bridge);
 const mapped = chains(ways).flatMap((c) => fit(site, c).map((t) => ({ ...t, kind: c.kind, name: c.name, source: 'map', id: String(c.ids[0]) })));
@@ -86,7 +88,7 @@ for (const t of kept) {
     track,
     holds,
     kept.filter((o) => o !== t),
-    index,
+    busy,
   );
   metres += (t.P.length - 1) * STEP;
   const key = `${code} ${t.source}`;

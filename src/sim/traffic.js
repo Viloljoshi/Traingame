@@ -12,7 +12,7 @@ import { Demand } from './pax.js';
 import { rng } from './random.js';
 import { holdFor, nodesOf } from './nodes.js';
 import { dawdle, makesWay, runTime } from './timekeeping.js';
-import { awaited, bedsDown, comesEmpty, handOver, isEmpty, leavesAt, settling, toSidings } from './empties.js';
+import { awaited, bedsDown, comesEmpty, handOver, inTheWay, isEmpty, leavesAt, settling, toSidings } from './empties.js';
 export { rng };
 const TERM = new Set(['CSMT', 'CCG', 'KHPI', 'KSRA', 'VR', 'PNVL']); // elsewhere, starting and terminating rakes use bays/sidings and only call briefly at the running platform
 const V = (k) => k / 3.6;
@@ -50,6 +50,21 @@ const FLOODS = {
 export const BUFFERS = new Set(['CSMT', 'CCG', 'KHPI']);
 const sizeOf = (trip) => roomIn(RAKES[trip.r], trip.c);
 
+/**
+ * Where the head of a train halts at a station or on a siding.
+ * @param {Path} path @param {string} code @param {number} len metres of train @param {boolean} [buffer] whether the track ends there
+ * @returns {number} metres along the path
+ */
+export function haltAt(path, code, len, buffer = false) {
+  const p = path.pOf(code);
+  const [begin, close] = [path.pc[0], path.pc.at(-1)];
+  const rails = [begin.p0 - begin.s0 + len + 2, close.p0 - close.s0 + close.line.len - 3]; // the whole train stands on track
+  const { line } = path.piece(p);
+  const [back, front] = platEnds(code, line);
+  // on a siding the signal at the end is red for a train that stays: it has to be there before it stops for that
+  const stand = p + Math.min(buffer || line.yard ? front - 3 : front + 8, Math.max(buffer && line.yard ? front : len / 2, len - back - 8)); // up to the buffer, so that the points behind are free
+  return Math.max(rails[0], Math.min(rails[1], stand));
+}
 export class Train {
   constructor(sim, trip, o = {}) {
     this.trip = trip;
@@ -64,17 +79,13 @@ export class Train {
     this.end = endOf(trip);
     this.from = trip.l[0][1];
     this.path = sim.pathFor(trip, this.end);
-    const [begin, close] = [this.path.pc[0], this.path.pc.at(-1)];
-    const rails = [begin.p0 - begin.s0 + this.len + 2, close.p0 - close.s0 + close.line.len - 3]; // the whole train stands on track
     this.stops = trip.s
       .map(([c, a, d]) => {
         const p = this.path.pOf(c);
-        const [back, front] = p === null ? [0, 0] : platEnds(c, this.path.piece(p).line);
         const buffer = c === this.end && (BUFFERS.has(c) || this.path.pc.at(-1).line.bay > 0);
-        const stand = p + Math.min(buffer ? front - 3 : front + 8, Math.max(this.len / 2, this.len - back - 8));
         return {
           c,
-          p: p === null ? null : Math.max(rails[0], Math.min(rails[1], stand)),
+          p: p === null ? null : haltAt(this.path, c, this.len, buffer),
           a: a * 60,
           d: (d ?? a) * 60,
           late: null,
@@ -402,6 +413,7 @@ export class Sim {
     if (!q.j) return q.g.asp === RED ? this.ownRoad(tr, i) : this.warned(tr, i);
     const j = q.j.j;
     if (j.owner !== tr || q.g.fail || q.g.apr > this.t) return RED;
+    if (q.j.also?.some((x) => x.j.owner !== tr || this.points.blocked(tr, x.j))) return RED;
     const own = q.line.block(q.g.s + 1),
       sw = tr.path.pc.find((c) => c.p0 === tr.path.jn.find((x) => x.j === j).p);
     const swS = q.g.s + (sw ? sw.p0 - q.p + sw.bl + LEAVES : 320);
@@ -589,8 +601,8 @@ export class Sim {
             if (tr.trip.y && !tr.endP) tr.endP = tr.p + TO_SIDINGS;
             if ((tr.express || tr.trip.y) && tr.endP > tr.p + 50 && (tr.trip.y || tr.end !== tr.stops.at(-1).c)) {
               tr.state = 'run';
-            } else if (this.t < this.formsAt(tr) || (bedsDown(tr) && this.keep?.(tr))) tr.si--;
-            else if (!this.keep?.(tr) || this.t > tr.dwellEnd + 150) tr.gone = true;
+            } else if (this.t < this.formsAt(tr) || (bedsDown(tr) && this.keep?.(tr) && !inTheWay(this, tr))) tr.si--;
+            else if (bedsDown(tr) || !this.keep?.(tr) || this.t > tr.dwellEnd + 150) tr.gone = true;
             else tr.si--;
           } else tr.state = 'run';
         }

@@ -1,4 +1,6 @@
 // First come, first served at the junctions of the Central line: local or express, the train that reaches the rails first goes first. When two come at the same time, chance decides.
+import { isEmpty } from './empties.js';
+
 const RAILWAY = 'CR';
 const NEAR = 4500; // metres from the points within which another train is looked for
 const SOON = 170; // seconds until it is there: whoever waited for longer would only lose its own path
@@ -91,7 +93,8 @@ export function cameFirst(sim, train, { p, j }) {
   return x;
 }
 /** how a waiting driver knows the other train */
-const called = ({ id, trip, express }) => (express ? `${id} ${trip.nm || 'express'}` : `${id} ${trip.f ? 'fast' : 'slow'} local`);
+const called = ({ id, trip, express }) =>
+  isEmpty(trip) ? `Empty rake ${id.slice(1)}` : express ? `${id} ${trip.nm || 'express'}` : `${id} ${trip.f ? 'fast' : 'slow'} local`;
 
 /** what the driver reads beside the red signal; counts the time spent there */
 export function tell(sim, train, first) {
