@@ -16,7 +16,7 @@ export function packPlayer(p) {
     desk: structuredClone(Object.fromEntries(DESK.map((k) => [k, p[k] ?? null]))),
     moving: MOVING.map((k) => values(p[k])),
     follow: [values(p.drive.pull), values(p.drive.press)],
-    warned: p.warned ? p.t.path.sig.indexOf(p.warned) : -1,
+    warned: p.warned ? p.t.path.sig.findIndex((q) => q.g === p.warned.g) : -1,
   };
 }
 /** @param {import('./player.js').Player} p @param {object} d from packPlayer */

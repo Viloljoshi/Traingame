@@ -1,4 +1,5 @@
 // The train you drive: handle, brakes, doors, AWS, station stops, collisions, scoring.
+import { withRails } from '../sim/lent.js';
 import { BUFFERS, Train } from '../sim/traffic.js';
 import { leadsTo } from '../world/routeLights.js';
 import { accel } from '../sim/physics.js';
@@ -12,6 +13,7 @@ const KMH = 3.6,
   RED = 0,
   YEL = 1;
 const HOLD = -0.5; // brake kept on while standing
+const BELL = 75; // seconds after stopping at which the guard of a local rings at the latest, even when the train is before its time
 const NEAR_MARK = 1; // metres from the mark at which the autopilot simply holds the brake
 export { NOTCHES };
 const NEAR_ENOUGH = 160; // metres from the stopping mark at which a train still counts as in at its last station
@@ -82,7 +84,7 @@ export class Player {
   }
   /** nobody else may be standing where the player starts, or already be on the way into that platform */
   clearSpot() {
-    const s = this.t.span([]);
+    const s = withRails(this.t.span([]));
     const { points } = this.sim;
     const across = points.crossedAhead(this.t, s);
     for (const j of across) if (j.owner.v < 0.1 && !this.onPoints(j)) points.free(j); // still before its signal: it asks again and waits
@@ -92,7 +94,7 @@ export class Player {
     const inTheWay = (o) => {
       if (crossing.has(o)) return true;
       if (o.path.jn.some((j) => j.j.owner === o && mine(j.j.B))) return true;
-      return o.span([]).some((a) => mine(a.line) || s.some((b) => a.line === b.line && a.a - 260 < b.b && b.a - 120 < a.b));
+      return withRails(o.span([])).some((a) => mine(a.line) || s.some((b) => a.line === b.line && a.a - 260 < b.b && b.a - 120 < a.b));
     };
     const gone = new Set(this.sim.trains.filter(inTheWay));
     for (const o of gone) this.sim.points.forget(o);
@@ -244,7 +246,7 @@ export class Player {
       const asp = sim.aspect(t, t.sg);
       this.seen = { i: t.sg, asp };
       const d = q.p - t.p;
-      if (asp <= YEL && d < 420 && this.warned !== q && t.v > 2) {
+      if (asp <= YEL && d < 420 && this.warned?.g !== q.g && t.v > 2) {
         this.warned = q;
         if (this.o.aws) this.awsWarn = { t: 4, asp };
         this.emit(this.o.aws ? 'aws' : 'caution', { asp, no: q.g.no });
@@ -344,6 +346,7 @@ export class Player {
       this.riders = t.pax;
       this.off = 0;
       sim.arrive(t);
+      if (!last && !t.express) t.dwellEnd = Math.min(t.dwellEnd, sim.t + BELL);
       if (last) t.pax = this.riders; // they get off one by one, see emptying()
       t.state = 'dwell';
       this.ready = false;

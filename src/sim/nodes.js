@@ -10,7 +10,7 @@ export const NODES = {
   TNA: { p: 0.38, lo: 15, hi: 85, throat: 45, why: 'slow to fast crossing at Thane' },
   DIVA: { p: 0.3, lo: 20, hi: 80, throat: 50, why: 'Panvel and Vasai line train crossing at Diva' },
   DI: { p: 0.25, lo: 10, hi: 50, throat: 50, why: 'platform occupied at Dombivli' },
-  KYN: { p: 0.62, lo: 30, hi: 190, throat: 30, why: 'waiting for a road into Kalyan' },
+  KYN: { p: 0.15, lo: 10, hi: 35, throat: 30, why: 'waiting for a road into Kalyan' }, // seldom and short: who really has to wait there comes out of the traffic itself
   ABH: { p: 0.2, lo: 10, hi: 60, throat: 50, why: 'terminating local ahead at Ambernath' },
   BUD: { p: 0.42, lo: 20, hi: 120, throat: 30, why: 'Badlapur local reversing in the platform' },
   NRL: { p: 0.15, lo: 15, hi: 60, throat: 50, why: 'crossing movement at Neral' },

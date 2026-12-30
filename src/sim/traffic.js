@@ -1,5 +1,7 @@
 // Whole-railway simulation. SI units; time in seconds of the day.
 import { partRailways } from './shared.js';
+import { lentRails, withRails } from './lent.js';
+import { givePlatforms } from './platforming.js';
 import { touchesNeighbour, wellAway } from './throat.js';
 import { endOf, survey } from './survey.js';
 import { RAKE_1010, workedBy1010 } from './rake1010.js';
@@ -81,20 +83,7 @@ export class Train {
     this.end = endOf(trip);
     this.from = trip.l[0][1];
     this.path = sim.pathFor(trip, this.end);
-    this.stops = trip.s
-      .map(([c, a, d]) => {
-        const p = this.path.pOf(c);
-        const buffer = c === this.end && (BUFFERS.has(c) || this.path.pc.at(-1).line.bay > 0);
-        return {
-          c,
-          p: p === null ? null : haltAt(this.path, c, this.len, buffer),
-          a: a * 60,
-          d: (d ?? a) * 60,
-          late: null,
-          pf: p === null ? '' : sim.net.platform(this.path.piece(p).line, c),
-        };
-      })
-      .filter((s) => s.p !== null);
+    this.placeStops(sim);
     this.express = X;
     this.p = this.stops[0].p;
     this.v = 0;
@@ -119,6 +108,19 @@ export class Train {
     this.endP = X ? (this.path.pOf(last[1]) ?? this.path.len) + 200 : null;
     this.board = 0;
     this.spans = [];
+  }
+  /** where on its way the train halts, and at which platforms; what has been noted at a stop stays */
+  placeStops(sim) {
+    const { trip } = this;
+    const known = new Map((this.stops || []).map((s) => [s.c, s])); // the same objects go on: the driver's list of stops holds them too
+    this.stops = trip.s.flatMap(([c, a, d]) => {
+      const p = this.path.pOf(c);
+      if (p === null) return [];
+      const buffer = c === this.end && (BUFFERS.has(c) || this.path.pc.at(-1).line.bay > 0);
+      const pf = sim.net.platform(this.path.piece(p).line, c);
+      const now = { c, p: haltAt(this.path, c, this.len, buffer), a: a * 60, d: (d ?? a) * 60, pf };
+      return [known.has(c) ? Object.assign(known.get(c), now, { line: undefined }) : { ...now, late: null }];
+    });
   }
   dest() {
     return this.trip.to;
@@ -161,7 +163,7 @@ export class Sim {
     this.stats = { done: 0, cancelled: 0, delaySum: 0, stops: 0, onTime: 0, maxDelay: 0 };
     if (!o.joined) partRailways(net);
     survey(net, trips, o.sys);
-    this.lines = Object.values(net.lines).filter((l) => l.sys === o.sys);
+    this.lines = [...Object.values(net.lines), ...net.lent].filter((l) => l.sys === o.sys);
     for (const l of this.lines) {
       l.occ.fill(0);
       l.hold.fill(0);
@@ -202,6 +204,10 @@ export class Sim {
   }
   pathFor(trip, end) {
     return new Path(this.net, trip.l, [trip.l[0][1]], end, trip.l[0][1]);
+  }
+  /** the way of a train over other tracks than those of the timetable */
+  pathOver(legs, { trip, end }) {
+    return this.pathFor({ ...trip, l: legs }, end);
   }
   /** the next train to call at a platform line, for the indicators */
   nextAt(line, code) {
@@ -337,12 +343,12 @@ export class Sim {
     Object.assign(tr, this.demand.aboard(tr.sys, tr.dir, codes, tr.si, this.t / 60, tr));
   }
   clear(tr, gap) {
-    const s = tr.span([]);
+    const s = withRails(tr.span([]));
     if (s.some((r) => r.line.loop && this.points.taken(r.line, tr))) return false;
     if (this.points.crossedAhead(tr, s).length) return false;
     for (const o of this.trains) {
       if (o === tr || o.sys !== tr.sys) continue;
-      for (const q of o.span([]))
+      for (const q of withRails(o.span([])))
         for (const r of s)
           if (q.line === r.line) {
             if (q.a - gap < r.b && r.a - gap < q.b) return false;
@@ -396,6 +402,7 @@ export class Sim {
           b = from > s.b ? -1 : s.line.block(s.b); // still on the turnout: the points keep its place on the line free
         for (let k = a; k <= b; k++) s.line.occ[k] = 1;
         s.line.tr.push(s);
+        if (s.line.over) this.markBelow(s, from);
         if (this.onSingle(s.line, s.line.dir > 0 ? s.b : s.a)) t.single = true;
       }
       if (t.path.jn.some((q) => q.j.owner === t && this.ontoSingle(q.j))) t.single = true;
@@ -415,6 +422,13 @@ export class Sim {
         const g = l.sig[i];
         g.asp = l.yard || g.fail || g.apr > this.t || l.occ[i + 1] || l.hold[i + 1] ? RED : i === l.sig.length - 1 ? YEL : Math.min(3, l.sig[i + 1].asp + 1);
       }
+  }
+  /** a train on a track lent to its direction stands on the rails of a running line: that is taken as well */
+  markBelow({ line, a, b, t }, from) {
+    const r = { ...lentRails(line, a, b), t };
+    if (r.b <= r.a) return;
+    r.line.tr.push(r);
+    if (from <= b) for (let k = r.line.block(r.a); k <= r.line.block(r.b); k++) r.line.occ[k] = 1;
   }
   /** aspect as seen by one train (knows its own route through junctions) */
   aspect(tr, i) {
@@ -587,6 +601,7 @@ export class Sim {
     this.mark();
     this.spawn();
     this.chaos();
+    givePlatforms(this);
     for (const tr of this.trains) {
       tr.sync();
       this.approach(tr);

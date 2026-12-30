@@ -1,4 +1,5 @@
 // Before the first train runs: lay every crossing any service uses, and put the signals where they protect them.
+import { platformsFor } from './kalyan.js';
 import { Path, platEnds } from './network.js';
 
 const SHORT = 16; // metres a signal stands before the rails it protects
@@ -8,12 +9,13 @@ const TOGETHER = 110; // signals closer than this on one line are made into one
 /** the station where the rails of a trip end: for an express the edge of the map; a train that changes direction on its way is two trips, and the first ends there */
 export const endOf = (t) => (t.k === 'X' ? t.l.at(-1)[1] : t.at || t.to);
 /** every different route in the timetable, once */
-function routes(trips, sys) {
+function routes(net, trips, sys) {
   const seen = new Map();
   for (const t of trips) {
     if (t.sys !== sys) continue;
     const end = endOf(t);
-    seen.set(JSON.stringify([t.l, end]), { legs: t.l, end });
+    // and those by way of the other platforms a train may be given on the day
+    for (const legs of [t.l, ...platformsFor(t, net.order[sys]).map((q) => q.legs)]) seen.set(JSON.stringify([legs, end]), { legs, end });
   }
   return [...seen.values()];
 }
@@ -41,14 +43,18 @@ function protect(line, stretches) {
   line.occ = new Uint8Array(line.sig.length + 1);
   line.hold = new Uint8Array(line.sig.length + 1);
 }
-/** lays the crossings of a railway once; later calls do nothing */
+/**
+ * Lays the crossings of a railway once; later calls do nothing. Signals of a running line stay where they are when its platform is lent to the other direction (`lent`):
+ * the home signal keeps trains out, and the starter at the end of the platform is still needed.
+ */
 export function survey(net, trips, sys) {
   net.surveyed ||= new Set();
   if (net.surveyed.has(sys)) return;
   net.surveyed.add(sys);
-  for (const r of routes(trips, sys)) new Path(net, r.legs, [r.legs[0][1]], r.end, r.legs[0][1]);
+  for (const r of routes(net, trips, sys)) new Path(net, r.legs, [r.legs[0][1]], r.end, r.legs[0][1]);
   const byLine = new Map();
-  for (const j of net.jns.values()) for (const f of j.foul) if (!f.whole && f.line.sys === sys && !f.line.loop) byLine.set(f.line, [...(byLine.get(f.line) || []), f]);
+  for (const j of net.jns.values())
+    for (const f of j.foul) if (!f.whole && !f.lent && f.line.sys === sys && !f.line.loop) byLine.set(f.line, [...(byLine.get(f.line) || []), f]);
   for (const [line, stretches] of byLine) protect(line, stretches);
   for (const j of net.jns.values()) for (const f of j.foul) if (!f.whole) f.blk = f.line.block(f.lo - 1);
 }

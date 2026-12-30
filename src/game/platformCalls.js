@@ -159,7 +159,7 @@ export class StationDesk {
   arriving(t, s, i, eta, away) {
     if (eta > (voiceOf(this.code) > 1 ? 150 : 95) || away > LOOK || eta < 12) return null;
     const call = this.local(t, s, i, { at: 'come', time: clock(s.d) });
-    return { key: `come ${t.id}`, urgent: 2, eta, call };
+    return { key: `come ${t.id}${t.moved ? s.pf : ''}`, urgent: 2, eta, call };
   }
   /** a local standing at the station it starts from */
   starting(t, s) {
@@ -187,7 +187,7 @@ export class StationDesk {
     const starts = t.stops[0] === s && here;
     if (!EXPRESS_CALLED.has(this.code) || starts || here || eta > 230 || eta < 15) return null;
     return {
-      key: `express ${t.id}`,
+      key: `express ${t.id}${t.moved ? s.pf : ''}`,
       urgent: 2,
       eta,
       call: { kind: 'express', sys: t.sys, pf: s.pf, no: String(t.id).slice(0, 5), name: expressClip(t.trip.nm) },
@@ -356,10 +356,13 @@ export class PlatformCalls {
   doorSide(t, code) {
     const s = t.stops.find((x) => x.c === code && x.p >= t.p - 30);
     if (!s) return '';
-    const { line } = t.path.piece(s.p);
+    const { line: track } = t.path.piece(s.p);
+    const line = track.over || track; // a track lent to the other direction has the platforms of the line below it, on the other hand
     const sides = this.g.net.plats.filter((r) => r[0] === code && (r[1] === line.id || r[2] === line.id)).map((r) => platformSide(this.g.net, line, r, code));
     const known = new Set(sides.filter(Boolean));
-    return known.size === 1 ? [...known][0] : '';
+    if (known.size !== 1) return '';
+    const [side] = known;
+    return track.over ? { l: 'r', r: 'l' }[side] : side;
   }
   /** each time a fast train sets off past stations it does not serve, it says where it stops next and between which stations it does not */
   fastRun() {

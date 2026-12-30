@@ -2,6 +2,7 @@
 import { curveLimit } from './physics.js';
 import { fouls } from './junctions.js';
 import { nodesOf } from './nodes.js';
+import { lendTrack } from './lent.js';
 import { nameYards, twinLine, yardData } from './yardRoads.js';
 export const HALF12 = 140,
   HALF15 = 168;
@@ -18,7 +19,7 @@ const HARBOUR_FAST = 95;
 const GHAT_BLOCK = 950; // metres between signals on the lines to Pune
 const LEAD = 130; // metres of a platform loop kept beyond each end of its platform; the turnouts do the rest
 /** a platform track of its own, as seen by trains running in direction dir */
-function loopData(loop, dir) {
+export function loopData(loop, dir) {
   const [back, front] = loop.ends || [platHalf(loop.code), platHalf(loop.code)];
   const last = loop.n - 1;
   const [before, after] = loop.lead || [LEAD, LEAD];
@@ -527,6 +528,8 @@ export class Network {
     for (const [k, l] of Object.entries(d.lines)) this.lines[k] = new Line(k, l);
     this.pf = d.pf || {};
     this.addLoops((d.loops || []).filter((l) => l.own));
+    this.lent = [];
+    if (this.lines.C_UF?.st.KYN) lendTrack(this, { code: 'KYN', no: '5', on: 'C_UF' });
     this.addYards(d.roads || [], d.yards || []);
     this.jns = new Map();
     this.shared = new Map();
@@ -556,14 +559,16 @@ export class Network {
     return this.shared.get(key);
   }
   findRoads(line, code) {
+    if (line.over) return this.roads(line.over, code);
     if (line.loop) return line.twin ? [line, line.twin] : [line];
+    const lent = this.lent.filter((l) => l.over === line && l.st[code] !== undefined);
     if (line.st[code] === undefined) return [line];
     const p = line.at(line.st[code], {});
     const same = (l) => {
       const q = l.at(l.project(p.x, p.y).s, {});
       return Math.hypot(q.x - p.x, q.y - p.y) < 1;
     };
-    return [line, ...Object.values(this.lines).filter((l) => l !== line && !l.loop && l.sys === line.sys && l.pf.has(code) && same(l))];
+    return [line, ...Object.values(this.lines).filter((l) => l !== line && !l.loop && l.sys === line.sys && l.pf.has(code) && same(l)), ...lent];
   }
   /** platform number of a line at a station, as painted on the boards */
   platform(line, code) {

@@ -86,6 +86,8 @@ Whichever railway you drive on, the other two run beside it by their own timetab
 - Where the lines run beside another railway its tracks are there, but no trains run on them. The line to Uran is not built.
 - Marathi and Hindi names of the Harbour stations are spoken by a voice of the Mac (Lekha) until the SYSPIN voice has said them.
 
+At Kalyan the fast trains share platforms 4 to 7. Platform 4 is one way, from Mumbai; 5, 6 and 7 take trains in both directions, and for one from Mumbai platform 5 is the up fast line run the other way (`src/sim/lent.js`). The timetable books a platform; on the day (`src/sim/platforming.js`) a train that would have to wait for it is sent to an emptier one, the train nearest to the entry signal first, whether it is a local or an express. So nobody queues behind a late train at platform 4, and an express can pass it there. What counts is the waiting it saves, the running lines it has to cross, and the trains it keeps waiting itself, those of the rush direction most. Queues, faults and delays in the rush remain. Who may use which platform is as a regular passenger describes it; how the signalmen choose is modelled. The guard of the local you drive rings about 75 seconds after you stop at the latest.
+
 Kalyan's platforms have the length and width of their outlines on OpenStreetMap from end to end (`AS_MAPPED` in `tools/station_config.mjs`). Satellite pictures show platform 6/7 some 100 m longer towards Mumbai than the map; that part is not built, as the 5th and 6th lines join there.
 
 The tunnels between Kalwa and Mumbra have closed bores: the light fades inside, and the outside cameras stay under the roof.

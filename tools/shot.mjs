@@ -87,7 +87,14 @@ let browser;
 let server;
 const errors = [];
 try {
-  server = await createServer({ root: process.cwd(), logLevel: 'error', server: { port: 5400 + (process.pid % 500), strictPort: false, hmr: false, watch: null } });
+  // a cache of its own as well: the usual one belongs to the server the game is played on
+  const cacheDir = path.join(LOCKS, `vite${release.place}`);
+  server = await createServer({
+    root: process.cwd(),
+    cacheDir,
+    logLevel: 'error',
+    server: { port: 5400 + (process.pid % 500), strictPort: false, hmr: false, watch: null },
+  });
   await server.listen();
   const { port } = server.httpServer.address();
   // a profile of its own for each place, so the compiled shaders are kept from one time to the next

@@ -1,5 +1,6 @@
 // Interlocking: who may cross from one line to another, and what must stand still while they do.
 import { dueBefore } from './timekeeping.js';
+import { lentRails } from './lent.js';
 import { cameFirst, inOrder, tell } from './precedence.js';
 const TOUCH = 3.95; // metres between track centres below which two trains would hit
 const ROOM = 25; // metres kept beyond a train
@@ -7,6 +8,7 @@ const CLOSE = 1300; // metres from the points at which a train asks for them
 const PATIENCE = 40; // seconds of waiting before other trains are held back for this one
 const FAIR = 100; // seconds after which a waiting train goes before others that came later
 const COURTESY = 240; // seconds a train waits at most for others that are due before it
+const AT_KALYAN = [350, 9, 0.45]; // metres, seconds and m/s2: there trains ask no sooner than it takes to run in without braking, or the throat would be shut for nothing
 export const LEAVES = 40; // metres beyond the points that have to be free on the line a train leaves
 const CLEAR = 15; // metres a tail has to be past a crossing before it is free again
 const GIVE_UP = 90; // seconds an unused crossing is kept before the next train gets its turn
@@ -60,6 +62,11 @@ export function fouls(net, { A, sA, B, sB, bl }, { foreign = false, touch = TOUC
       const f = seen.get(l) || { line: l, lo: s, hi: s };
       seen.set(l, { ...f, lo: Math.min(f.lo, s), hi: Math.max(f.hi, s), last: bl });
     }
+  if (B.over && !foreign) {
+    const s = lentRails(B, 0, B.len);
+    const f = seen.get(B.over) || { lo: s.a, hi: s.b };
+    seen.set(B.over, { line: B.over, lo: Math.min(f.lo, s.a), hi: Math.max(f.hi, s.b), last: bl, lent: true });
+  }
   if (foreign) {
     // the points themselves know what happens on their own line
   } else if (B.loop)
@@ -92,6 +99,16 @@ const tooClose = (o, j) =>
 /** a train that cannot stop short of the guard signal any more */
 function committed(train, gap) {
   return train.v > 0.3 && gap < (train.v * train.v) / (train.rake.serviceB ? 0.5 : 1.3) + train.v * 4 + 20;
+}
+/** the rails between the signal and the points */
+const roadTo = ({ j, from, sig }) => ({ line: j.A, lo: from ?? (sig && sig.line === j.A ? sig.g.s : j.sA - 60), hi: j.sA + j.bl * 0.5 });
+/** does somebody stand on the line a train leaves, where it goes over the points? */
+const standsBefore = (tr, { A, sA, bl, road }) => (A.tr || []).some((s) => s.t !== tr && s.t.v < 0.5 && s.b > road.lo && s.a < sA + bl + LEAVES);
+/** how far from the signal before the points a train asks for them */
+function asksAt(train, { A, B }) {
+  if (![A, B].some((l) => l.loop && l.st.KYN !== undefined)) return CLOSE;
+  const [least, seconds, brake] = AT_KALYAN;
+  return Math.min(CLOSE, least + train.v * seconds + train.v ** 2 / (2 * brake));
 }
 export class Interlocking {
   constructor(sim) {
@@ -242,13 +259,14 @@ export class Interlocking {
         continue;
       }
       const stop = q.sig ? q.sig.p : q.p - 60;
-      if (stop - tr.p > CLOSE || j.owner || tr.standBack > t) return;
+      if (stop - tr.p > asksAt(tr, j) || j.owner || tr.standBack > t) return;
       if (tr.state === 'dwell' && tr.dwellEnd - t > 35) return;
       if (this.somebodyAhead(tr, stop)) return void (j.want === tr && this.free(j));
       if (j.want && j.want !== tr && !j.want.gone && j.want.state !== 'gone' && t - j.since < 300 && this.sim.trains.includes(j.want)) return;
       if (j.want !== tr) {
         this.free(j);
-        Object.assign(j, { want: tr, since: t });
+        Object.assign(j, { want: tr, since: Math.min(t, tr.queued ?? t) }); // sent to another platform it keeps its place in the queue
+        tr.queued = undefined;
       }
       this.ask(tr, q, t - j.since);
       return;
@@ -281,6 +299,11 @@ export class Interlocking {
     }
     return null;
   }
+  /** could a train have these points at this moment? */
+  open(tr, q) {
+    const { j } = q;
+    return !j.owner && !(j.B.loop && this.taken(j.B, tr)) && !this.blocked(tr, j) && !this.rival(tr, { ...j, road: roadTo(q) });
+  }
   /** somebody has waited longer for crossing rails: they go first, unless this train itself stands in their way */
   mustYield(tr, j, waited) {
     const mine = [...j.foul, j.road];
@@ -308,7 +331,8 @@ export class Interlocking {
       return;
     }
     // the rails between the signal and the points are needed as well
-    j.road = { line: j.A, lo: q.from ?? (q.sig && q.sig.line === j.A ? q.sig.g.s : j.sA - 60), hi: j.sA + j.bl * 0.5 };
+    j.road = roadTo(q);
+    if (standsBefore(tr, j)) return; // its signal could not clear: the points would be shut for the others for nothing
     if (this.sim.ontoSingle(j) && this.sim.metOnSingle(tr)) return;
     if (behind) return;
     const rival = this.rival(tr, j);
