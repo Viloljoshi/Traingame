@@ -117,7 +117,7 @@ test('no signal is put back to red before a train that can no longer stop at it'
     const before = sim.trains.filter((t) => t.v > 3 && t.path.sig[t.sg]).map((t) => [t, t.path.sig[t.sg], sim.aspect(t, t.sg)]);
     sim.step(0.5);
     for (const [t, q, asp] of before) {
-      if (!asp || t.gone || t.path.sig[t.sg] !== q || sim.aspect(t, t.sg)) continue;
+      if (!asp || t.gone || t.path.sig[t.sg] !== q || q.g.fail || sim.aspect(t, t.sg)) continue; // a lamp may fail at any moment
       held++;
       assert.ok(q.p - t.p > t.v ** 2 / 1.5, `${t.id} at ${(t.v * 3.6).toFixed(0)} km/h, ${(q.p - t.p).toFixed(0)} m from ${q.g.name || q.g.no}`);
     }

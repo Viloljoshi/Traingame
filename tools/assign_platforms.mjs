@@ -144,14 +144,20 @@ function pick(t, code, line, what, minute) {
 function crossAfter(legs) {
   return legs.map(([line, code], i) => (i && line && (code === 'KYN' || (code === 'BVI' && line === 'W_DS')) ? [line, code, 1] : [line, code]));
 }
+/** an express that calls at Karjat goes straight from the line through the ghats to platform 2, or from there to that line */
+function atKarjat(t, legs) {
+  const at = legs.findIndex(([line, code]) => code === 'KJT' && line);
+  return [...legs.slice(0, at), [loopId(t, '2', 'KJT'), 'KJT'], [legs[at][0], 'KJT', 1], ...legs.slice(at + 1)];
+}
 /** platforms that are not on the running line: trains that call go through the loop and come back */
 function viaLoops(t, legs) {
   const calls = new Set(t.s.map((s) => s[0]));
+  if (t.k === 'X') return calls.has('KJT') ? atKarjat(t, legs) : legs;
   const CALL = [
     { code: 'TLA', line: 'C_DS', no: '1' },
     { code: 'TLA', line: 'C_US', no: '3' },
-    { code: 'KJT', line: 'C_DF', no: t.k === 'X' ? '2' : '3' },
-    { code: 'KJT', line: 'C_UF', no: t.k === 'X' ? '2' : '3' },
+    { code: 'KJT', line: 'C_DF', no: '3' },
+    { code: 'KJT', line: 'C_UF', no: '3' },
   ];
   let out = legs;
   for (const { code, line, no } of CALL) {

@@ -15,6 +15,7 @@ import { holdFor, nodesOf } from './nodes.js';
 import { dawdle, makesWay, runTime } from './timekeeping.js';
 import { awaited, bedsDown, comesEmpty, goesOnAs, handOver, inTheWay, isEmpty, leavesAt, oneRake, settling } from './empties.js';
 export { rng };
+const TO_EDGE = 3 * 3600; // seconds after its last call within which an express is surely off the map: from Dadar to the ghats, held up on the way
 const TERM = new Set(['CSMT', 'CCG', 'KHPI', 'KSRA', 'VR', 'PNVL']); // elsewhere, starting and terminating rakes use bays/sidings and only call briefly at the running platform
 const V = (k) => k / 3.6;
 const RED = 0,
@@ -257,7 +258,7 @@ export class Sim {
     for (const t of this.trips) {
       const a = this.startTime(t);
       let b = t.s.at(-1)[1] * 60;
-      if (t.k === 'X') b += 1800 + (this.behind.get(t.n) || 0);
+      if (t.k === 'X') b += TO_EDGE + (this.behind.get(t.n) || 0);
       if (a - 170 > now || (isEmpty(t) && leavesAt(t) > now)) {
         wait.push([a, t]);
         continue;
@@ -365,9 +366,9 @@ export class Sim {
     const k = line.st.KJT;
     return k !== undefined && line.dir * (s - k) > 260;
   }
-  /** do these points lead onto the single track? */
+  /** do these points lead onto the single track? Those where the line from Pune comes in do not: it joins on the Karjat side of it */
   ontoSingle({ A, sA, B, sB, bl }) {
-    return this.onSingle(B, sB + bl) && !this.onSingle(A, sA);
+    return A.edge.LNL === undefined && this.onSingle(B, sB + bl) && !this.onSingle(A, sA);
   }
   /** is a train coming the other way on the single track, or about to? */
   metOnSingle(tr) {
@@ -619,7 +620,7 @@ export class Sim {
         this.drive(tr, dt);
         const n = tr.next();
         if (n && n.p - tr.p < 1.2 && tr.v < 0.8) this.arrive(tr);
-        if (!n && this.leaves(tr)) tr.gone = true;
+        if (!n && tr.p > tr.endP) tr.gone = true;
         if (tr.v < 0.05 && tr.state === 'run') tr.stuck += dt;
         else tr.stuck = 0;
         if (tr.stuck > 1500 && !this.keep?.(tr)) {
@@ -637,12 +638,6 @@ export class Sim {
         }
       this.trains = this.trains.filter((t) => !t.gone);
     }
-  }
-  /** has an express with no more calls run off the map? Those bound for Pune turn away beyond Karjat, before the signal of the Khopoli branch */
-  leaves(tr) {
-    if (tr.p > tr.endP) return true;
-    if (tr.end !== 'KJT' || tr.dir < 0 || tr.p < tr.endP - 170) return false;
-    return !this.keep?.(tr) || tr.stuck > 45;
   }
   /** until when a rake that has finished its run stands at the platform, waiting to become its next train */
   formsAt(tr) {

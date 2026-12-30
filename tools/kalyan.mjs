@@ -2,6 +2,7 @@
 // Slow locals from Mumbai use 2, fast ones 4, locals from Kasara 3. Everything from Karjat and Badlapur, and every express, shares 5, 6 and 7
 // (expresses from Mumbai: 4 towards Nashik, 6 or 7 towards Pune): slow locals for Mumbai cross to the slow line only after the platform.
 const CODE = 'KYN';
+const GHATS = 'LNL'; // where the expresses for Pune leave the map: not a station of the locals
 
 /** first choices first; the order changes from train to train, as it does on the day */
 const CHOICES = {
@@ -33,7 +34,7 @@ const RUNNING = { 4: 'C_DF', 5: 'C_UF' }; // platforms on the running lines them
 /** the legs of a run before and after Kalyan, and the lines it arrives and leaves on */
 export function around(trip, order) {
   const heart = order.indexOf(CODE);
-  const beyond = (code) => order.indexOf(code) > heart;
+  const beyond = (code) => code === GHATS || order.indexOf(code) > heart;
   const real = trip.l.filter((l) => l[0]);
   const cut = real.findIndex(([, code]) => (trip.dir > 0 ? code === CODE || beyond(code) : !beyond(code)));
   const before = cut < 0 ? real : real.slice(0, cut);

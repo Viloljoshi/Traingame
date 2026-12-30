@@ -43,6 +43,15 @@ export function fouls(net, { A, sA, B, sB, bl }, { foreign = false, touch = TOUC
   const throat = [];
   if (B.loop) for (let s = sB + bl; s < B.len; s += 10) throat.push([B, s]);
   if (A.loop) for (let s = A.st[Object.keys(A.st)[0]]; s < sA; s += 10) throat.push([A, s]);
+  // a line that runs across another one before its points: the train crosses that as well
+  if (A.into && A.change && !foreign)
+    for (let s = A.block(sA - 5) ? A.sig[A.block(sA - 5) - 1].s : sA; s < sA; s += 5)
+      for (const l of lines) {
+        const at = near(l, A.at(s, {}));
+        if (at === null) continue;
+        const f = seen.get(l) || { line: l, lo: at, hi: at, last: s - sA };
+        seen.set(l, { ...f, lo: Math.min(f.lo, at), hi: Math.max(f.hi, at), last: Math.max(f.last, s - sA) });
+      }
   const loops = lines.filter((l) => l.loop);
   for (const [line, at] of throat)
     for (const l of loops) {

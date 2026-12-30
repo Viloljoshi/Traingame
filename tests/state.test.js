@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { contacts, net as makeNet, trips } from './helpers.js';
-import { Sim } from '../src/sim/traffic.js';
+import { Sim, Train } from '../src/sim/traffic.js';
 import { packSim, restoreSim } from '../src/sim/state.js';
 import { rng } from '../src/sim/random.js';
 
@@ -52,7 +52,6 @@ test('data that names things this version does not know is refused', () => {
   const d = JSON.parse(JSON.stringify(packSim(a)));
   const load = (x) => restoreSim(new Sim(makeNet(), trips, { ...o, t0: 500 }), { ...d, ...x }, trips);
   assert.throws(() => load({ queue: [[1, 'nothing']] }), /train nothing/);
-  assert.throws(() => load({ trains: [{ ...d.trains[0], stops: [] }] }), /Other stops/);
   assert.throws(() => load({ crossings: [{ key: 'x', is: {}, owner: 0, want: -1, foul: [] }] }), /points/);
 });
 test('trains still to come are those of the same day of the week', () => {
@@ -64,4 +63,24 @@ test('trains still to come are those of the same day of the week', () => {
     assert.deepEqual(b.queue.map(([, t]) => [t.n, t.r, t.d]), a.queue.map(([, t]) => [t.n, t.r, t.d])); // prettier-ignore
     for (const t of b.trains) assert.ok((t.trip.d >> day) & 1, `${t.trip.n} does not run on day ${day}`);
   }
+});
+test('a train with another timetable or other tracks than when the game was saved is left out, unless it is the one driven', () => {
+  const a = new Sim(makeNet(), trips, { ...o, t0: 500 });
+  steps(a, 10);
+  const d = JSON.parse(JSON.stringify(packSim(a)));
+  const owner = d.crossings.find((c) => c.owner >= 0).owner;
+  const other = owner ? 0 : 1;
+  d.trains[owner].stops.pop();
+  d.trains[other].road = 'C_XX';
+  const fresh = () => new Sim(makeNet(), trips, { ...o, t0: d.t / 60 });
+  const b = fresh();
+  restoreSim(b, d, trips);
+  assert.equal(b.trains.length, a.trains.length - 2);
+  assert.ok(!b.trains.some((t) => t.id === a.trains[owner].id || t.id === a.trains[other].id));
+  assert.ok(b.points.crossings.every((j) => !j.owner || b.trains.includes(j.owner)));
+  steps(b, 5);
+  assert.equal(contacts(b).size, 0);
+  const c = fresh();
+  const driven = new Train(c, a.trains[owner].trip);
+  assert.throws(() => restoreSim(c, d, trips, (x) => (x === d.trains[owner] ? driven : undefined)), /Other stops/);
 });

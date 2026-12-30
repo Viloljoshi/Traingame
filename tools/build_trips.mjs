@@ -1,7 +1,7 @@
 // Timetable -> data-src/trips_base.json (assign_platforms.mjs makes public/data/trips.json from it). Assigns every service to real running lines.
 import fs from 'node:fs';
 import { src, ROOT, ROUTES, readCsv } from './lib.mjs';
-import { changed, printed15, retimed } from './changes_2026.mjs';
+import { changed, overLonavala, printed15, retimed } from './changes_2026.mjs';
 const net = JSON.parse(fs.readFileSync(src('net_level.json')));
 // Western ones from its own list, Central ones only from the printed list of its 54 services
 const car15 = new Set([...JSON.parse(fs.readFileSync(src('cars15.json'))).filter((n) => /^9[0-4]/.test(n)), ...printed15.map((x) => x.n)]);
@@ -147,6 +147,15 @@ const KONKAN = new Set('PNVL MAO VSG ERS'.split(' ')),
   VIA_KSRA = new Set('APDJ NGP NZM PNBE GKP'.split(' ')),
   PUNE_SIDE = new Set('MRJ TN MYS HDP SC CHZ BNC UBL KK'.split(' ')),
   VIA_VASAI = new Set('NZM JU OKHA UDZ PBR RJT HSR PRTN JP KWP'.split(' '));
+// the lines through the Bhor Ghat (ghat.mjs); LNL is where they end here
+const TO_PUNE = [
+    ['C_DG', 'KJT'],
+    [null, 'LNL'],
+  ],
+  FROM_PUNE = [
+    ['C_UG', 'LNL'],
+    ['C_UF', 'KJT'],
+  ];
 let kept = 0,
   skip = [];
 for (const [n, v] of Object.entries(ex)) {
@@ -209,19 +218,8 @@ for (const [n, v] of Object.entries(ex)) {
       put('KYN', 'KYN');
     } else if (!dir && A.KYN && ((PUNE_SIDE.has(o) && VIA_VASAI.has(d)) || (PUNE_SIDE.has(d) && VIA_VASAI.has(o)))) {
       dir = PUNE_SIDE.has(o) ? -1 : 1;
-      legsX =
-        dir > 0
-          ? [
-              ['C_D5', 'DIVA'],
-              ['C_DF', 'KYN'],
-              [null, 'KJT'],
-            ]
-          : [
-              ['C_UF', 'KJT'],
-              ['C_U6', 'DI'],
-              [null, 'DIVA'],
-            ];
-      put('KYN', 'KYN');
+      legsX = dir > 0 ? [['C_D5', 'DIVA'], ['C_DF', 'KYN'], ...TO_PUNE] : [...FROM_PUNE, ['C_U6', 'DI'], [null, 'DIVA']];
+      for (const c of dir > 0 ? ['KYN', 'KJT'] : ['KJT', 'KYN']) put(c, c);
     } else if (!dir) {
       const se = SES.has(o) || SES.has(d),
         no = NORTH.has(o) || NORTH.has(d);
@@ -230,30 +228,19 @@ for (const [n, v] of Object.entries(ex)) {
         continue;
       }
       dir = NORTH.has(o) ? 1 : -1;
-      legsX =
-        dir > 0
-          ? [
-              ['C_D5', 'DIVA'],
-              ['C_DF', 'KYN'],
-              [null, 'KJT'],
-            ]
-          : [
-              ['C_UF', 'KJT'],
-              ['C_U6', 'DI'],
-              [null, 'DIVA'],
-            ];
-      put('KYN', 'KYN');
+      legsX = dir > 0 ? [['C_D5', 'DIVA'], ['C_DF', 'KYN'], ...TO_PUNE] : [...FROM_PUNE, ['C_U6', 'DI'], [null, 'DIVA']];
+      for (const c of dir > 0 ? ['KYN', 'KJT'] : ['KJT', 'KYN']) put(c, c);
     } else {
       const t0 = dir > 0 ? o : d,
         far = dir > 0 ? d : o;
       const konkan = !A.KYN && !['PUNE', 'NGP', 'HWH', 'PRYJ', 'SC', 'SLN', 'SHM'].includes(far);
       const start = t0 === 'LTT' ? 'VVH' : t0;
-      const se = SES.has(far) && !['HNL', 'NED'].includes(far);
-      const end = konkan ? 'DIVA' : se ? 'KJT' : 'KSRA';
+      const se = overLonavala.has(n) || (SES.has(far) && !['HNL', 'NED'].includes(far));
       if (dir > 0) {
         put(start, t0);
         if (t0 === 'CSMT') put('DR', 'DR');
         put('KYN', 'KYN');
+        put('KJT', 'KJT');
         legsX = [
           ...(t0 === 'LTT'
             ? [['C_D5', 'VVH']]
@@ -262,13 +249,14 @@ for (const [n, v] of Object.entries(ex)) {
                 ['C_D5', 'GC'],
               ]),
           ...(konkan ? [] : [[se ? 'C_DF' : 'C_DS', 'KYN']]),
-          [null, end],
+          ...(se && !konkan ? TO_PUNE : [[null, konkan ? 'DIVA' : 'KSRA']]),
         ];
       } else {
+        put('KJT', 'KJT');
         put('KYN', 'KYN');
         if (t0 === 'CSMT') put('DR', 'DR');
         put(start, t0);
-        legsX = [...(konkan ? [] : [[se ? 'C_UF' : 'C_US', end]]), ['C_U6', konkan ? 'DIVA' : 'DI'], ...(t0 === 'LTT' ? [] : [['C_UF', 'GC']]), [null, start]];
+        legsX = [...(konkan ? [] : se ? FROM_PUNE : [['C_US', 'KSRA']]), ['C_U6', konkan ? 'DIVA' : 'DI'], ...(t0 === 'LTT' ? [] : [['C_UF', 'GC']]), [null, start]];
       }
     }
   }

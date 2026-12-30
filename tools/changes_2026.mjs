@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import { src } from './lib.mjs';
 
 const read = (f) => JSON.parse(fs.readFileSync(src(f)));
-const { fast15, ac, express } = read('changes_2026.json');
+const { fast15, ac, express, karjat } = read('changes_2026.json');
 const MISPRINT = { DLY: 'DLV' };
 /** the services with 15 coaches as printed: number and stops, [station, minute of the day] */
 export const printed15 = read('cr_ml_15car.json').tables.flatMap((t) => t.trains.map((x) => ({ n: x.number, stops: x.stops.map(([c, m]) => [MISPRINT[c] || c, m]) })));
@@ -36,8 +36,13 @@ export function changed(trips, stops) {
   });
   return { trips: split, stops: times };
 }
-/** puts the new times of an express into its list of [arrival, departure] by station, in minutes @param {string} n @param {Record<string, (number|null)[]>} at */
+/** the expresses that run by way of Lonavala although the place they come from or go to does not say so */
+export const overLonavala = new Set(karjat.over);
+/** puts the new times of an express and its call at Karjat into its list of [arrival, departure] by station, in minutes @param {string} n @param {Record<string, (number|null)[]>} at */
 export function retimed(n, at) {
-  const now = Object.entries(express.trains[n] || {}).map(([c, pair]) => [c, pair.map((x) => (x ? x.split(':').reduce((h, m) => h * 60 + +m, 0) : null))]);
+  const now = Object.entries({ ...express.trains[n], ...(karjat.calls[n] && { KJT: karjat.calls[n] }) }).map(([c, pair]) => [
+    c,
+    pair.map((x) => (x ? x.split(':').reduce((h, m) => h * 60 + +m, 0) : null)),
+  ]);
   return { ...at, ...Object.fromEntries(now) };
 }

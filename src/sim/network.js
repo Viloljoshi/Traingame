@@ -15,6 +15,7 @@ export const platEnds = (c, line) => line?.ends[c] ?? [platHalf(c), platHalf(c)]
 // km/h on the Harbour lines; beyond Tilak Nagar it was raised in June 2024
 const HARBOUR_SPEED = 80;
 const HARBOUR_FAST = 95;
+const GHAT_BLOCK = 950; // metres between signals on the lines to Pune
 const LEAD = 130; // metres of a platform loop kept beyond each end of its platform; the turnouts do the rest
 /** a platform track of its own, as seen by trains running in direction dir */
 function loopData(loop, dir) {
@@ -97,9 +98,12 @@ export class Line {
     this.n = d.n;
     this.len = (d.n - 1) * 20;
     this.st = d.st;
+    this.edge = d.edge || {}; // a place that is no station here, only where trains come onto the map or leave it
     this.ends = d.ends || {}; // how far each platform reaches behind and ahead of the stopping place, where the map shows it
     this.from = d.from; // the line it branches off at its beginning, and the one it runs into at its end
     this.into = d.into;
+    this.change = d.change; // where trains change between the two, when they share rails for a while
+    this.posts = d.posts || []; // signals that no station accounts for
     this.long = !!d.long; // a platform loop that can be entered and left at more than one place
     this.pf = new Set(d.pf || []);
     this.before = beyond(d.before);
@@ -288,6 +292,7 @@ export class Line {
       const kj = this.st.KJT,
         ky = this.st.KYN,
         bv = this.st.BVI;
+      if (this.edge.LNL !== undefined) return GHAT_BLOCK;
       if (kj !== undefined && this.dir * (s - kj) > 300) return 2600;
       if (ky !== undefined && this.dir * (s - ky) > 300) return 1000;
       if (bv !== undefined && this.dir * (s - bv) > 300) return 800;
@@ -313,6 +318,7 @@ export class Line {
       }
       add(s + front + 14, 'S', c);
     }
+    for (const s of this.posts) add(s, 'A');
     S.sort((a, b) => a.s - b.s);
     let num = 0;
     const pre = this.id[2] === 'D' ? 1 : 2;
@@ -352,9 +358,7 @@ export class Path {
     for (let i = 0; i < use.length; i++) {
       const line = L[use[i][0]];
       const a = this.pc[i - 1];
-      let s0 = this.sFor(line, start) - 400;
-      let bl = 0;
-      if (a) [s0, bl] = this.join(a, line, use[i]);
+      const [s0, bl] = a ? this.join(a, line, use[i]) : [this.sFor(line, start) - 400, 0];
       const s1 = use[i + 1] ? this.leaveAt(line, L[use[i + 1][0]], use[i + 1], s0 + bl) : Math.min(line.len, this.sFor(line, endCode) + 900);
       this.pc.push({ line, s0, s1, p0: p, bl });
       p += s1 - s0;
@@ -407,9 +411,9 @@ export class Path {
     const [back, front] = platEnds(code, line);
     const clear = front + 20;
     let s1;
-    if (line.into === next.id) return Math.max(line.len - 1, from + 1);
+    if (line.into === next.id) return Math.max(line.change ?? line.len - 1, from + 1);
     if (next.from === line.id) {
-      const p = next.at(0, tmpA);
+      const p = next.at(next.change ?? 0, tmpA);
       return Math.max(line.project(p.x, p.y).s, from + 1);
     }
     if (next.loop && !line.loop) {
@@ -454,13 +458,14 @@ export class Path {
     return [s0, line.loop ? Math.min(long, Math.max(60, line.st[code] - platEnds(code, line)[0] - 8 - s0)) : long];
   }
   sFor(line, c) {
-    if (line.st[c] !== undefined) return line.st[c];
+    const at = line.st[c] ?? line.edge[c];
+    if (at !== undefined) return at;
     const s = this.net.stations[c];
     return line.project(s.x, s.y).s;
   }
   pOf(code) {
     for (const c of [...this.pc].reverse()) {
-      const s = c.line.st[code];
+      const s = c.line.st[code] ?? c.line.edge[code];
       if (s !== undefined && s >= c.s0 - 1 && s <= c.s1 + 1) return c.p0 + s - c.s0;
     }
     const s = this.net.stations[code];

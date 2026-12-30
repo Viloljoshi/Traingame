@@ -89,6 +89,7 @@ export class StationDesk {
     this.rand = rng(seed + code.charCodeAt(0) * 31 + code.charCodeAt(1) * 7);
     this.said = new Map(); // what was announced, and when
     this.last = '';
+    this.latest = null; // the call itself
     this.nextIdle = sim.t + 20 + this.rand() * 60;
     this.about = Math.floor(this.rand() * SAFETY.length);
   }
@@ -111,18 +112,23 @@ export class StationDesk {
   done(c) {
     this.said.set(c.key, this.sim.t);
     this.last = this.text(c.call);
+    this.latest = c.call;
     if (c.call.kind === 'safety') this.about++;
     this.nextIdle = Math.max(this.nextIdle, this.sim.t + 45);
     for (const [k, t] of this.said) if (this.sim.t - t > 2400) this.said.delete(k);
   }
-  /** never the same sentence twice running: a second train like the last is told apart by its time */
+  /** never the same sentence twice running: a second train like the last is told apart by its time, and one due in the same minute has been called with it */
   unlikeLast(call) {
-    if (this.text(call) === this.last && call.kind === 'local') call.sayTime = true;
-    return this.text(call) !== this.last;
+    if (call.kind !== 'local' || this.what(call) !== this.what(this.latest)) return this.text(call) !== this.last;
+    if (String(call.time) === String(this.latest.time)) return false;
+    call.sayTime = true;
+    return true;
+  }
+  what(call) {
+    return call ? [call.kind, call.at, call.pf, call.to, call.fast, call.no, call.about].join(' ') : '';
   }
   text(call) {
-    const time = call.sayTime || call.kind === 'late' ? call.time : '';
-    return [call.kind, call.at, call.pf, call.to, call.fast, time, call.no, call.about].join(' ');
+    return `${this.what(call)} ${call.sayTime || call.kind === 'late' ? call.time : ''}`;
   }
   /** what there is to say about one train */
   aboutTrain(t, voice) {

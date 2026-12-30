@@ -366,3 +366,11 @@ test('a local at the end of its line is called by the train it becomes, and no t
   assert.equal(new Set(formed).size, formed.length);
   assert.ok(said.local > 5 && said.ends > 0, JSON.stringify(said));
 });
+test('two trains alike that are due in the same minute are called once', () => {
+  const desk = new StationDesk({ t: 0, trains: [], net: {} }, 'ADH');
+  const call = (time) => ({ kind: 'local', at: 'come', pf: '5', to: 'CCG', fast: false, time });
+  desk.done({ key: 'come 90244', call: call([9, 6]) });
+  assert.equal(desk.unlikeLast(call([9, 6])), false);
+  const later = call([9, 9]);
+  assert.ok(desk.unlikeLast(later) && later.sayTime);
+});
