@@ -5,6 +5,8 @@ Every local in the timetable runs around you, with the expresses between them, a
 
 **Play it in the browser: https://viloljoshi.github.io/Traingame/** (a computer with a keyboard and a graphics card)
 
+The first page also leads to **Mumbai Metro**, a separate game with thirteen metro lines: see [metro/README.md](metro/README.md). Everything below is about the locals.
+
 ## Start
 
 To run it on your own computer:

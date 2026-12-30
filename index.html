@@ -9,6 +9,13 @@
 <body>
 <canvas id="view" aria-label="Train simulator view"></canvas>
 <div id="ui"></div>
-<script type="module" src="/src/main.js"></script>
+<nav id="welcome" aria-label="Choose what to drive" hidden>
+<h1>Mumbai train simulators</h1>
+<p role="alert"></p>
+<a class="locals" href="#locals"><img src="/start/locals.webp" width="1200" height="900" alt=""><span class="board"><span class="mr" lang="mr">मुंबई लोकल</span><strong>Mumbai Locals</strong><span>The suburban railway: Central, Western, Harbour and Trans-Harbour lines, real timetable, packed doorways.</span><span class="go">Play the locals</span></span></a>
+<a class="metro" href="./metro.html"><img src="/start/metro.webp" width="1200" height="1200" alt=""><span class="board"><span class="mr" lang="mr">मुंबई मेट्रो</span><strong>Mumbai Metro</strong><span>13 lines on viaducts over the city’s traffic and in tunnels below it, built and planned.</span><span class="go">Play the metro</span></span></a>
+</nav>
+<a class="to-metro" href="./metro.html">Play Mumbai Metro instead</a>
+<script type="module" src="/welcome/welcome.js"></script>
 </body>
 </html>

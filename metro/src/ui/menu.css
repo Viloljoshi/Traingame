@@ -1,0 +1,398 @@
+#menu {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template: minmax(200px, 1fr) auto / minmax(0, 46fr) minmax(560px, 54fr);
+}
+/* network */
+.net {
+  grid-row: 1 / 3;
+  position: relative;
+  background: var(--enamel);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-right: 10px solid var(--line);
+  transition: border-color 0.3s;
+}
+.net svg {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  padding: 14px 10px 0;
+}
+.net .line {
+  cursor: pointer;
+}
+.net path {
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.net .hit {
+  stroke: transparent;
+  stroke-width: 26;
+}
+.net .case {
+  stroke: var(--enamel);
+  stroke-width: 12;
+}
+.net .way {
+  stroke: var(--c);
+  stroke-width: 6;
+  transition: stroke-width 0.2s var(--ease);
+}
+.net .guess .way {
+  stroke-dasharray: 11 9;
+  stroke-linecap: butt;
+}
+.net .line circle {
+  fill: var(--enamel);
+  stroke: var(--c);
+  stroke-width: 2;
+}
+.net .picked .line:not(.on):not(:hover) .way {
+  opacity: 0.5;
+}
+.net .line.on .way,
+.net .line:hover .way {
+  stroke-width: 10;
+}
+.net .line circle:hover {
+  fill: var(--ink);
+}
+.net .names circle {
+  stroke: var(--ink);
+  stroke-width: 4;
+  fill: #fff;
+  pointer-events: none;
+}
+.net .names .to {
+  fill: var(--ink);
+}
+.net .names text {
+  font: 700 27px var(--face);
+  fill: var(--ink);
+  stroke: var(--enamel);
+  stroke-width: 7;
+  paint-order: stroke;
+  pointer-events: none;
+}
+.net footer {
+  padding: 8px 18px 12px;
+  font-size: 15px;
+  color: var(--soft);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 20px;
+}
+.net footer i {
+  display: inline-block;
+  width: 30px;
+  margin-right: 8px;
+  vertical-align: middle;
+  border-top: 5px solid var(--soft);
+}
+.net footer .dash {
+  border-top-style: dashed;
+}
+.net a {
+  color: inherit;
+}
+/* train on show; the picture lies under it */
+.stage {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 20px 28px 12px;
+  min-height: 0;
+}
+.stage header {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  align-items: baseline;
+  gap: 0 14px;
+}
+.stage .mr {
+  font:
+    700 40px/1 'Mukta',
+    sans-serif;
+}
+.stage h1 {
+  font-size: 46px;
+  line-height: 1;
+  font-weight: 700;
+}
+.swap {
+  justify-self: end;
+  color: var(--ink);
+  font-weight: 600;
+  text-underline-offset: 4px;
+}
+.swap:hover {
+  text-decoration-thickness: 3px;
+}
+.train h2 {
+  font-size: 27px;
+  line-height: 1.1;
+}
+.train p {
+  max-width: 62ch;
+}
+.train .seg {
+  margin-top: 6px;
+}
+/* choices */
+.form {
+  background: var(--enamel);
+  padding: 16px 28px 20px;
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+.lines {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.lines button {
+  min-width: 42px;
+  height: 38px;
+  padding: 0 10px;
+  text-align: center;
+  font-weight: 700;
+  font-size: 20px;
+  color: #fff;
+  background: color-mix(in oklab, var(--c), #000 14%);
+  box-shadow: inset 0 0 0 0 var(--ink);
+  transition:
+    transform 0.2s var(--ease),
+    box-shadow 0.2s;
+}
+.lines button:hover {
+  transform: translateY(-2px);
+}
+.lines [aria-pressed='true'] {
+  box-shadow:
+    0 0 0 3px var(--enamel),
+    0 0 0 6px var(--ink);
+}
+.route {
+  display: grid;
+  grid-template-columns: minmax(200px, 1fr) minmax(0, 1.5fr);
+  gap: 8px 18px;
+}
+.route h2 {
+  grid-column: 1 / 3;
+  font-size: 30px;
+  line-height: 1.1;
+}
+.route h2 small {
+  font-size: 17px;
+  font-weight: 500;
+  color: var(--soft);
+  margin-left: 12px;
+}
+.route label span,
+.ways small {
+  display: block;
+  font-size: 14px;
+  color: var(--soft);
+}
+.route select {
+  width: 100%;
+  height: 40px;
+  padding: 0 8px;
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  background: #fff;
+  font-weight: 600;
+}
+.ways {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.ways button {
+  padding: 5px 12px 6px;
+  border-left: 7px solid var(--rule);
+  background: var(--paper);
+  font-weight: 600;
+  font-size: 18px;
+  line-height: 1.15;
+}
+.ways [aria-pressed='true'] {
+  border-color: var(--line);
+  background: var(--ink);
+  color: #fff;
+}
+.ways [aria-pressed='true'] small {
+  color: var(--dim);
+}
+.ways :disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.seg {
+  display: flex;
+  gap: 2px;
+}
+.seg button {
+  padding: 4px 11px;
+  background: var(--paper);
+  font-weight: 600;
+}
+.seg button:hover {
+  background: var(--rule);
+}
+.seg [aria-pressed='true'],
+.seg [aria-pressed='true']:hover {
+  background: var(--ink);
+  color: #fff;
+}
+.hour .head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.hour h3 {
+  font-size: 19px;
+  font-weight: 500;
+  color: var(--soft);
+}
+.hour h3 b {
+  font-size: 30px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.bars {
+  height: 46px;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  margin-top: 4px;
+}
+.bars i {
+  flex: 1;
+  background: var(--rule);
+  cursor: pointer;
+}
+.bars .on {
+  background: var(--line);
+}
+.hour input {
+  width: 100%;
+  height: 18px;
+  accent-color: var(--ink);
+  display: block;
+}
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+}
+.go {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.go .drive,
+.go .ride {
+  padding: 9px 26px 10px;
+  font-size: 23px;
+  font-weight: 700;
+  transition: background 0.15s;
+}
+.go .drive {
+  background: var(--ink);
+  color: #fff;
+  box-shadow: inset 0 -5px var(--line);
+}
+.go .drive:hover {
+  background: #2c3337;
+}
+.go .ride {
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+.go .ride:hover {
+  background: var(--paper);
+}
+.go p {
+  color: var(--soft);
+}
+.go p button {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.alert {
+  background: var(--bad);
+  color: #fff;
+  padding: 8px 14px;
+}
+@media (max-height: 700px) {
+  #menu {
+    overflow: auto;
+  }
+}
+@media (max-width: 1080px) {
+  #menu {
+    grid-template: 300px auto auto / 1fr;
+    overflow: auto;
+    background: none;
+  }
+  .stage {
+    grid-row: 1;
+    padding: 14px 18px 10px;
+  }
+  .net {
+    grid-row: 3;
+    border: 0;
+    border-top: 10px solid var(--line);
+  }
+  .net svg {
+    flex: none;
+    height: auto;
+  }
+  .form {
+    padding: 14px 18px;
+  }
+}
+@media (max-width: 620px) {
+  .stage header {
+    grid-template-columns: auto 1fr;
+  }
+  .swap {
+    grid-column: 1 / 3;
+    justify-self: start;
+  }
+  .stage .mr {
+    font-size: 27px;
+  }
+  .stage h1 {
+    font-size: 31px;
+  }
+  .train h2 {
+    font-size: 21px;
+  }
+  .train p {
+    font-size: 15px;
+  }
+  .route,
+  .route h2 {
+    grid-template-columns: 1fr;
+    grid-column: 1;
+  }
+  .route h2 small {
+    display: block;
+    margin: 0;
+  }
+  .hour .head {
+    flex-wrap: wrap;
+  }
+  .seg button {
+    padding: 4px 8px;
+  }
+}

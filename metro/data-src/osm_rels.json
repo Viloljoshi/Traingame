@@ -1,0 +1,2584 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API 0.7.62.4 2390de5a",
+  "osm3s": {
+    "timestamp_osm_base": "2026-12-26T00:48:40Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+
+{
+  "type": "relation",
+  "id": 3808111,
+  "members": [
+    {
+      "type": "node",
+      "ref": 623881991,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 623881914,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 3389150482,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 3389150481,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 3389150483,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 3389210700,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 3175794769,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 3175794775,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 3389210701,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 3389249957,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 3175794773,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 3175794772,
+      "role": "stop"
+    },
+    {
+      "type": "way",
+      "ref": 1047356056,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 49180854,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1047356055,
+      "role": ""
+    }
+  ],
+  "tags": {
+    "colour": "blue",
+    "from": "Versova",
+    "interval": "5",
+    "name": "Line 1 (Versova → Ghatkopar)",
+    "name:mr": "लाईन १ (वर्सोवा → घाटकोपर)",
+    "network": "Mumbai Metro",
+    "network:wikidata": "Q646414",
+    "opening_hours": "5:30-24:00",
+    "operator": "MMRDA",
+    "public_transport:version": "2",
+    "ref": "1",
+    "route": "subway",
+    "to": "Ghatkopar",
+    "type": "route",
+    "wikidata": "Q6553099",
+    "wikipedia": "en:Line 1 (Mumbai Metro)"
+  }
+},
+{
+  "type": "relation",
+  "id": 7684032,
+  "members": [
+    {
+      "type": "node",
+      "ref": 3175794771,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 3175794774,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 2913182920,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 623884121,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 3175794776,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 3175794770,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 623883811,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 3389150484,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 623881644,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 2913172821,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 2909184659,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 2909186525,
+      "role": "stop"
+    },
+    {
+      "type": "way",
+      "ref": 1047356054,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 566154570,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1047356057,
+      "role": ""
+    }
+  ],
+  "tags": {
+    "colour": "blue",
+    "from": "Ghatkopar",
+    "interval": "5",
+    "name": "Line 1 (Ghatkopar → Versova)",
+    "name:mr": "लाईन १ (घाटकोपर → वर्सोवा)",
+    "network": "Mumbai Metro",
+    "network:wikidata": "Q646414",
+    "opening_hours": "5:30-24:00",
+    "operator": "MMRDA",
+    "public_transport:version": "2",
+    "ref": "1",
+    "route": "subway",
+    "to": "Versova",
+    "type": "route",
+    "wikidata": "Q6553099",
+    "wikipedia": "en:Line 1 (Mumbai Metro)"
+  }
+},
+{
+  "type": "relation",
+  "id": 7898597,
+  "members": [
+    {
+      "type": "node",
+      "ref": 12074903239,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 12074903238,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 12074903236,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 12074903233,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 12074903232,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 12074903230,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 12074903228,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 12074903226,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 12074903224,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 12074903222,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5221297188,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5221297196,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5221297205,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5221295394,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5221295399,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5221297425,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5221297427,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5221297435,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5221297443,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5221297448,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5221295402,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5221297463,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 13207029321,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5221295404,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5221297484,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5221297488,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5221297495,
+      "role": "stop"
+    },
+    {
+      "type": "way",
+      "ref": 1080263621,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1303500409,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1305326846,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1385503862,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1389007979,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 539615484,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1218433041,
+      "role": ""
+    }
+  ],
+  "tags": {
+    "colour": "aqua",
+    "from": "Aarey JVLR",
+    "name": "Line 3 (Aarey JVLR → Cuffe Parade)",
+    "name:mr": "लाईन ३ (आरे कॉलनी → कफ परेड)",
+    "network": "Mumbai Metro",
+    "network:wikidata": "Q646414",
+    "operator": "Mumbai Metro Rail Corporation Ltd.",
+    "public_transport:version": "2",
+    "ref": "3",
+    "route": "subway",
+    "start_date": "2024-10-05",
+    "to": "Cuffe Parade",
+    "type": "route",
+    "wikidata": "Q17068887",
+    "wikipedia": "en:Aqua Line (Mumbai Metro)"
+  }
+},
+{
+  "type": "relation",
+  "id": 7898711,
+  "members": [
+    {
+      "type": "node",
+      "ref": 5219518738,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5219518747,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5219518752,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 9132708002,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 9132708009,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 9132708010,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5219518799,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5219518806,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5219518819,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 9132708011,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5219519239,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 9132708012,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5225899386,
+      "role": "stop"
+    },
+    {
+      "type": "way",
+      "ref": 539399937,
+      "role": ""
+    }
+  ],
+  "tags": {
+    "colour": "pink",
+    "construction": "subway",
+    "disused": "yes",
+    "name": "Pink Line",
+    "public_transport:version": "2",
+    "ref": "6",
+    "route": "construction",
+    "type": "route",
+    "wikidata": "Q30603104"
+  }
+},
+{
+  "type": "relation",
+  "id": 7898712,
+  "members": [
+    {
+      "type": "node",
+      "ref": 5219622677,
+      "role": ""
+    },
+    {
+      "type": "node",
+      "ref": 5219622663,
+      "role": ""
+    },
+    {
+      "type": "node",
+      "ref": 5219622658,
+      "role": ""
+    },
+    {
+      "type": "node",
+      "ref": 5219622332,
+      "role": ""
+    },
+    {
+      "type": "node",
+      "ref": 5219622334,
+      "role": ""
+    },
+    {
+      "type": "node",
+      "ref": 11921363022,
+      "role": ""
+    },
+    {
+      "type": "node",
+      "ref": 5219622841,
+      "role": ""
+    },
+    {
+      "type": "node",
+      "ref": 5219622325,
+      "role": ""
+    },
+    {
+      "type": "node",
+      "ref": 5219622327,
+      "role": ""
+    },
+    {
+      "type": "node",
+      "ref": 5219622321,
+      "role": ""
+    },
+    {
+      "type": "node",
+      "ref": 5219622393,
+      "role": ""
+    },
+    {
+      "type": "node",
+      "ref": 5219622821,
+      "role": ""
+    },
+    {
+      "type": "node",
+      "ref": 5219622877,
+      "role": ""
+    },
+    {
+      "type": "node",
+      "ref": 5219622365,
+      "role": ""
+    },
+    {
+      "type": "node",
+      "ref": 5219622868,
+      "role": ""
+    },
+    {
+      "type": "node",
+      "ref": 5219622356,
+      "role": ""
+    },
+    {
+      "type": "node",
+      "ref": 5219622348,
+      "role": ""
+    },
+    {
+      "type": "node",
+      "ref": 5219622344,
+      "role": ""
+    },
+    {
+      "type": "node",
+      "ref": 5219622345,
+      "role": ""
+    },
+    {
+      "type": "node",
+      "ref": 5219622346,
+      "role": ""
+    },
+    {
+      "type": "node",
+      "ref": 5219622347,
+      "role": ""
+    },
+    {
+      "type": "node",
+      "ref": 5219622340,
+      "role": ""
+    },
+    {
+      "type": "node",
+      "ref": 5219622341,
+      "role": ""
+    },
+    {
+      "type": "node",
+      "ref": 5219622342,
+      "role": ""
+    },
+    {
+      "type": "node",
+      "ref": 5219622343,
+      "role": ""
+    },
+    {
+      "type": "node",
+      "ref": 5219622336,
+      "role": ""
+    },
+    {
+      "type": "node",
+      "ref": 5219622337,
+      "role": ""
+    },
+    {
+      "type": "node",
+      "ref": 5219622339,
+      "role": ""
+    },
+    {
+      "type": "node",
+      "ref": 5219622419,
+      "role": ""
+    },
+    {
+      "type": "node",
+      "ref": 5219622408,
+      "role": ""
+    },
+    {
+      "type": "node",
+      "ref": 5219623032,
+      "role": ""
+    },
+    {
+      "type": "node",
+      "ref": 5219623047,
+      "role": ""
+    },
+    {
+      "type": "node",
+      "ref": 5219622644,
+      "role": ""
+    },
+    {
+      "type": "node",
+      "ref": 5219622634,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1123961006,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1123961007,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1503340563,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1498166957,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1503340564,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1503340558,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1503340560,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1444363523,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1503340555,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1503340554,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1483935595,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1483935592,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1483935591,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1483935589,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1483935586,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 990567493,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1133962083,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1134512444,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 539415736,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1046920877,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1046920878,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 610015453,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1134512443,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1118095503,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1085543750,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 990567494,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1483935585,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1483935588,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1483935590,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1483935593,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1483935594,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1503340556,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1503340557,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1444363524,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1503340561,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1503340559,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1503340565,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1498166956,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1503340562,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1123961008,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1123961005,
+      "role": ""
+    }
+  ],
+  "tags": {
+    "colour": "yellow",
+    "construction": "subway",
+    "disused": "yes",
+    "from": "Dahisar",
+    "name": "Dahisar to Mandale Metro Line 2",
+    "network": "Mumbai Metro",
+    "public_transport:version": "2",
+    "ref": "2",
+    "route": "construction",
+    "to": "Mandale",
+    "type": "route",
+    "wikidata": "Q28419528"
+  }
+},
+{
+  "type": "relation",
+  "id": 7898732,
+  "members": [
+    {
+      "type": "node",
+      "ref": 8462729069,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 8462729070,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5225899082,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5225899089,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 8462729071,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5225899099,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 8462729072,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 8342841400,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5225899110,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 9121318238,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 9121318237,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 9126268648,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 9126268647,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5225899340,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 9126268646,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 9126268645,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 9126268644,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 6038193885,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5225899378,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5225899381,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5225899386,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5225899391,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5225899397,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5225899401,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5225899404,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 9132436411,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 9132436362,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 9132436363,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 9132436365,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 9132436366,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5225899453,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 9132436368,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 9132436369,
+      "role": "stop"
+    },
+    {
+      "type": "way",
+      "ref": 988036000,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 933209259,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 540125933,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1484919204,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1484919202,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1322610102,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1484919205,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1484919203,
+      "role": ""
+    },
+    {
+      "type": "node",
+      "ref": 12238602889,
+      "role": ""
+    }
+  ],
+  "tags": {
+    "colour": "green",
+    "construction": "subway",
+    "disused": "yes",
+    "from": "Chhattrapati Shivaji Maharaj Terminus",
+    "name": "Green Line (u/c)",
+    "operator": "MMMOCL",
+    "public_transport:version": "2",
+    "ref": "4",
+    "route": "subway",
+    "to": "Shivaji Chowk in Mira Road",
+    "type": "route",
+    "wikidata": "Q30599218"
+  }
+},
+{
+  "type": "relation",
+  "id": 7898769,
+  "members": [
+    {
+      "type": "node",
+      "ref": 9130240857,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5226162351,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 9130240849,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5226162367,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 9627118207,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5220954733,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5220954734,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5220954735,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5220954766,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 9130397817,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 9130397818,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 9130397819,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5220954738,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5220954741,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5220954742,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5220954743,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5220954744,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5220954818,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 9131712733,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5221297138,
+      "role": "stop"
+    },
+    {
+      "type": "way",
+      "ref": 1113692659,
+      "role": "platform"
+    },
+    {
+      "type": "way",
+      "ref": 1047356059,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 610015451,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1047356060,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1046920882,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1485677768,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1485677776,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1485677777,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1134499128,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1485677769,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1485677773,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 987942388,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 358844406,
+      "role": "east"
+    }
+  ],
+  "tags": {
+    "colour": "red",
+    "construction": "subway",
+    "disused": "yes",
+    "name": "Red Line",
+    "network": "Mumbai Metro",
+    "public_transport:version": "2",
+    "ref": "7",
+    "route": "construction",
+    "type": "route",
+    "wikidata": "Q28419537"
+  }
+},
+{
+  "type": "relation",
+  "id": 12608512,
+  "members": [
+    {
+      "type": "way",
+      "ref": 1484919196,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1484919199,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 611267941,
+      "role": ""
+    }
+  ],
+  "tags": {
+    "colour": "orange",
+    "construction:route": "subway",
+    "from": "Thane",
+    "name": "Orange Line",
+    "network": "Mumbai Metro",
+    "operator": "MMMOCL",
+    "ref": "5",
+    "route": "construction",
+    "to": "Taloja",
+    "type": "route"
+  }
+},
+{
+  "type": "relation",
+  "id": 13989912,
+  "members": [
+    {
+      "type": "node",
+      "ref": 5219622852,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 10576726749,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5219622868,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5219622877,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 10576726758,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5219622339,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5219622340,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5219622913,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 9630642169,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 9630642170,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 9630642171,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 9630642172,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 9630642173,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 9630642175,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 9630642178,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 9630642181,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5220954732,
+      "role": "stop"
+    },
+    {
+      "type": "way",
+      "ref": 539415736,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1322610101,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1046920877,
+      "role": ""
+    }
+  ],
+  "tags": {
+    "colour": "yellow",
+    "from": "Andheri West",
+    "name": "Line 2 (Andheri West → Dahisar (East))",
+    "name:mr": "लाईन २ (अंधेरी पश्चिम → दहिसर (पूर्व))",
+    "network": "Mumbai Metro",
+    "network:wikidata": "Q646414",
+    "operator": "MMRDA",
+    "public_transport:version": "2",
+    "ref": "2",
+    "route": "subway",
+    "to": "Dahisar (East)",
+    "type": "route",
+    "wikidata": "Q28419528",
+    "wikipedia": "en:Line 2 (Mumbai Metro)"
+  }
+},
+{
+  "type": "relation",
+  "id": 13989913,
+  "members": [
+    {
+      "type": "node",
+      "ref": 9630752979,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 9630642180,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 9630642177,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5777542729,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 9630642174,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 9495487058,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5777542701,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5777542693,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 9630642168,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5777542679,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5777542670,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5777542659,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 12196197981,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5777542640,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5777542631,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 10576726750,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5777542614,
+      "role": "stop"
+    },
+    {
+      "type": "way",
+      "ref": 1046920878,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 610015453,
+      "role": ""
+    }
+  ],
+  "tags": {
+    "colour": "yellow",
+    "from": "Dahisar (East)",
+    "name": "Line 2 (Dahisar (East) → Andheri West)",
+    "name:mr": "लाईन २ (दहिसर (पूर्व) → अंधेरी पश्चिम )",
+    "network": "Mumbai Metro",
+    "network:wikidata": "Q646414",
+    "operator": "MMRDA",
+    "public_transport:version": "2",
+    "ref": "2",
+    "route": "subway",
+    "to": "Andheri West",
+    "type": "route",
+    "wikidata": "Q28419528",
+    "wikipedia": "en:Line 2 (Mumbai Metro)"
+  }
+},
+{
+  "type": "relation",
+  "id": 13989914,
+  "members": [
+    {
+      "type": "node",
+      "ref": 5220954818,
+      "role": "stop"
+    },
+    {
+      "type": "way",
+      "ref": 1322610108,
+      "role": "platform"
+    },
+    {
+      "type": "node",
+      "ref": 5220954744,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5220954743,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5220954742,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5220954741,
+      "role": "stop"
+    },
+    {
+      "type": "way",
+      "ref": 1322610066,
+      "role": "platform"
+    },
+    {
+      "type": "node",
+      "ref": 5220954738,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 9130397819,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 9130397818,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 9130397817,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5220954766,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5220954735,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5220954734,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5220954733,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 9627118207,
+      "role": "stop"
+    },
+    {
+      "type": "way",
+      "ref": 1046920882,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1047356060,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 610015451,
+      "role": ""
+    }
+  ],
+  "tags": {
+    "colour": "red",
+    "from": "Gundavali",
+    "name": "Line 7 (Gundavali → Dahisar (East))",
+    "name:mr": "लाईन ७ (गुंदवली → दहिसर (पूर्व))",
+    "network": "Mumbai Metro",
+    "network:wikidata": "Q646414",
+    "operator": "MMRDA",
+    "public_transport:version": "2",
+    "ref": "7",
+    "route": "subway",
+    "to": "Dahisar (East)",
+    "type": "route",
+    "wikidata": "Q28419537",
+    "wikipedia": "en:Red Line (Mumbai Metro)"
+  }
+},
+{
+  "type": "relation",
+  "id": 13989915,
+  "members": [
+    {
+      "type": "node",
+      "ref": 9630752980,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 9630752989,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 9630752997,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 9630753003,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 9630753005,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 9630753015,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 9630758723,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 9630758737,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 9630758744,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 9630758755,
+      "role": "stop"
+    },
+    {
+      "type": "way",
+      "ref": 1322610138,
+      "role": "platform"
+    },
+    {
+      "type": "node",
+      "ref": 10576622726,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 10576622731,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 10576622733,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 10576622691,
+      "role": "stop"
+    },
+    {
+      "type": "way",
+      "ref": 1322610121,
+      "role": "platform"
+    },
+    {
+      "type": "way",
+      "ref": 1047353833,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1075185398,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1047356061,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1134499130,
+      "role": ""
+    }
+  ],
+  "tags": {
+    "colour": "red",
+    "from": "Dahisar (East)",
+    "name": "Line 7 (Dahisar (East) → Gundavali)",
+    "name:mr": "लाईन ७ (दहिसर (पूर्व) → गुंदवली)",
+    "network": "Mumbai Metro",
+    "not:network:wikidata": "Q646414",
+    "operator": "MMRDA",
+    "public_transport:version": "2",
+    "ref": "7",
+    "route": "subway",
+    "to": "Gundavali",
+    "type": "route",
+    "wikidata": "Q28419537",
+    "wikipedia": "en:Red Line (Mumbai Metro)"
+  }
+},
+{
+  "type": "relation",
+  "id": 16533435,
+  "members": [
+    {
+      "type": "node",
+      "ref": 5737097474,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5737097346,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5737097379,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5737097397,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5737097400,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5737097412,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5737097434,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5737097449,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5737097459,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5737097465,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 11278650146,
+      "role": "stop"
+    },
+    {
+      "type": "way",
+      "ref": 604700479,
+      "role": ""
+    }
+  ],
+  "tags": {
+    "colour": "#77248B",
+    "from": "Pendhar",
+    "name": "Line 1 (Pendhar → CBD Belapur)",
+    "network": "Navi Mumbai Metro",
+    "network:wikidata": "Q4503146",
+    "operator": "CIDCO",
+    "public_transport:version": "2",
+    "ref": "N1",
+    "route": "subway",
+    "to": "CBD Belapur",
+    "type": "route",
+    "wikidata": "Q17068873",
+    "wikipedia": "en:Line 1 (Navi Mumbai Metro)"
+  }
+},
+{
+  "type": "relation",
+  "id": 16533436,
+  "members": [
+    {
+      "type": "node",
+      "ref": 11278650147,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5501092417,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5461505089,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5501092821,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5501092822,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5501092823,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5501092824,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5501092825,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5501092826,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5501092827,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5501092830,
+      "role": "stop"
+    },
+    {
+      "type": "way",
+      "ref": 113693640,
+      "role": ""
+    }
+  ],
+  "tags": {
+    "colour": "#77248B",
+    "from": "CBD Belapur",
+    "name": "Line 1 (CBD Belapur → Pendhar)",
+    "network": "Navi Mumbai Metro",
+    "network:wikidata": "Q4503146",
+    "operator": "CIDCO",
+    "public_transport:version": "2",
+    "ref": "N1",
+    "route": "subway",
+    "to": "Pendhar",
+    "type": "route",
+    "wikidata": "Q17068873",
+    "wikipedia": "en:Line 1 (Navi Mumbai Metro)"
+  }
+},
+{
+  "type": "relation",
+  "id": 17876723,
+  "members": [
+    {
+      "type": "node",
+      "ref": 5777542392,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5777542385,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5777542381,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5777542371,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5777542365,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 8615193242,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 8615193244,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5777542336,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5777542331,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5777542323,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5777542314,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5777542312,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 7731605577,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5777542294,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5777542285,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 7361030396,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5777542265,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 12074903221,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 12074903223,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 12074903225,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 12074903227,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 12074903229,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 12074903231,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 12074903234,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 12074903235,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 12074903237,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 12074903240,
+      "role": "stop"
+    },
+    {
+      "type": "way",
+      "ref": 610015452,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1389007978,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1385503863,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1305326845,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1303500408,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1303856691,
+      "role": ""
+    }
+  ],
+  "tags": {
+    "colour": "aqua",
+    "from": "Cuffe Parade",
+    "name": "Line 3 (Cuffe Parade → Aarey JVLR)",
+    "name:mr": "लाईन ३ (कफ परेड → आरे कॉलनी)",
+    "network": "Mumbai Metro",
+    "network:wikidata": "Q646414",
+    "operator": "Mumbai Metro Rail Corporation Ltd.",
+    "public_transport:version": "2",
+    "ref": "3",
+    "route": "subway",
+    "start_date": "2024-10-05",
+    "to": "Aarey JVLR",
+    "type": "route",
+    "wikidata": "Q17068887",
+    "wikipedia": "en:Aqua Line (Mumbai Metro)"
+  }
+},
+{
+  "type": "relation",
+  "id": 19233909,
+  "members": [
+    {
+      "type": "node",
+      "ref": 7206288300,
+      "role": "platform"
+    },
+    {
+      "type": "node",
+      "ref": 7206288300,
+      "role": "platform"
+    },
+    {
+      "type": "way",
+      "ref": 540125947,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1393850921,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1393850920,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1393850922,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1311520615,
+      "role": "platform"
+    }
+  ],
+  "tags": {
+    "from": "Anik Nagar Bus Depot Station",
+    "name": "Mumbai Metro Line 11",
+    "operator": "MMRC",
+    "route": "subway",
+    "to": "SMP Circle Station",
+    "type": "route"
+  }
+},
+{
+  "type": "relation",
+  "id": 20403808,
+  "members": [
+    {
+      "type": "node",
+      "ref": 13701995267,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5219622365,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5219622375,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5219622386,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 13606518655,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5219622398,
+      "role": "stop"
+    },
+    {
+      "type": "way",
+      "ref": 1503340564,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1503340558,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1503340560,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1444363523,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1503340555,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1503340554,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1483935595,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1483935592,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1483935591,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1483935589,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1483935586,
+      "role": ""
+    }
+  ],
+  "tags": {
+    "colour": "yellow",
+    "from": "Mandale",
+    "name": "Line 2B (Mandale → Chembur)",
+    "name:en": "Line 2B (Mandale → Chembur)",
+    "name:hi": "लाईन २बी (मंडाले → चेंबूर)",
+    "name:mr": "लाईन २बी (मंडाले → चेंबूर)",
+    "network": "Mumbai Metro",
+    "network:wikidata": "Q646414",
+    "note": "Chembur is only a temporary terminus until the entire Line 2B is operational",
+    "operator": "MMRDA",
+    "public_transport:version": "2",
+    "ref": "2B",
+    "route": "subway",
+    "to": "Chembur",
+    "type": "route",
+    "wikidata": "Q28419528",
+    "wikipedia": "en:Yellow Line (Mumbai Metro)"
+  }
+},
+{
+  "type": "relation",
+  "id": 20403809,
+  "members": [
+    {
+      "type": "node",
+      "ref": 5777542438,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 13606518656,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5777542424,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5777542413,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5777542403,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 13701995268,
+      "role": "stop"
+    },
+    {
+      "type": "way",
+      "ref": 1483935585,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1483935588,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1483935590,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1483935593,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1483935594,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1503340556,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1503340557,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1444363524,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1503340561,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1503340559,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1503340565,
+      "role": ""
+    }
+  ],
+  "tags": {
+    "colour": "yellow",
+    "from": "Chembur",
+    "name": "Line 2B (Chembur → Mandale)",
+    "name:en": "Line 2B (Chembur → Mandale)",
+    "name:hi": "लाईन २बी (चेंबूर → मंडाले)",
+    "name:mr": "लाईन २बी (चेंबूर → मंडाले)",
+    "network": "Mumbai Metro",
+    "network:wikidata": "Q646414",
+    "note": "Chembur is only a temporary terminus until the entire Line 2B is operational",
+    "operator": "MMRDA",
+    "public_transport:version": "2",
+    "ref": "2B",
+    "route": "subway",
+    "to": "Mandale",
+    "type": "route",
+    "wikidata": "Q28419528",
+    "wikipedia": "en:Yellow Line (Mumbai Metro)"
+  }
+},
+{
+  "type": "relation",
+  "id": 20403864,
+  "members": [
+    {
+      "type": "node",
+      "ref": 10299481782,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 10299466195,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 10299481388,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 13702056211,
+      "role": "stop"
+    },
+    {
+      "type": "way",
+      "ref": 1498164828,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1503354008,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1503354010,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1485700155,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1503354006,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1485689583,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1498164830,
+      "role": ""
+    }
+  ],
+  "tags": {
+    "colour": "red",
+    "from": "Kashigaon",
+    "name": "Line 9 (Kashigaon → Dahisar (East))",
+    "name:en": "Line 9 (Kashigaon → Dahisar (East))",
+    "name:mr": "लाईन ९ (काशिगाव → दहिसर (पूर्व))",
+    "network": "Mumbai Metro",
+    "network:wikidata": "Q646414",
+    "operator": "MMRDA",
+    "public_transport:version": "2",
+    "ref": "9",
+    "route": "subway",
+    "to": "Dahisar (East)",
+    "type": "route",
+    "wikidata": "Q30602645",
+    "wikipedia": "en:Red Line (Mumbai Metro)"
+  }
+},
+{
+  "type": "relation",
+  "id": 20403865,
+  "members": [
+    {
+      "type": "node",
+      "ref": 13702056210,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 9130240845,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 5226162367,
+      "role": "stop"
+    },
+    {
+      "type": "node",
+      "ref": 9130240848,
+      "role": "stop"
+    },
+    {
+      "type": "way",
+      "ref": 1485689586,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1485689582,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1503354007,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1485700156,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1503354011,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1503354009,
+      "role": ""
+    },
+    {
+      "type": "way",
+      "ref": 1485700158,
+      "role": ""
+    }
+  ],
+  "tags": {
+    "colour": "red",
+    "from": "Dahisar (East)",
+    "name": "Line 9 (Dahisar (East) → Kashigaon)",
+    "name:en": "Line 9 (Dahisar (East) → Kashigaon)",
+    "name:mr": "लाईन ९ (दहिसर (पूर्व) → काशिगाव)",
+    "network": "Mumbai Metro",
+    "network:wikidata": "Q646414",
+    "operator": "MMRDA",
+    "public_transport:version": "2",
+    "ref": "9",
+    "route": "subway",
+    "to": "Kashigaon",
+    "type": "route",
+    "wikidata": "Q30602645",
+    "wikipedia": "en:Red Line (Mumbai Metro)"
+  }
+}
+
+  ]
+}

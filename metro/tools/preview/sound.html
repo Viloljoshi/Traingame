@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Metro sound</title>
+    <style>
+      body {
+        font: 16px/1.4 system-ui;
+        margin: 2rem;
+        max-width: 70rem;
+      }
+      fieldset {
+        margin: 0 0 1rem;
+        border: 1px solid #bbb;
+      }
+      button,
+      select {
+        font: inherit;
+        padding: 0.35rem 0.7rem;
+        margin: 0.15rem;
+      }
+      #said {
+        min-height: 3em;
+        font-size: 1.3rem;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Metro sound</h1>
+    <fieldset>
+      <legend>Train</legend>
+      <label
+        >Rake
+        <select id="rake"></select
+      ></label>
+      <label
+        >Heard from
+        <select id="inside">
+          <option>saloon</option>
+          <option>cab</option>
+          <option>out</option>
+        </select></label
+      >
+      <label
+        >Track
+        <select id="kind">
+          <option>via</option>
+          <option>ramp</option>
+          <option>bore</option>
+          <option>yard</option>
+        </select></label
+      >
+      <label><input type="checkbox" id="curve" /> tight curve</label>
+      <label><input type="checkbox" id="points" /> points</label>
+      <label><input type="checkbox" id="rain" /> rain</label>
+      <label><input type="checkbox" id="station" /> station</label>
+      <p>
+        <button data-notch="1">Power</button><button data-notch="0">Coast</button><button data-notch="-0.8">Brake</button> <output id="speed"></output>
+        <button id="open">Doors open</button><button id="close">Chime and close</button><button id="horn">Horn (hold)</button><button id="pass">Train passes</button>
+        <button id="pause">Pause</button><button id="stop">Stop</button>
+      </p>
+    </fieldset>
+    <fieldset>
+      <legend>Announcements</legend>
+      <label
+        >Line
+        <select id="line"></select
+      ></label>
+      <label
+        >Station
+        <select id="stop"></select
+      ></label>
+      <span id="events"></span>
+      <p id="said"></p>
+      <p id="missing"></p>
+    </fieldset>
+    <script type="module" src="./sound.js"></script>
+  </body>
+</html>
