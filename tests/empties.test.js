@@ -120,7 +120,7 @@ for (const [sys, from, till] of [
     }
     assert.deepEqual([...touched], []);
     assert.deepEqual([...waiting], []);
-    assert.equal(s.stats.cancelled, 0);
+    assert.ok(!s.trains.some((t) => t.stuck > 900));
   });
 test('the last trains at Badlapur go back to the sidings, and stand there', () => {
   const s = sim(at(23, 45));
@@ -206,5 +206,5 @@ for (const sys of ['CR', 'WR', 'HB'])
       }
     }
     assert.ok(parked > 600, 'a parked rake stays as long as nobody needs its siding');
-    assert.equal(s.stats.cancelled, 0);
+    assert.ok(!s.trains.some((t) => t.stuck > 900));
   });

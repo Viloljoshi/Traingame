@@ -1,8 +1,10 @@
 // Empty rakes: the runs between the sidings and the platform where a rake begins or ends its day. They are trips of the timetable, k: 'E', and carry nobody.
 import { Train } from './traffic.js';
+import { atBest } from './timekeeping.js';
+import { rakeBefore } from './turnaround.js';
 
 const SETTLE = 8; // seconds an empty rake stands at the platform before it counts as the train it forms
-const AWAITED = 1200; // seconds after its time for which a train waits for its rake; then another one is found for it
+const CHANGE = 75; // seconds a rake that comes in late stands before it leaves as the next train
 
 /** @param {?object} trip @returns {boolean} */
 export const isEmpty = (trip) => trip?.k === 'E';
@@ -40,11 +42,25 @@ export const goesOnAs = (trip) => (trip && (oneRake(trip) || toSidings(trip)) ? 
 const bringing = (sim) => (sim.bringing ||= new Map(sim.trips.filter((q) => isEmpty(q) && q.nx).map((q) => [q.nx, q])));
 /** does the rake of this train come from the sidings? */
 export const comesEmpty = (sim, trip) => bringing(sim).has(trip.n);
-/** is it still on its way? Then the train must not appear out of nothing */
+/** the run that brings the rake of a train: from the sidings, or as the train before it */
+const runBefore = (sim, trip) => bringing(sim).get(trip.n) || (trip.k === 'L' ? rakeBefore(sim, trip) : undefined);
+const MISSED = 100; // metres past its last stop at which a train has run by it: that of a player, for whom the run is over then
+/** a local is in when it has stood at its last stop for as long as it takes to change ends; an empty rake is renumbered there, and until then it is on its way */
+const isIn = (t, now) => !isEmpty(t.trip) && t.si >= t.stops.length - 1 && (t.state === 'dwell' ? now - t.arr >= CHANGE : t.p > t.stops.at(-1).p + MISSED);
+/** is its rake still on its way, however late? Then the train waits for it: it must not appear out of nothing */
 export function awaited(sim, trip) {
-  const run = bringing(sim).get(trip.n);
-  if (!run || sim.t - leavesAt(trip) > AWAITED) return false;
-  return sim.trains.some((t) => t.trip === run && !t.gone) || sim.queue.some(([, q]) => q === run);
+  const run = runBefore(sim, trip);
+  return !!run && (sim.trains.some((t) => t.trip === run && !t.gone && !isIn(t, sim.t)) || sim.queue.some(([, q]) => q === run));
+}
+/** when a train that is not there yet can leave: at its time, or when its rake has come @returns {number} seconds of the day */
+export function outAt(sim, trip) {
+  const due = leavesAt(trip);
+  if (!awaited(sim, trip)) return due;
+  const run = runBefore(sim, trip);
+  const t = sim.trains.find((x) => x.trip === run);
+  const end = run.s.at(-1)[1] * 60;
+  const comes = t ? Math.max(end + Math.max(0, t.delay), sim.t + atBest(t, t.stops.at(-1).p)) : Math.max(end, sim.t + end - leavesAt(run));
+  return Math.max(due, comes + CHANGE);
 }
 /** what a rake does next that needs no other platform and no other crew: it goes on at once under a new number */
 function continues(sim, tr) {

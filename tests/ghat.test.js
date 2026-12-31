@@ -80,7 +80,7 @@ test('a morning of trains in and out of the ghats: they come from beyond the pla
   }
   assert.equal(first.get('11010'), 'C_UG');
   assert.equal(touched, 0);
-  assert.equal(sim.stats.cancelled, 0);
+  assert.ok(!sim.trains.some((t) => t.stuck > 900));
 });
 test('an express that does not call at Karjat need not wait until the branch to Khopoli is empty', () => {
   const sim = new Sim(net(), trips, { sys: 'CR', day: 0, t0: 380, chaos: 0, seed: 1 });

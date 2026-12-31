@@ -1,6 +1,7 @@
 // Interlocking: who may cross from one line to another, and what must stand still while they do.
 import { dueBefore } from './timekeeping.js';
 import { lentRails } from './lent.js';
+import { facesAnother } from './branch.js';
 import { cameFirst, inOrder, tell } from './precedence.js';
 const TOUCH = 3.95; // metres between track centres below which two trains would hit
 const ROOM = 25; // metres kept beyond a train
@@ -334,6 +335,7 @@ export class Interlocking {
     j.road = roadTo(q);
     if (standsBefore(tr, j)) return; // its signal could not clear: the points would be shut for the others for nothing
     if (this.sim.ontoSingle(j) && this.sim.metOnSingle(tr)) return;
+    if (j.B.loop && facesAnother(this.sim, tr, j.B)) return;
     if (behind) return;
     const rival = this.rival(tr, j);
     if (rival) {

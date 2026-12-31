@@ -1,9 +1,13 @@
 // Keeping to the timetable: when a train is due where, who goes first at a junction, and what early trains do.
+import { crowdedAt } from './nodes.js';
+
 const V = (k) => k / 3.6;
 const CLOSE_BEHIND = 900; // metres within which a following train counts as pressing
 const MAKES_WAY = 90; // seconds before its time a local leaves to let a train in that is not due yet
 const PULL_IN = 0.93; // share of the line speed an express averages while it is let run
 const SETTLE = 75; // seconds an express needs on top of that to slow down into its first stop
+const FASTEST = 25; // m/s: nobody is reckoned to be anywhere sooner than at this pace
+const PRESSING = 2000; // metres within which a late train behind makes an early one get on with it
 const DAWDLE = V(45); // the slowest an early express is made to run
 
 const GOES_AFTER = new Set(['C_D_TNA3']); // starters that wait for a train on the line they join: Thane 3 lets the train at platform 2 go first
@@ -20,6 +24,8 @@ export function dueAt(train, p) {
     }
   return S.at(-1).d;
 }
+/** seconds a train needs at the very least to a place on its way @param {object} train @param {number} p metres along its path */
+export const atBest = (train, p) => Math.max(0, p - train.p) / FASTEST;
 /** seconds an unhindered express takes between two places on its path */
 export function runTime(path, from, to, maxKmh) {
   const { lim } = path;
@@ -51,10 +57,27 @@ export function makesWay(train, junctions, now) {
   if (!others.length) return 0;
   return others.some((o) => dueAt(o, o.p) < now) ? Infinity : MAKES_WAY;
 }
-/** the speed an express that is ahead of its time is held to, or Infinity */
-export function dawdle(train, now) {
-  const next = train.express && train.next();
-  if (!next) return Infinity;
+/** is somebody close behind who is late already? */
+function pressed(train, now) {
+  const tail = train.p - train.len;
+  const late = (t) => (t.state === 'dwell' ? t.next().d : dueAt(t, t.p)) < now - 60;
+  for (const c of train.path.pc) {
+    if (c.p0 > tail) break;
+    if (c.p0 + c.s1 - c.s0 < tail - PRESSING) continue;
+    const from = c.p0 - c.s0;
+    if ((c.line.tr || []).some((s) => s.t !== train && s.b >= c.s0 && s.b <= c.s1 && from + s.b <= tail && tail - from - s.b < PRESSING && late(s.t))) return true;
+  }
+  return false;
+}
+/**
+ * The timetable gives fast locals more time than they need before the big interchanges, because in the rush they close up there. One that is early uses it up on the way.
+ * @param {object} train @param {object} next its next stop @param {number} now seconds of the day @param {boolean} rush
+ */
+const closesUp = (train, next, now, rush) => rush && !train.player && !!train.trip.f && crowdedAt(next.c, train, now) && !pressed(train, now);
+/** the speed an express that is ahead of its time is held to, and a fast local before a crowded station; else Infinity */
+export function dawdle(train, now, rush = false) {
+  const next = train.next();
+  if (!next || !(train.express || closesUp(train, next, now, rush))) return Infinity;
   const time = next.a - now - SETTLE;
   const way = next.p - train.p;
   if (time <= 0 || way < 1500) return Infinity;

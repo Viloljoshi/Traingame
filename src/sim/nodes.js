@@ -44,6 +44,28 @@ const HARBOUR = {
   GMN: { p: 0.35, lo: 15, hi: 75, throat: 30, why: 'waiting for a platform at Goregaon' },
   TNA: { p: 0.38, lo: 15, hi: 80, throat: 30, why: 'waiting for platform 9 or 10 at Thane' },
 };
+/**
+ * Where the crowd of the rush keeps a train standing: everybody changes here, and the doors are blocked by those who still push in.
+ * With a fast train every three or four minutes that alone makes the next ones close up and queue outside. Seconds on top of the usual stop: at least, and at most.
+ */
+const CRUSH = {
+  CR: { DR: [25, 110], CLA: [5, 40], GC: [5, 45], TNA: [10, 60] },
+  WR: { DDR: [25, 110], BA: [5, 40], ADH: [10, 60], BVI: [5, 45] },
+};
+/** does a train run with the crowd: to Mumbai before noon, home after it? @param {number} dir @param {number} seconds of the day */
+export const withTheCrowd = (dir, seconds) => (seconds / 3600 < 12 ? dir < 0 : dir > 0);
+/** is a station crowded for those who travel in this direction at this time of the day? @param {string} code @param {{sys: string, dir: number}} train @param {number} now seconds */
+export const crowdedAt = (code, { sys, dir }, now) => !!CRUSH[sys]?.[code] && withTheCrowd(dir, now);
+/**
+ * How much longer a local stands because of the crowd.
+ * @param {string} code station @param {{sys: string, dir: number}} train @param {number} now seconds of the day @param {() => number} rand
+ * @returns {number} seconds
+ */
+export function crushAt(code, train, now, rand) {
+  if (!crowdedAt(code, train, now)) return 0;
+  const range = CRUSH[train.sys][code];
+  return range[0] + (range[1] - range[0]) * rand() ** 1.5;
+}
 /** the busy places of a railway: 'CR', 'WR' or 'HB' */
 export const nodesOf = (sys) => (sys === 'HB' ? HARBOUR : NODES);
 /** seconds to hold this train at the home signal of a node, or 0 */

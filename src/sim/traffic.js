@@ -13,9 +13,10 @@ import { accel } from './physics.js';
 import { roomIn } from './load.js';
 import { Demand } from './pax.js';
 import { rng } from './random.js';
-import { holdFor, nodesOf } from './nodes.js';
-import { dawdle, makesWay, runTime } from './timekeeping.js';
-import { awaited, bedsDown, comesEmpty, goesOnAs, handOver, inTheWay, isEmpty, leavesAt, oneRake, settling } from './empties.js';
+import { crushAt, holdFor, nodesOf } from './nodes.js';
+import { atBest, dawdle, makesWay, runTime } from './timekeeping.js';
+import { facesAnother } from './branch.js';
+import { awaited, bedsDown, comesEmpty, goesOnAs, handOver, inTheWay, isEmpty, leavesAt, oneRake, outAt, settling } from './empties.js';
 export { rng };
 const TO_EDGE = 3 * 3600; // seconds after its last call within which an express is surely off the map: from Dadar to the ghats, held up on the way
 const TERM = new Set(['CSMT', 'CCG', 'KHPI', 'KSRA', 'VR', 'PNVL']); // elsewhere, starting and terminating rakes use bays/sidings and only call briefly at the running platform
@@ -28,6 +29,7 @@ const TO_SIDINGS = 850; // metres an empty rake runs on beyond its last platform
 const HOLDING = [80, 0.5]; // metres to spare, and the braking in m/s2 a driver must be able to stop with before a signal is kept red for them
 const SHORT_LINK = 6000; // metres: nothing goes wrong on lines shorter than this, the link to Vashi for one
 const LEAD = 165; // seconds a train stands at its first station before it leaves
+const OVERDUE = [300, 3]; // seconds after its time from which on a train that found no room is only tried again every few seconds
 const LINE_NAMES = {
   DS: 'Down slow',
   US: 'Up slow',
@@ -160,7 +162,7 @@ export class Sim {
     this.events = [];
     this.msgs = [];
     this.pathCache = new Map();
-    this.stats = { done: 0, cancelled: 0, delaySum: 0, stops: 0, onTime: 0, maxDelay: 0 };
+    this.stats = { done: 0, delaySum: 0, stops: 0, onTime: 0, maxDelay: 0 };
     if (!o.joined) partRailways(net);
     survey(net, trips, o.sys);
     this.lines = [...Object.values(net.lines), ...net.lent].filter((l) => l.sys === o.sys);
@@ -183,6 +185,7 @@ export class Sim {
     this.behind = lateToday(today, this.o.seed, this.o.chaos); // expresses that run late, in seconds
     this.trips = running.filter((t) => t.n !== o.skip && !(o.skip && oneRake(t) && t.nx === o.skip));
     this.queue = [];
+    this.waits = new Set(); // trips that wait for their rake
     this.keepForPlayer(running.find((t) => t.n === o.skip));
     this.acc = 0;
     this.nextEvent = this.t + 240 + this.rand() * 400;
@@ -220,15 +223,15 @@ export class Sim {
         if (s.c !== code) continue;
         if (!s.line) s.line = t.path.piece(s.p).line;
         if (!roads.includes(s.line)) break;
-        const eta = Math.max(0, t.state === 'dwell' && i === t.si ? 0 : s.a + Math.max(0, t.delay) - this.t);
+        const eta = Math.max(0, t.state === 'dwell' && i === t.si ? 0 : Math.max(atBest(t, s.p), s.a + Math.max(0, t.delay) - this.t));
         if (!b || eta < b.eta) b = { eta, t, s };
         break;
       }
     }
     const starts = this.queue.slice(0, 60).find(([, q]) => q.k === 'L' && q.s[0][0] === code && roads.some((l) => l.id === q.l[0][0]));
     if (starts) {
-      const a = leavesAt(starts[1]);
-      if (!b || (a - this.t < b.eta && !awaited(this, starts[1]))) b = { eta: Math.max(0, a - this.t), q: starts[1], s: { a } };
+      const a = outAt(this, starts[1]);
+      if (!b || (a - this.t < b.eta && a > this.t - 60)) b = { eta: Math.max(0, a - this.t), q: starts[1], s: { a } };
     }
     if (!b || b.eta > 5400) return null;
     const tp = b.t ? b.t.trip : b.q,
@@ -344,7 +347,7 @@ export class Sim {
   }
   clear(tr, gap) {
     const s = withRails(tr.span([]));
-    if (s.some((r) => r.line.loop && this.points.taken(r.line, tr))) return false;
+    if (s.some((r) => r.line.loop && this.points.taken(r.line, tr)) || facesAnother(this, tr)) return false;
     if (this.points.crossedAhead(tr, s).length) return false;
     for (const o of this.trains) {
       if (o === tr || o.sys !== tr.sys) continue;
@@ -530,7 +533,7 @@ export class Sim {
     const n = tr.next();
     if (n) c(n.p - tr.p, 0, 'stop');
     else if (tr.trip.y) c(0, V(30), 'limit');
-    c(0, dawdle(tr, this.t), 'line');
+    c(0, dawdle(tr, this.t, !!this.o.chaos && inPeak(this.t / 60)), 'line');
     const e = this.tsr(tr);
     if (e) c(e.d, V(e.v), 'caution');
     const q = tr.spans.at(-1);
@@ -585,6 +588,7 @@ export class Sim {
       const f = tr.pax / tr.cap;
       need = Math.min(85, 15 + (x.on + x.off) / (tr.cars * tr.rake.doors * (f > 0.85 ? 1.3 : 2)) + (tr.rake.autoDoors ? 8 : 0) + this.rand() * 5);
       if (this.o.chaos && f > 0.97 && this.rand() < 0.06 * this.o.chaos) need += 20;
+      if (this.o.chaos && !tr.player && tr.si && inPeak(this.t / 60)) need += crushAt(s.c, tr, this.t, this.rand) * Math.min(1.5, this.o.chaos);
     }
     tr.state = 'dwell';
     tr.arr = this.t;
@@ -638,11 +642,6 @@ export class Sim {
         if (!n && tr.p > tr.endP) tr.gone = true;
         if (tr.v < 0.05 && tr.state === 'run') tr.stuck += dt;
         else tr.stuck = 0;
-        if (tr.stuck > 1500 && !this.keep?.(tr)) {
-          tr.gone = true;
-          this.stats.cancelled++;
-          tr.removed = 'stuck:' + tr.why;
-        }
       }
     }
     if (this.trains.some((t) => t.gone)) {
@@ -660,27 +659,31 @@ export class Sim {
     const next = tr.trip.nx && this.queue.find(([, q]) => q.n === tr.trip.nx);
     return next ? next[0] - LEAD + 1 : 0;
   }
+  /** puts the trains that are due at their first station, or at the edge of the map; one that finds no room there waits and runs late */
   spawn() {
     const Q = this.queue;
-    let n = 0;
-    for (let i = 0; i < Q.length && n < 40; i++, n++) {
+    const again = this.t >= (this.lookAgain || 0);
+    if (again) this.lookAgain = this.t + OVERDUE[1];
+    const first = new Set(); // where somebody who is overdue has to be put before those that are due after them
+    for (let i = 0; i < Q.length; i++) {
       const [a, t] = Q[i];
       if (a - LEAD > this.t) break;
       const lead = t.k === 'X' ? 0 : comesEmpty(this, t) || TERM.has(t.s[0][0]) || this.net.lines[t.l[0][0]].loop ? LEAD : 42;
       if (a - lead > this.t) continue;
-      if (this.t - Math.max(a, isEmpty(t) ? leavesAt(t) : 0) > 1500) {
-        Q.splice(i--, 1);
-        this.stats.cancelled++;
-        this.say('info', `${t.n} to ${this.net.stations[t.to]?.n || t.to} cancelled`);
-        continue;
-      }
-      if (awaited(this, t)) continue;
+      const place = t.l[0].join();
+      if (first.has(place)) continue;
+      const overdue = this.t - a > OVERDUE[0];
+      if (!overdue || again) this.waits[awaited(this, t) ? 'add' : 'delete'](t);
+      if (this.waits.has(t)) continue;
+      if (overdue) first.add(place);
+      if (overdue && !again) continue;
       const tr = new Train(this, t);
       if (t.k === 'X' && t.l[0][1] !== t.s[0][0]) {
         tr.p = Math.max(tr.len * 0 + 420, tr.path.pOf(t.l[0][1]) ?? 420);
         tr.state = 'run';
         tr.v = 8;
         tr.si = 0;
+        tr.delay += Math.max(0, this.t - a);
       }
       if (!this.clear(tr, 40) || touchesNeighbour(tr, this.trains)) continue;
       tr.sync();
@@ -692,6 +695,7 @@ export class Sim {
       this.trains.push(tr);
       for (const q of tr.span(tr.spans)) q.line.tr.push(q); // the next one in this list has to see it
       Q.splice(i--, 1);
+      first.delete(place);
     }
   }
   /** a train stands at its first station until it is due out */

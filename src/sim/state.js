@@ -1,6 +1,7 @@
 // A railway put into plain data and brought back: every train where it is, who holds which points, what has failed, who waits on the platforms.
 // What can be worked out again (tracks, timetable, routes) is not written down, only named. If a name is not known any more the data is from another version of the game, and that is an error.
 // A train of the traffic that has been given another timetable or other tracks since the game was saved is left out; the player's own must be the same.
+import { partThem } from './branch.js';
 import { rerouteAgain } from './platforming.js';
 import { rng } from './random.js';
 import { Train } from './traffic.js';
@@ -158,6 +159,8 @@ export function restoreSim(sim, d, trips, mine = () => undefined) {
   });
   const left = (i) => i >= 0 && !all[i];
   for (const c of d.crossings) if (!left(c.owner) && !left(c.want)) restoreCrossing(crossing(c.key), c, all, net);
-  if (all.length > sim.trains.length) untangle(sim, all[d.trains.findIndex((x) => mine(x))]);
+  const own = all[d.trains.findIndex((x) => mine(x))];
+  if (all.length > sim.trains.length) untangle(sim, own);
+  partThem(sim, own);
   sim.mark();
 }

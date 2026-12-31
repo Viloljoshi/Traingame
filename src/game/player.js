@@ -1,4 +1,5 @@
 // The train you drive: handle, brakes, doors, AWS, station stops, collisions, scoring.
+import { inEachOthersWay } from '../sim/branch.js';
 import { withRails } from '../sim/lent.js';
 import { BUFFERS, Train } from '../sim/traffic.js';
 import { leadsTo } from '../world/routeLights.js';
@@ -92,7 +93,7 @@ export class Player {
     const loops = s.map((a) => a.line).filter((l) => l.loop);
     const mine = (l) => loops.some((x) => x === l || x.twin === l);
     const inTheWay = (o) => {
-      if (crossing.has(o)) return true;
+      if (crossing.has(o) || inEachOthersWay(this.sim, this.t, o)) return true;
       if (o.path.jn.some((j) => j.j.owner === o && mine(j.j.B))) return true;
       return withRails(o.span([])).some((a) => mine(a.line) || s.some((b) => a.line === b.line && a.a - 260 < b.b && b.a - 120 < a.b));
     };

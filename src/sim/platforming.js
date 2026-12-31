@@ -1,6 +1,7 @@
 // Platforms given out on the day: a fast train that nears Kalyan and would have to wait for its platform is sent to an empty one of 4 to 7.
 // The train nearest to the entry signal is served first, be it late or on time, local or express.
 import { CODE, platformsFor, trackOf } from './kalyan.js';
+import { withTheCrowd } from './nodes.js';
 
 const NEAR = 5000; // metres from the platform from which on a train is looked at
 const EVERY = 3; // seconds between two looks
@@ -58,14 +59,13 @@ function crossed(legs, no) {
   const ways = at < 0 ? [] : [legs[at - 1]?.[0], legs[at + 1]?.[0]];
   return ways.reduce((n, line) => n + (LINES.includes(line) ? Math.max(0, Math.abs(LINES.indexOf(line) - BESIDE[no]) - 1) : 0), 0);
 }
-const rushes = (sim, dir) => (sim.t / 3600 < 12 ? dir < 0 : dir > 0);
 /** seconds of waiting if this train came in at a platform: its own, and that of the trains due there soon after it */
 function costOf(sim, no, mine, others) {
   let [own, theirs] = [0, 0];
   for (const o of others) {
     if (o.no !== no) continue;
     if (o.from <= mine.from) own = Math.max(own, o.to - mine.from);
-    else theirs = Math.max(theirs, (mine.to - o.from) * (rushes(sim, o.dir) ? RUSH.with : RUSH.against));
+    else theirs = Math.max(theirs, (mine.to - o.from) * (withTheCrowd(o.dir, sim.t) ? RUSH.with : RUSH.against));
   }
   return own + theirs;
 }
