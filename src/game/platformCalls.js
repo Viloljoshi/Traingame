@@ -1,5 +1,6 @@
 // What a station's announcer says and when, decided from the trains that are really about.
 // StationDesk is the person at the microphone of one station; PlatformCalls puts the listener on the platform or in the train beside it.
+import { givenAt } from '../sim/platforming.js';
 import { expressClip, sayableDelay, SAFETY } from '../audio/announce.js';
 import { rng } from '../sim/random.js';
 import { nextService } from '../sim/turnaround.js';
@@ -14,6 +15,8 @@ const LONG_ENOUGH = 2200; // metres between two stops that leave time for that c
 const AT_HAND = 1500; // metres from which a train is judged by its speed and no longer by the timetable
 const LOOK = 2600; // metres of approach the desk watches
 
+/** a train sent to another platform here is called once more, with the new number */
+const again = (t, s) => (givenAt(t, s.c) ? `at ${s.pf} ` : '');
 /** How much is announced: 2 a big station, 1 an ordinary one, 0.5 a halt, where only the trains themselves are called. */
 const BIG = new Set('CSMT BY DR CLA GC TNA DI KYN CCG MMCT DDR BA ADH BVI BSR VR'.split(' '));
 const HALT = new Set('VGI SHLU NRL KHPI TLA KDV VSD ASO KSRA BVS PDI KLY DLV LWJ ATG THS KE OMB'.split(' '));
@@ -159,7 +162,7 @@ export class StationDesk {
   arriving(t, s, i, eta, away) {
     if (eta > (voiceOf(this.code) > 1 ? 150 : 95) || away > LOOK || eta < 12) return null;
     const call = this.local(t, s, i, { at: 'come', time: clock(s.d) });
-    return { key: `come ${t.id}${t.moved ? s.pf : ''}`, urgent: 2, eta, call };
+    return { key: `come ${again(t, s)}${t.id}`, urgent: 2, eta, call };
   }
   /** a local standing at the station it starts from */
   starting(t, s) {
@@ -187,7 +190,7 @@ export class StationDesk {
     const starts = t.stops[0] === s && here;
     if (!EXPRESS_CALLED.has(this.code) || starts || here || eta > 230 || eta < 15) return null;
     return {
-      key: `express ${t.id}${t.moved ? s.pf : ''}`,
+      key: `express ${again(t, s)}${t.id}`,
       urgent: 2,
       eta,
       call: { kind: 'express', sys: t.sys, pf: s.pf, no: String(t.id).slice(0, 5), name: expressClip(t.trip.nm) },

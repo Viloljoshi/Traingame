@@ -1,7 +1,26 @@
 // Kalyan: which of the platforms 2 to 7 every train takes that runs through, and how it gets there and away again.
 // Slow locals from Mumbai use 2, fast ones 4, locals from Kasara 3. Everything from Karjat and Badlapur, and every express, shares 5, 6 and 7
 // (expresses from Mumbai: 4 towards Nashik, 6 or 7 towards Pune): slow locals for Mumbai cross to the slow line only after the platform. On the day a train may be given another one: src/sim/platforming.js.
-import { around, CODE, legsVia } from '../src/sim/kalyan.js';
+import { HUBS, leavesBefore, legsVia, trackOf } from '../src/sim/hubs.js';
+
+const { code: CODE } = HUBS.KYN;
+const GHATS = 'LNL'; // where the expresses for Pune leave the map: not a station of the locals
+
+/** the legs of a run before and after Kalyan as the timetable has them, and the lines it arrives and leaves on @param {object} trip @param {string[]} order stations of the railway */
+function around(trip, order) {
+  const heart = order.indexOf(CODE);
+  const beyond = (code) => code === GHATS || order.indexOf(code) > heart;
+  const real = trip.l.filter((l) => l[0]);
+  const cut = real.findIndex(([, code]) => (trip.dir > 0 ? code === CODE || beyond(code) : !beyond(code)));
+  const before = cut < 0 ? real : real.slice(0, cut);
+  let after = cut < 0 ? [] : real.slice(cut);
+  if (!before.length) return null; // starts at Kalyan
+  const arrive = before.at(-1)[0];
+  const next = after[0];
+  const now = next && (next[1] === CODE || trip.k === 'X'); // expresses take the 5th and 6th lines as soon as they can
+  if (now) after = after.slice(1);
+  return { before, after, arrive, leave: now ? next[0] : arrive, rest: trip.l.filter((l) => !l[0]) };
+}
 
 /** first choices first; the order changes from train to train, as it does on the day */
 const CHOICES = {
@@ -58,7 +77,7 @@ export function planKalyan(trips, order, km) {
   const turn = {};
   const wanted = trips
     .map((trip) => ({ trip, call: trip.s.find((s) => s[0] === CODE) || passing(trip, km), way: around(trip, order) }))
-    .filter(({ trip, call, way }) => call && way && (trip.k === 'X' || trip.to !== CODE))
+    .filter(({ trip, call, way }) => call && way && !leavesBefore(HUBS.KYN, trip, order) && (trip.k === 'X' || trip.to !== CODE))
     .sort((a, b) => (a.trip.k === b.trip.k ? a.call[1] - b.call[1] : a.trip.k === 'X' ? -1 : 1));
   for (const { trip, call } of wanted.filter((q) => q.trip.k === 'L' && q.trip.dir > 0 && q.way.arrive === 'C_DF')) {
     const [from, to] = span(trip, call);
@@ -72,7 +91,7 @@ export function planKalyan(trips, order, km) {
     const time = span(trip, call);
     const no = list.reduce((best, q) => (late(q, time, trip.d) < late(best, time, trip.d) - 0.01 ? q : best));
     book.get(no).push({ from: time[0], to: time[1], days: trip.d });
-    plan.set(trip, { no, legs: legsVia(trip, way, no) });
+    plan.set(trip, { no, legs: legsVia(HUBS.KYN, way, trackOf(HUBS.KYN, no, trip.dir)) });
   }
   return plan;
 }

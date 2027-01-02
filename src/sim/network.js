@@ -16,6 +16,7 @@ export const platEnds = (c, line) => line?.ends[c] ?? [platHalf(c), platHalf(c)]
 // km/h on the Harbour lines; beyond Tilak Nagar it was raised in June 2024
 const HARBOUR_SPEED = 80;
 const HARBOUR_FAST = 95;
+const USED = 335; // metres beyond the stopping place up to which platforms are used by trains; only those drawn from end to end as on the map are longer
 const GHAT_BLOCK = 950; // metres between signals on the lines to Pune
 const LEAD = 130; // metres of a platform loop kept beyond each end of its platform; the turnouts do the rest
 /** a platform track of its own, as seen by trains running in direction dir */
@@ -410,7 +411,8 @@ export class Path {
   leaveAt(line, next, [, code, after], from) {
     const sc = this.sFor(line, code);
     const [back, front] = platEnds(code, line);
-    const clear = front + 20;
+    const drawn = this.net.drawnEnds(code, line, next);
+    const clear = Math.max(front, drawn[1]) + 20;
     let s1;
     if (line.into === next.id) return Math.max(line.change ?? line.len - 1, from + 1);
     if (next.from === line.id) {
@@ -427,12 +429,18 @@ export class Path {
       const prev = line.stations.filter((x) => x[1] < sc - 50).at(-1);
       const gap = prev ? sc - prev[1] : 2000;
       s1 = sc - Math.max(back + 160, Math.min(560, gap * 0.42));
+      if (drawn[1]) s1 = Math.min(s1, sc - Math.max(back, drawn[0]) - this.across(line, next, s1) - 20);
     }
     return Math.max(s1, from + 1);
   }
+  /** metres of points from one line to another at a place */
+  across(line, next, s) {
+    const p = line.at(s, tmpA);
+    return turnouts(next.project(p.x, p.y).d);
+  }
   /** the last place where a train off `line` can still reach a long platform loop before its platform */
   entry(line, loop, code) {
-    const door = loop.st[code] - platEnds(code, loop)[0] - 8;
+    const door = loop.st[code] - Math.max(platEnds(code, loop)[0], this.net.drawnEnds(code, line, loop)[0]) - 8;
     let at = 4;
     for (let s = 4; s < door - 60; s += 20) {
       const p = loop.at(s, tmpA);
@@ -569,6 +577,17 @@ export class Network {
       return Math.hypot(q.x - p.x, q.y - p.y) < 1;
     };
     return [line, ...Object.values(this.lines).filter((l) => l !== line && !l.loop && l.sys === line.sys && l.pf.has(code) && same(l)), ...lent];
+  }
+  /**
+   * How far the platforms beside two lines reach behind and ahead of the stopping place where they are drawn longer than trains use them (Kalyan): nobody may change tracks there.
+   * @returns {[number, number]} metres, [0, 0] at all other stations
+   */
+  drawnEnds(code, ...lines) {
+    const ids = new Set(lines.flatMap((l) => [l, l.twin, l.over]).filter(Boolean).map((l) => l.id)); // prettier-ignore
+    const long = this.plats.filter((p) => p[0] === code && p.length > 7 && Math.max(p[7], p[8]) > USED);
+    if (!long.length) return [0, 0];
+    const [towards, away] = [7, 8].map((k) => Math.max(0, ...long.filter((p) => ids.has(p[1]) || ids.has(p[2])).map((p) => p[k])));
+    return lines[0].dir > 0 ? [towards, away] : [away, towards];
   }
   /** platform number of a line at a station, as painted on the boards */
   platform(line, code) {

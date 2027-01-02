@@ -60,7 +60,8 @@ export function makesWay(train, junctions, now) {
 /** is somebody close behind who is late already? */
 function pressed(train, now) {
   const tail = train.p - train.len;
-  const late = (t) => (t.state === 'dwell' ? t.next().d : dueAt(t, t.p)) < now - 60;
+  // one that has ended its run has no next stop: it goes nowhere, so it does not press
+  const late = (t) => !!t.next() && (t.state === 'dwell' ? t.next().d : dueAt(t, t.p)) < now - 60;
   for (const c of train.path.pc) {
     if (c.p0 > tail) break;
     if (c.p0 + c.s1 - c.s0 < tail - PRESSING) continue;

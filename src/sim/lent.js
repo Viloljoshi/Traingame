@@ -4,7 +4,7 @@ import { Line, loopData, platEnds } from './network.js';
 import { twinLine } from './yardRoads.js';
 
 const STEP = 20; // metres between points
-const LEAD = { back: 200, front: 440 }; // metres of the line before and after the platform on which trains may cross over
+const LEAD = { back: 340, front: 440 }; // metres of the line before and after the platform on which trains may cross over
 const ASIDE = 0.9; // metres the starter of the running line stands further on, clear of the crossover that passes the end of the platform; its points begin 5 m later
 const PAST = 110; // metres beyond the platform after which a leaving train is off these rails
 

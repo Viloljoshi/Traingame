@@ -184,7 +184,7 @@ test('while another train only just crosses, those that come later let the one t
 test('nobody crosses out of a line while another train is let onto it just beyond', () => {
   const sim = new Sim(net, trips, { sys: 'CR', day: 0, t0: 1200, chaos: 0, seed: 5 });
   const find = (a, b, near) => [...net.jns.values()].filter((j) => j.A.id === a && j.B.id === b).sort((p, q) => Math.abs(p.sB - near) - Math.abs(q.sB - near))[0];
-  const joins = find('C_U_KYN1', 'C_US', 0);
+  const joins = find('C_U_KYN1A', 'C_US', 0);
   const leaves = [...net.jns.values()].filter((j) => j.A.id === 'C_US' && j.B.id === 'C_UF').sort((p, q) => Math.abs(p.sA - joins.sB) - Math.abs(q.sA - joins.sB))[0];
   const [one, two] = [
     { path: { jn: [] }, p: 0, len: 250 },
@@ -201,7 +201,8 @@ test('nobody crosses out of a line while another train is let onto it just beyon
 
 test('a train that joins a line beyond a crossing does not have to wait for it', () => {
   const sim = new Sim(net, trips, { sys: 'CR', day: 0, t0: 1200, chaos: 0, seed: 5 });
-  const [enters, crosses] = ['C_US>C_UF@1336', 'C_D_KYN7>C_DF@14'].map((key) => net.jns.get(key) || [...net.jns.values()].find((j) => j.key === key));
+  const before = (a, b) => [...net.jns.values()].filter((j) => j.A.id === a && j.B.id === b && (j.A.loop || j.sA < j.A.st.KYN))[0]; // on the Mumbai side, or at the end of the platform
+  const [enters, crosses] = [before('C_US', 'C_UF'), before('C_D_KYN7', 'C_DF')];
   for (const j of net.jns.values()) sim.points.free(j);
   for (const j of [enters, crosses]) j.road = { line: j.A, lo: j.sA - 60, hi: j.sA + j.bl * 0.5 };
   crosses.owner = { path: { jn: [] }, p: 0, len: 250 };

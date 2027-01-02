@@ -13,6 +13,12 @@ const EMPTYING = 5; // minutes after the arrival of the last train
 const NIGHT = 26 * 60;
 /** metres to the sidings where they are farther away than usual: the trains from Mankhurd come over the creek from Sanpada */
 const HAND = { MNKD: 11000 };
+/** sidings whose trains cannot cross to a line beside them, because a platform begins there: they go out on another one first, and change before the next station */
+const ROUND = { KYNY: { C_UF: 'C_US' } };
+function aroundPlatform(place, code, legs) {
+  const first = ROUND[place]?.[legs?.[1]?.[0]];
+  return first ? [legs[0], [first, place, 1], [legs[1][0], code], ...legs.slice(2)] : legs;
+}
 const alike = (a, b) => a.c === b.c && !!RAKES[a.r].ac === !!RAKES[b.r].ac;
 
 /** minutes for a run: the points at both ends, then line speed */
@@ -67,6 +73,7 @@ export class Finder {
             road,
             ...way(this.net, road, code, p, !end, t.c, this.room, HAND[code]),
           }))
+          .map((w) => ({ ...w, legs: aroundPlatform(road.code, code, w.legs) }))
           .filter((w) => w.legs),
       );
       this.ways.set(key, list.sort((a, b) => a.metres - b.metres)); // prettier-ignore

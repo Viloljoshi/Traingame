@@ -52,7 +52,23 @@ test('data that names things this version does not know is refused', () => {
   const d = JSON.parse(JSON.stringify(packSim(a)));
   const load = (x) => restoreSim(new Sim(makeNet(), trips, { ...o, t0: 500 }), { ...d, ...x }, trips);
   assert.throws(() => load({ queue: [[1, 'nothing']] }), /train nothing/);
-  assert.throws(() => load({ crossings: [{ key: 'x', is: {}, owner: 0, want: -1, foul: [] }] }), /points/);
+  assert.throws(() => load({ signals: [['C_XX', 1, 5]] }), /line/);
+});
+test('a game saved before points and signals were laid anew still opens: each train holds the points it stands on, and nobody runs into another', () => {
+  const a = new Sim(makeNet(), trips, { ...o, t0: 500 });
+  steps(a, 20);
+  const d = JSON.parse(JSON.stringify(packSim(a)));
+  for (const c of d.crossings) c.key = `old ${c.key}`;
+  for (const t of d.trains) Object.assign(t, { passRed: -1, seen: [...t.seen, 999], gaveWay: [['old', 1]], yields: null });
+  d.signals.push(['C_DF', 9999, 5]);
+  const b = new Sim(makeNet(), trips, { ...o, t0: d.t / 60 });
+  restoreSim(b, d, trips);
+  assert.ok(b.trains.length >= a.trains.length - 2, `${b.trains.length} of ${a.trains.length}`);
+  for (const t of b.trains) for (const q of t.path.jn) if (t.p > q.p && t.p - t.len < q.end) assert.equal(q.j.owner, t, `${t.id} on ${q.j.key}`);
+  for (let i = 0; i < 20 * 120; i++) {
+    b.step(0.5);
+    if (i % 40 === 0) assert.equal(contacts(b).size, 0, `after ${i / 2} s`);
+  }
 });
 test('trains still to come are those of the same day of the week', () => {
   for (const day of [1, 6]) {

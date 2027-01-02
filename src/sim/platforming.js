@@ -1,12 +1,13 @@
-// Platforms given out on the day: a fast train that nears Kalyan and would have to wait for its platform is sent to an empty one of 4 to 7.
+// Platforms given out on the day: a fast train that nears one of the stations of hubs.js and would have to wait for its platform is sent to an empty one.
 // The train nearest to the entry signal is served first, be it late or on time, local or express.
-import { CODE, platformsFor, trackOf } from './kalyan.js';
-import { withTheCrowd } from './nodes.js';
+import { HUBS, hubsOf, platformsFor, trackOf } from './hubs.js';
+import { crowdedAt, withTheCrowd } from './nodes.js';
 
 const NEAR = 5000; // metres from the platform from which on a train is looked at
 const EVERY = 3; // seconds between two looks
 const TO_STOP = [180, 0.55]; // metres, and m/s2: a train must still be able to stop with ease before the signal where the ways part
 const CALL = { local: 65, express: 190 }; // seconds a train stands
+const CROWD = 45; // and how much longer where the crowd of the rush holds it
 const AWAY = 45; // seconds from its leaving until its tail is off the platform and the next one may run in
 const HELD = 100; // seconds a train that should have left but stands at a red is reckoned to stay
 const EARLY = 240; // seconds before its time that a train beginning here is put at its platform
@@ -16,22 +17,35 @@ const AGAIN = 60; // seconds after which a train that still waits may be given y
 const PATIENT = 30; // seconds at a red after which the waiting itself counts against the platform it waits for
 const ACROSS = 30; // seconds each running line costs that has to be crossed on the way in or out: all that use it stand still meanwhile
 const RUSH = { with: 1, against: 0.6 }; // how much the waiting of others counts: more for those that run with the crowd, to Mumbai before noon and home after it
+const SHORT = 120; // seconds of waiting that are better than a platform too short for the train
 const TAIL = 230; // metres beyond the stopping place at which a train is off the platform
 
-/** the number of the platform a train passes at Kalyan, and where on its way that is @returns {{no: string, p: number} | null} */
-function bookedAt(sim, train) {
-  if (train.booked?.path !== train.path) {
-    const piece = train.path.pc.find((c) => c.line.st[CODE] !== undefined && c.line.st[CODE] >= c.s0 && c.line.st[CODE] <= c.s1);
-    const no = piece && sim.net.platform(piece.line, CODE);
-    train.booked = { path: train.path, at: no ? { no, p: piece.p0 + piece.line.st[CODE] - piece.s0 } : null };
+/** the number of the platform a train passes at a hub, and where on its way that is @returns {{no: string, p: number} | null} */
+function bookedAt(sim, train, { code }) {
+  if (train.booked?.path !== train.path) train.booked = { path: train.path };
+  const { booked } = train;
+  if (booked[code] === undefined) {
+    const piece = train.path.pc.find((c) => c.line.st[code] !== undefined && c.line.st[code] >= c.s0 && c.line.st[code] <= c.s1);
+    const no = piece && sim.net.platform(piece.line, code);
+    booked[code] = no ? { no, p: piece.p0 + piece.line.st[code] - piece.s0 } : null;
   }
-  return train.booked.at;
+  return booked[code];
 }
-const choices = (sim, train) => (train.choices ||= platformsFor(train.trip, sim.net.order[sim.sys]));
-const callOf = (train) => (train.stops.some((s) => s.c === CODE) ? (train.express ? CALL.express : CALL.local) : 0);
+const legsOf = (train) => train.legs || train.trip.l;
+/** the platforms a train may use at a hub, on the way it has now */
+function choices(sim, train, hub) {
+  const legs = legsOf(train);
+  if (train.choices?.legs !== legs) train.choices = { legs };
+  return (train.choices[hub.code] ||= platformsFor(hub, train.trip, sim.net.order[sim.sys], legs));
+}
+function callOf(sim, train, code) {
+  if (!train.stops.some((s) => s.c === code)) return 0;
+  if (train.express) return CALL.express;
+  return CALL.local + (crowdedAt(code, train, sim.t) ? CROWD : 0);
+}
 
 /** seconds until a train is at the platform, and until it has left it again; null once it has */
-function stay(sim, train, at) {
+function stay(sim, train, at, code) {
   const left = at.p - train.p;
   if (train.p - train.len > at.p + TAIL) return null;
   const here = train.state === 'dwell' && Math.abs(left) < TAIL;
@@ -39,26 +53,28 @@ function stay(sim, train, at) {
   if (left < 0) return { from: 0, to: train.v < 1 ? AWAY * 2 : AWAY };
   const standing = train.state === 'dwell' ? Math.max(0, train.dwellEnd - sim.t) : 0;
   const from = standing + left / PACE;
-  return { from, to: from + callOf(train) + AWAY };
+  return { from, to: from + callOf(sim, train, code) + AWAY };
 }
 /** trains that will begin their run at one of these platforms before long */
-function starters(sim) {
+function starters(sim, hub) {
   const soon = [];
   for (const [due, trip] of sim.queue) {
     if (due - sim.t > EARLY + 600) break;
-    const no = trip.s[0][0] === CODE && ['4', '5', '6', '7'].find((n) => trackOf(n, trip.dir) === trip.l[0][0]);
+    const no = trip.s[0][0] === hub.code && Object.keys(hub.tracks[trip.dir]).find((n) => trackOf(hub, n, trip.dir) === trip.l[0][0]);
     if (no) soon.push({ no, dir: trip.dir, from: Math.max(0, due - EARLY - sim.t), to: Math.max(0, due - sim.t) + AWAY });
   }
   return soon;
 }
-const LINES = ['C_US', 'C_DS', 'C_DF', 'C_UF', 'C_D5', 'C_U6']; // side by side at the ends of the platforms, from the slow side over
-const BESIDE = { 4: 2, 5: 3, 6: 4, 7: 4 }; // where among them the platforms lie
 /** running lines a train cuts across between the line it comes on, a platform and the line it leaves by */
-function crossed(legs, no) {
-  const at = legs.findIndex(([line, code]) => code === CODE && trackOf(no, 1) === line);
-  const ways = at < 0 ? [] : [legs[at - 1]?.[0], legs[at + 1]?.[0]];
-  return ways.reduce((n, line) => n + (LINES.includes(line) ? Math.max(0, Math.abs(LINES.indexOf(line) - BESIDE[no]) - 1) : 0), 0);
+export function crossed({ code, lines, beside }, legs, no) {
+  const at = legs.findIndex(([, c, back]) => c === code && !back);
+  if (at < 0) return 0;
+  const place = beside[no] ?? lines.indexOf(legs[at][0]);
+  const ways = [legs[at - 1]?.[0], legs[at + 1]?.[0]].filter((line) => lines.includes(line));
+  return ways.reduce((n, line) => n + Math.max(0, Math.ceil(Math.abs(lines.indexOf(line) - place)) - 1), 0);
 }
+/** what speaks against a platform, in seconds, whoever else is there */
+const drawback = (sim, hub, train, legs, no) => ACROSS * crossed(hub, legs, no) + (train.cars > (hub.most?.[no] ?? Infinity) ? SHORT : 0);
 /** seconds of waiting if this train came in at a platform: its own, and that of the trains due there soon after it */
 function costOf(sim, no, mine, others) {
   let [own, theirs] = [0, 0];
@@ -78,15 +94,21 @@ function decideBy(train, path) {
 }
 const inTime = (train, p) => p - train.p > (train.v < 0.5 ? 1 : TO_STOP[0] + train.v ** 2 / (2 * TO_STOP[1]));
 
+/** the platforms a train was given on the way, as they are saved: 'BVI:8 DDR:5' */
+const noted = (via, code, no) => [...viaOf(via).filter(([c]) => c !== code), [code, no]].map((q) => q.join(':')).join(' ');
+/** the same as pairs of station and platform; games saved before other stations had a choice hold the number at Kalyan alone */
+const viaOf = (via) => (via ? via.split(' ').map((q) => (q.includes(':') ? q.split(':') : ['KYN', q])) : []);
+/** was a train sent to this platform on the day? @param {object} train @param {string} code @returns {string | undefined} its number */
+export const givenAt = (train, code) => viaOf(train.via).find(([c]) => c === code)?.[1];
 /** sends a train over other tracks from here on: its next stops, its signals and its points are those of the new way */
-export function reroute(sim, train, { no, legs }) {
+export function reroute(sim, train, { code }, { no, legs }) {
   const { path: old } = train;
   const path = sim.pathOver(legs, train);
   const kept = new Set(path.jn.map((q) => q.j));
   const asked = old.jn.find((q) => q.j.want === train && !kept.has(q.j));
   if (asked) train.queued = asked.j.since;
   for (const { j } of old.jn) if ((j.owner === train || j.want === train) && !kept.has(j)) sim.points.free(j);
-  Object.assign(train, { path, legs, via: no, passes: undefined });
+  Object.assign(train, { path, legs, via: noted(train.via, code, no), passes: undefined });
   train.placeStops(sim);
   for (const q of path.sig) q.seen = old.sig.find((o) => o.g === q.g)?.seen;
   train.passRed = train.passRed && path.sig.find((q) => q.g === train.passRed.g);
@@ -100,43 +122,57 @@ function possible(sim, train, path) {
   const next = path.jn.find((q) => q.p > train.p);
   return !(train.stuck > PATIENT) || !next || next.p > train.p + NEAR || sim.points.open(train, next);
 }
-/** the way of a train that had been given another platform when it was saved @param {object} sim @param {object} train @param {string} [via] number of that platform */
+/** the way of a train that had been given other platforms when it was saved @param {object} sim @param {object} train @param {string} [via] what noted() made of them */
 export function rerouteAgain(sim, train, via) {
-  const way = via && choices(sim, train).find((c) => c.no === via);
-  if (way) reroute(sim, train, way);
+  for (const [code, no] of viaOf(via)) {
+    const hub = HUBS[code];
+    const way = hub && choices(sim, train, hub).find((c) => c.no === no);
+    if (way) reroute(sim, train, hub, way);
+  }
 }
 /** has the road over the points been set for this train already? */
 const roadSet = (train) => train.path.jn.some((q) => q.j.owner === train && q.p > train.p);
 
-/** gives every train near Kalyan the platform where it and the others wait least @param {import('./traffic.js').Sim} sim */
-export function givePlatforms(sim) {
-  if (sim.sys !== 'CR' || sim.t < (sim.platformsAt || 0)) return;
-  sim.platformsAt = sim.t + EVERY;
-  const near = sim.trains
+/** the trains at a hub and on their way there, with the time each takes its platform: the nearest first */
+function nearing(sim, hub) {
+  return sim.trains
     .filter((t) => !t.gone && !t.crashed)
-    .map((train) => ({ train, at: bookedAt(sim, train) }))
+    .map((train) => ({ train, at: bookedAt(sim, train, hub) }))
     .filter(({ train, at }) => at && Math.abs(at.p - train.p) < NEAR)
-    .map((q) => ({ ...q, no: q.at.no, dir: q.train.dir, ...stay(sim, q.train, q.at) }))
+    .map((q) => ({ ...q, no: q.at.no, dir: q.train.dir, ...stay(sim, q.train, q.at, hub.code) }))
     .filter((q) => q.to !== undefined)
     .sort((a, b) => a.from - b.from);
-  const begin = starters(sim);
+}
+/** the platform that saves a train enough waiting to be worth the change, or undefined */
+function better(sim, hub, q, others) {
+  const { train, no } = q;
+  const now = costOf(sim, no, q, others) + drawback(sim, hub, train, legsOf(train), no) + (train.stuck > PATIENT ? train.stuck : 0);
+  if (now < GAIN) return undefined;
+  return choices(sim, train, hub)
+    .filter((c) => c.no !== no)
+    .map((c) => ({ ...c, cost: costOf(sim, c.no, q, others) + drawback(sim, hub, train, c.legs, c.no) }))
+    .filter((c) => c.cost < now - GAIN)
+    .sort((a, b) => a.cost - b.cost)
+    .find((c) => possible(sim, train, sim.pathOver(c.legs, train)));
+}
+/** gives every train near a hub the platform where it and the others wait least */
+function giveAt(sim, hub) {
+  const near = nearing(sim, hub);
+  const begin = starters(sim, hub);
   for (const q of near) {
-    const { train, at } = q;
+    const { train, no } = q;
     if (q.from < 1 || sim.t - (train.movedAt ?? -Infinity) < AGAIN || roadSet(train)) continue;
-    const others = [...near.filter((o) => o !== q), ...begin];
-    const now = costOf(sim, q.no, q, others) + ACROSS * crossed(train.legs || train.trip.l, q.no) + (train.stuck > PATIENT ? train.stuck : 0);
-    if (now < GAIN) continue;
-    const ranked = choices(sim, train)
-      .filter((c) => c.no !== at.no)
-      .map((c) => ({ ...c, cost: costOf(sim, c.no, q, others) + ACROSS * crossed(c.legs, c.no) }))
-      .filter((c) => c.cost < now - GAIN)
-      .sort((a, b) => a.cost - b.cost);
-    const best = ranked.find((c) => possible(sim, train, sim.pathOver(c.legs, train)));
+    const best = better(sim, hub, q, [...near.filter((o) => o !== q), ...begin]);
     if (!best) continue;
-    reroute(sim, train, best);
-    train.moved ||= at.no;
+    reroute(sim, train, hub, best);
     train.movedAt = sim.t;
     q.no = best.no;
-    if (train.player) sim.say('info', `Signalman: platform ${best.no} at Kalyan, ${at.no} is occupied`);
+    if (train.player) sim.say('info', `Signalman: platform ${best.no} at ${hub.name}, ${no} is occupied`);
   }
+}
+/** gives the trains near the stations of hubs.js their platforms @param {import('./traffic.js').Sim} sim */
+export function givePlatforms(sim) {
+  if (sim.t < (sim.platformsAt || 0)) return;
+  sim.platformsAt = sim.t + EVERY;
+  for (const hub of hubsOf(sim.sys)) giveAt(sim, hub);
 }

@@ -32,15 +32,16 @@ function into({ sys, code, dir, from, minutes, seed }) {
   return { seen: [...seen.values()].filter((o) => o.at && o.near > 100), sim, touched };
 }
 for (const o of [
-  { sys: 'CR', code: 'DR', dir: -1, from: 8 * 60 + 20, minutes: 60, seed: 3 },
-  { sys: 'WR', code: 'DDR', dir: -1, from: 8 * 60 + 20, minutes: 60, seed: 3 },
+  // platforms 12 and 11 share the fast trains there, so fewer have to wait: 39 of 76 over five days, 56 of 72 with one platform
+  { sys: 'CR', code: 'DR', dir: -1, from: 8 * 60 + 20, minutes: 60, seed: 3, outside: 1 / 3 },
+  { sys: 'WR', code: 'DDR', dir: -1, from: 8 * 60 + 20, minutes: 60, seed: 3, outside: 1 / 2 },
 ])
   test(`${o.sys}: in the morning rush the fast locals queue on their way into Dadar, and still get through`, () => {
     const { seen, sim, touched } = into(o);
     assert.ok(seen.length >= 12, `${seen.length} fast trains`);
     assert.ok(middle(seen.map((x) => x.at)) >= 60, 'the crowd takes its time');
     assert.ok(middle(seen.map((x) => x.caution / x.near)) > 0.6, 'the train ahead is close: mostly yellow signals');
-    assert.ok(seen.filter((x) => x.stood > 15).length >= seen.length / 2, 'half of them have to stand outside');
+    assert.ok(seen.filter((x) => x.stood > 15).length >= seen.length * o.outside, 'many of them have to stand outside');
     assert.ok(Math.max(...seen.map((x) => x.stood)) < 600);
     assert.ok(sim.stats.delaySum / sim.stats.stops < 240, 'the railway keeps running');
     assert.equal(touched, 0);
@@ -80,4 +81,18 @@ test('an early fast local closes up before Dadar, but not when a late train pres
   const boarding = place(second, 'DR', 3600, { state: 'dwell' });
   for (const s of boarding.stops) Object.assign(s, { a: now - 90, d: now + 30 });
   assert.ok(speed([boarding]) < 15, 'it came 90 seconds ago and is due out in 30');
+});
+test('a train that has ended its run and still stands at its platform behind does not press', () => {
+  const sim = new Sim(net(), trips, { sys: 'CR', day: 1, t0: 480, chaos: 0, seed: 3 });
+  const fast = trips.filter(
+    (t) => t.sys === 'CR' && t.f && t.k === 'L' && t.dir < 0 && t.d & 2 && ['DR', 'CLA'].every((c) => t.s.some(([x]) => x === c)) && !t.s.some(([c]) => c === 'MTN'),
+  );
+  const [ahead, done] = fast.slice(0, 2).map((trip) => new Train(sim, trip));
+  const k = ahead.stops.findIndex((s) => s.c === 'DR');
+  Object.assign(ahead, { si: k, p: ahead.stops[k].p - 2500, v: 10, state: 'run' });
+  Object.assign(done, { p: done.stops.find((s) => s.c === 'DR').p - 3200, v: 0, state: 'dwell', si: done.stops.length });
+  sim.trains = [ahead, done];
+  sim.mark();
+  assert.equal(done.next(), undefined);
+  assert.ok(dawdle(ahead, ahead.next().a - 480, true) < Infinity, 'it still uses up its time');
 });

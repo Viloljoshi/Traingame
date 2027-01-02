@@ -37,7 +37,7 @@ function heldUp({ sys, code, dir, from, hold, then }) {
 for (const o of [
   { sys: 'CR', code: 'MLND', dir: 1, from: at(7, 18), hold: 40, then: 12 },
   { sys: 'CR', code: 'BUD', dir: -1, from: at(7, 48), hold: 40, then: 12 },
-  { sys: 'WR', code: 'BVI', dir: -1, from: at(8, 5), hold: 35, then: 10 },
+  { sys: 'WR', code: 'DIC', dir: -1, from: at(8, 5), hold: 35, then: 10 },
   { sys: 'HB', code: 'CLA', dir: 1, from: at(8, 10), hold: 35, then: 10 },
 ])
   test(`${o.sys}: behind a ${o.dir > 0 ? 'down' : 'up'} train that stands at ${o.code} for ${o.hold} minutes everybody waits, runs late, and nobody disappears`, () => {

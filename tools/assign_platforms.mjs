@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import { ROOT, src } from './lib.mjs';
 import { Network } from '../src/sim/network.js';
+import { planHubs } from './hubs.mjs';
 import { planKalyan } from './kalyan.mjs';
 import { MOST_COACHES } from './station_config.mjs';
 import { harbourTrips } from './harbour/trips.mjs';
@@ -215,7 +216,7 @@ const out = routed.map(({ start, end, ...t }) => {
 });
 // The Western table also lists the few Harbour trains it runs to Goregaon, as if they started at Prabhadevi or went to Mumbai Central.
 const onHarbour = new Set(harbourTrips().trips.map((t) => t.n));
-const own = out.filter((t) => t.sys !== 'WR' || t.k !== 'L' || !onHarbour.has(t.n));
+const own = planHubs(out.filter((t) => t.sys !== 'WR' || t.k !== 'L' || !onHarbour.has(t.n)), net.order, { clash, book, count }); // prettier-ignore
 const harbour = harbourTrips(own);
 const all = [...own, ...harbour.trips];
 const empties = emptyRuns(all, { net, sidings: sidings(JSON.parse(fs.readFileSync(`${ROOT}/public/data/yards.json`))) });

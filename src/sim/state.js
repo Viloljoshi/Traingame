@@ -1,5 +1,6 @@
 // A railway put into plain data and brought back: every train where it is, who holds which points, what has failed, who waits on the platforms.
-// What can be worked out again (tracks, timetable, routes) is not written down, only named. If a name is not known any more the data is from another version of the game, and that is an error.
+// What can be worked out again (tracks, timetable, routes) is not written down, only named. A train, line or station that is not known any more is an error.
+// Points and signals may have been laid anew since: those that are gone are left out, and a train that stands on new ones holds them.
 // A train of the traffic that has been given another timetable or other tracks since the game was saved is left out; the player's own must be the same.
 import { partThem } from './branch.js';
 import { rerouteAgain } from './platforming.js';
@@ -67,8 +68,8 @@ export function restoreTrain(t, d, find) {
   if (d.stops.length !== t.stops.length) throw new Error(`Other stops for ${d.n} in the saved game`);
   d.stops.forEach((s, i) => STOP.forEach((k, m) => (t.stops[i][k] = s[m] ?? (k === 'late' ? null : undefined))));
   if (d.forms !== 0) t.forms = d.forms && find(d.forms);
-  t.passRed = d.passRed < 0 ? null : known(t.path.sig[d.passRed], 'signal');
-  for (const i of d.seen) known(t.path.sig[i], 'signal').seen = true;
+  t.passRed = t.path.sig[d.passRed] || null;
+  for (const i of d.seen) if (t.path.sig[i]) t.path.sig[i].seen = true;
   return t;
 }
 const roadOf = (t) => t.path.pc.map((c) => c.line.id).join(' ');
@@ -84,6 +85,25 @@ function untangle(sim, mine) {
   for (const l of sim.lines)
     for (const a of l.tr) for (const b of l.tr) if (a.t !== b.t && !lost.has(a.t) && !lost.has(b.t) && a.a < b.b && b.a < a.b) lost.add(a.t === mine ? b.t : a.t);
   for (const j of sim.points.crossings) if (lost.has(j.owner) || lost.has(j.want)) sim.points.free(j);
+  sim.trains = sim.trains.filter((t) => !lost.has(t));
+}
+/** the points a train stands on @param {Train} t */
+const under = (t) => t.path.jn.filter(({ p, end }) => t.p > p && t.p - t.len < end).map((q) => q.j);
+/** after points were laid anew: every train holds those it stands on. Where two would stand on the same ones the first stays, before all the player's */
+function holdPoints(sim, mine) {
+  const held = new Map();
+  const lost = new Set();
+  for (const t of [...sim.trains].sort((a, b) => (b === mine) - (a === mine))) {
+    const on = under(t);
+    if (on.some((j) => held.has(j))) lost.add(t);
+    else for (const j of on) held.set(j, t);
+  }
+  for (const t of lost) sim.points.forget(t);
+  for (const [j, t] of held) {
+    if (j.owner === t) continue;
+    sim.points.free(j);
+    Object.assign(j, { owner: t, since: sim.t });
+  }
   sim.trains = sim.trains.filter((t) => !lost.has(t));
 }
 const packCrossing = (j, trains) => ({
@@ -145,21 +165,22 @@ export function restoreSim(sim, d, trips, mine = () => undefined) {
     return !own && changed(t, x) ? null : restoreTrain(t, x, find);
   });
   sim.trains = all.filter(Boolean);
-  const signal = (line, i) => known(net.lines[line]?.sig[i], 'signal');
+  const signal = (line, i) => known(net.lines[line], 'line').sig[i];
   for (const l of sim.lines) for (const g of l.sig) Object.assign(g, { fail: false, apr: 0 });
-  for (const [line, i, apr] of d.signals) signal(line, i).apr = apr;
-  sim.events = d.events.map(({ sig, ...e }) => (sig < 0 ? e : { ...e, sig: signal(e.line, sig) }));
+  for (const [line, i, apr] of d.signals) Object.assign(signal(line, i) || {}, { apr });
+  sim.events = d.events.filter(({ sig, line }) => sig < 0 || signal(line, sig)).map(({ sig, ...e }) => (sig < 0 ? e : { ...e, sig: signal(e.line, sig) }));
   for (const e of sim.events) if (e.sig) e.sig.fail = true;
-  const crossing = (key) => known(net.jns.get(key), 'points');
+  const crossing = (key) => net.jns.get(key);
   d.trains.forEach((x, i) => {
     const t = all[i];
     if (!t) return;
-    if (x.gaveWay.length) t.gaveWay = new Map(x.gaveWay.map(([key, since]) => [crossing(key), since]));
-    if (x.yields) t.yields = { j: crossing(x.yields.j), to: x.yields.to };
+    if (x.gaveWay.length) t.gaveWay = new Map(x.gaveWay.map(([key, since]) => [crossing(key), since]).filter(([j]) => j));
+    if (x.yields && crossing(x.yields.j)) t.yields = { j: crossing(x.yields.j), to: x.yields.to };
   });
   const left = (i) => i >= 0 && !all[i];
-  for (const c of d.crossings) if (!left(c.owner) && !left(c.want)) restoreCrossing(crossing(c.key), c, all, net);
+  for (const c of d.crossings) if (crossing(c.key) && !left(c.owner) && !left(c.want)) restoreCrossing(crossing(c.key), c, all, net);
   const own = all[d.trains.findIndex((x) => mine(x))];
+  if (d.crossings.some((c) => !crossing(c.key))) holdPoints(sim, own);
   if (all.length > sim.trains.length) untangle(sim, own);
   partThem(sim, own);
   sim.mark();

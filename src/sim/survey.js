@@ -1,5 +1,5 @@
 // Before the first train runs: lay every crossing any service uses, and put the signals where they protect them.
-import { platformsFor } from './kalyan.js';
+import { hubsOf, platformsFor } from './hubs.js';
 import { Path, platEnds } from './network.js';
 
 const SHORT = 16; // metres a signal stands before the rails it protects
@@ -9,13 +9,14 @@ const TOGETHER = 110; // signals closer than this on one line are made into one
 /** the station where the rails of a trip end: for an express the edge of the map; a train that changes direction on its way is two trips, and the first ends there */
 export const endOf = (t) => (t.k === 'X' ? t.l.at(-1)[1] : t.at || t.to);
 /** every different route in the timetable, once */
-function routes(net, trips, sys) {
+export function routes(net, trips, sys) {
   const seen = new Map();
   for (const t of trips) {
     if (t.sys !== sys) continue;
     const end = endOf(t);
     // and those by way of the other platforms a train may be given on the day
-    for (const legs of [t.l, ...platformsFor(t, net.order[sys]).map((q) => q.legs)]) seen.set(JSON.stringify([legs, end]), { legs, end });
+    const other = hubsOf(sys).flatMap((hub) => platformsFor(hub, t, net.order[sys]));
+    for (const legs of [t.l, ...other.map((q) => q.legs)]) seen.set(JSON.stringify([legs, end]), { legs, end });
   }
   return [...seen.values()];
 }

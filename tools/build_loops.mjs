@@ -13,7 +13,7 @@ import { ENDS, LEVEL_WITH } from './harbour/stations.mjs';
 import { SYSTEMS } from './systems.mjs';
 import { easeCorners, evenOut } from './profile.mjs';
 import { mapped, numbers, platforms, placeStops } from './platform_rows.mjs';
-import { SHARED, TRACED, BENT, LONG, MAIL_ENDS, DETOUR, SNAP, FIFTH_ENDS, BAY, NOT_A_LOOP, UNMAPPED } from './station_config.mjs';
+import { ALONG, SHARED, TRACED, BENT, LONG, MAIL_ENDS, DETOUR, SNAP, FIFTH_ENDS, BAY, NOT_A_LOOP, UNMAPPED } from './station_config.mjs';
 
 const JOIN = 700; // metres around a station in which a line laid on another rail joins its old course
 const FACES = JSON.parse(fs.readFileSync(src('platform_faces.json')));
@@ -47,6 +47,21 @@ const tracer = new Tracer(map, net);
 
 const SAME = 2.2; // metres within which a track and a running line are taken for the same rails
 const APART = 4.35; // metres between the centres of a loop and the line beside it
+/** lengthens a loop towards Mumbai over the rails of the running line it comes from */
+function goOn(t) {
+  const how = ALONG[t.code + t.no];
+  if (!how) return t;
+  const line = map.lines[how.on];
+  const from = line.project(...t.P[0]).s;
+  const first = line.at(from, {});
+  const off = [t.P[0][0] - first.x, t.P[0][1] - first.y];
+  const more = Array.from({ length: Math.ceil((how.to - t.s) / 20) }, (_, i) => {
+    const q = line.at(from - (i + 1) * 20 * line.dir, {});
+    const rest = Math.max(0, 1 - (i + 1) / 5); // where the two do not lie on each other to the centimetre
+    return [q.x + off[0] * rest, q.y + off[1] * rest];
+  });
+  return { ...t, P: [...more.reverse(), ...t.P], s: t.s + more.length * 20 };
+}
 /** beside its platform a loop keeps its distance from the running lines */
 function giveRoom(t) {
   const key = t.code + t.no;
@@ -125,7 +140,7 @@ const loops = [
   ...Object.entries(TRACED).flatMap(([code, list]) => list.map((t) => tracer.trace(code, t))),
 ]
   .filter((t) => !NOT_A_LOOP.has(t.code + t.no))
-  .map((t) => ({ ...t, bay: BAY[t.code + t.no] ?? t.bay }));
+  .map((t) => ({ ...goOn(t), bay: BAY[t.code + t.no] ?? t.bay }));
 loops.filter((t) => t.own).forEach(giveRoom);
 loops.filter((t) => t.own).forEach(settle);
 

@@ -87,7 +87,9 @@ export const MAIL_ENDS = {
 /** the most coaches a long-distance platform holds, where that is less than the longest train has */
 export const MOST_COACHES = { CSMT8: 17 };
 /** loops that trains may enter and leave at several places: metres of track kept before and after the platform */
-export const LONG = { KYN6: [130, 440], KYN7: [130, 440], ...HARBOUR.LONG };
+export const LONG = { KYN1: [340, 130], KYN6: [440, 440], KYN7: [440, 440], ...HARBOUR.LONG };
+/** loops that go on towards Mumbai on the rails of a running line, so that trains can change over to them before the platforms beside them begin: the line, and metres from the stopping place */
+export const ALONG = { KYN6: { on: 'C_D5', to: 740 }, KYN7: { on: 'C_U6', to: 740 } };
 /** platform tracks that curve too much to be followed from a straight frame: traced from the bend of the line beside them, starting `seed` metres off it */
 export const BENT = {
   CSMT: {

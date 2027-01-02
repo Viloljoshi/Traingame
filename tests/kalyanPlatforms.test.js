@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { contacts, net as makeNet, trips } from './helpers.js';
 import { Sim } from '../src/sim/traffic.js';
-import { platformsFor, trackOf } from '../src/sim/kalyan.js';
+import { HUBS, platformsFor as platformsAt, trackOf } from '../src/sim/hubs.js';
 import { lentRails } from '../src/sim/lent.js';
 import { reroute } from '../src/sim/platforming.js';
 import { packSim, restoreSim } from '../src/sim/state.js';
@@ -12,28 +12,30 @@ import { PlatformCalls } from '../src/game/platformCalls.js';
 
 const net = makeNet();
 const order = net.order.CR;
+const { KYN } = HUBS;
+const platformsFor = (trip) => platformsAt(KYN, trip, order);
 const central = trips.filter((t) => t.sys === 'CR');
 const at = (t, code = 'KYN') => t.stops.find((s) => s.c === code);
 
 test('fast trains from Mumbai may use 4, 5, 6 and 7; platform 4 is one way, so none to Mumbai is ever sent there', () => {
-  const down = platformsFor(central.find((t) => t.n === '95125'), order).map((c) => c.no); // prettier-ignore
+  const down = platformsFor(central.find((t) => t.n === '95125')).map((c) => c.no); // prettier-ignore
   assert.deepEqual(down, ['4', '5', '6', '7']);
   for (const t of central.filter((x) => x.dir < 0)) {
-    const all = platformsFor(t, order);
+    const all = platformsFor(t);
     assert.ok(!all.some((c) => c.no === '4' || c.legs.some(([line]) => line === 'C_DF')), t.n);
   }
 });
 test('the way the timetable gives a train is always one of those it may be given', () => {
   for (const t of central) {
-    const all = platformsFor(t, order);
+    const all = platformsFor(t);
     if (all.length) assert.ok(all.some((c) => JSON.stringify(c.legs) === JSON.stringify(t.l)), t.n); // prettier-ignore
   }
 });
 test('slow trains and those that begin or end at Kalyan keep their platform', () => {
-  for (const t of central) if (t.to === 'KYN' || t.s[0][0] === 'KYN' || t.n.startsWith('96') || t.n.startsWith('97')) if (!t.f && t.k !== 'X' && t.l.every(([l]) => !/_[DU]F$/.test(l || ''))) assert.equal(platformsFor(t, order).length, 0, t.n); // prettier-ignore
+  for (const t of central) if (t.to === 'KYN' || t.s[0][0] === 'KYN' || t.n.startsWith('96') || t.n.startsWith('97')) if (!t.f && t.k !== 'X' && t.l.every(([l]) => !/_[DU]F$/.test(l || ''))) assert.equal(platformsFor(t).length, 0, t.n); // prettier-ignore
 });
 test('a train from Mumbai at platform 5 stands on the rails of the up fast line', () => {
-  const line = net.lines[trackOf('5', 1)];
+  const line = net.lines[trackOf(KYN, '5', 1)];
   const { over } = line;
   assert.equal(over.id, 'C_UF');
   const s = line.st.KYN;
@@ -87,7 +89,7 @@ test('a train sent to another platform keeps its place, its stops and what was n
   const before = { p: t.p, ...t.path.at(t.p, {}) };
   const stops = t.stops.map((s) => [s.c, s.late]);
   const listed = [...t.stops]; // as the driver's list of stops holds them
-  reroute(sim, t, platformsFor(t.trip, order).find((c) => c.no === '5')); // prettier-ignore
+  reroute(sim, t, KYN, platformsFor(t.trip).find((c) => c.no === '5')); // prettier-ignore
   const after = t.path.at(t.p, {});
   assert.ok(Math.hypot(after.x - before.x, after.y - before.y) < 0.01 && t.p === before.p);
   assert.deepEqual(t.stops.map((s) => [s.c, s.late]), stops); // prettier-ignore
